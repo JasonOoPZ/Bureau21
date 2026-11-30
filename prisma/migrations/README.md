@@ -9,6 +9,7 @@ without recording anything.
 |---|---|
 | `0_init` | Baseline. Exactly the schema production already has (generated from `main`'s `schema.prisma`). It is never executed on production; it is marked as applied. |
 | `20261118000000_schema_hardening` | Unique callsigns, board votes, allocated Life Force, unique missions, PvP log columns, persisted crash runs, rate-limit table, non-negative balance CHECKs. |
+| `20261130000000_blackjack_hands_and_indexes` | `BlackjackHand` table (one active hand per pilot, CHECKs) and PilotState indexes for chat, scanner and leaderboards. Additive only. |
 
 ## First rollout on an existing database (production)
 
@@ -62,7 +63,8 @@ npx prisma migrate deploy
 
 Some objects in `schema_hardening` are hand-written SQL that Prisma does not
 model: the `PilotState_callsignLower_sync` trigger, the CHECK constraints and
-the partial unique index `CrashRun_one_open_per_pilot`. Prisma's diff ignores
+the partial unique indexes `CrashRun_one_open_per_pilot` and
+`BlackjackHand_one_active_per_pilot`. Prisma's diff ignores
 them (verified: `prisma migrate diff` from a migrated database to
 `schema.prisma` is empty). Still, read every generated migration before
 committing it, and delete any statement that drops one of them.

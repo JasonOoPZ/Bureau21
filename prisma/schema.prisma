@@ -107,12 +107,24 @@ model PilotState {
   wealthInvestments WealthInvestment[]
   casinoBets        CasinoBet[]
   crashRuns         CrashRun[]
+  blackjackHands    BlackjackHand[]
   watchlistOwned    Watchlist[]     @relation("WatchlistOwner")
   watchlistTargeted Watchlist[]     @relation("WatchlistTarget")
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// Chat "online now" count and the scanner's online filter.
+  @@index([lastActionAt])
+  /// Scanner level filters / sort and leaderboards.
+  @@index([level])
+  /// Scanner "same sector" filter with a level range.
+  @@index([currentSector, level])
+  /// Wealth leaderboard.
+  @@index([credits])
+  /// PvP leaderboard and scanner sort by kills.
+  @@index([kills])
 }
 
 model WealthInvestment {
@@ -430,6 +442,37 @@ model CrashRun {
 
   @@index([pilotId, startedAt])
   @@index([status, startedAt])
+}
+
+/// One blackjack hand. Any serverless instance can act on it: every write is
+/// a compare-and-swap on `version` while `status = 'active'`. A partial unique
+/// index (hand-written in the migration) allows one active hand per pilot.
+model BlackjackHand {
+  id               String    @id @default(cuid())
+  pilotId          String
+  /// "active" | "settled" | "forfeited"
+  status           String    @default("active")
+  /// Incremented on every write. Writes match on it, so a stale or duplicate request changes nothing.
+  version          Int       @default(0)
+  /// Opening wager.
+  baseBet          Int
+  insuranceBet     Int       @default(0)
+  insuranceDecided Boolean   @default(false)
+  activeHandIndex  Int       @default(0)
+  /// Remaining shoe, next card last. Server-only; cleared once the hand is closed.
+  shoe             Json?
+  /// Player hands: [{ cards, bet, doubled, fromSplitAces, stood, busted }].
+  hands            Json
+  /// Dealer cards; index 1 is the hole card and is never sent while the hand is active.
+  dealer           Json
+  payout           Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  settledAt        DateTime?
+
+  pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+
+  @@index([pilotId, createdAt])
 }
 
 /// Sliding-window rate-limit hits shared by every serverless instance.
