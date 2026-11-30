@@ -17,6 +17,8 @@ export interface BattleFighter {
   atk: number;
   def: number;
   speed: number;
+  /** Pilot level; a level lead adds damage (see levelDamageMultiplier). */
+  level: number;
 }
 
 export interface BattleRoundLog {
@@ -94,6 +96,16 @@ export function baseDamage(atk: number, def: number): number {
   return (PVP_COMBAT.DAMAGE_SCALE * safeAtk * safeAtk) / (safeAtk + safeDef);
 }
 
+/**
+ * Damage multiplier from a level lead: LEVEL_EDGE_PER_LEVEL per level of
+ * difference, clamped to [1 - LEVEL_EDGE_MAX, 1 + LEVEL_EDGE_MAX]. This is the
+ * "what a level is worth in combat" knob, on top of the stats a level buys.
+ */
+export function levelDamageMultiplier(strikerLevel: number, targetLevel: number): number {
+  const edge = PVP_COMBAT.LEVEL_EDGE_PER_LEVEL * (strikerLevel - targetLevel);
+  return 1 + Math.max(-PVP_COMBAT.LEVEL_EDGE_MAX, Math.min(PVP_COMBAT.LEVEL_EDGE_MAX, edge));
+}
+
 /** Chance the target dodges a strike: grows with target speed / striker speed, capped. */
 export function dodgeChance(strikerSpeed: number, targetSpeed: number): number {
   const striker = Math.max(1, strikerSpeed);
@@ -140,7 +152,7 @@ function rollStrike(
 
   const variance = 1 + (varianceRoll * 2 - 1) * PVP_COMBAT.DAMAGE_VARIANCE;
   const crit = critRoll < PVP_COMBAT.BASE_CRIT_CHANCE + strikerCritBonus + panicCritChance(targetPanic);
-  let damage = Math.max(PVP_COMBAT.MIN_DAMAGE, Math.round(baseDamage(striker.atk, target.def) * variance));
+  let damage = Math.max(PVP_COMBAT.MIN_DAMAGE, Math.round(baseDamage(striker.atk, target.def) * variance * levelDamageMultiplier(striker.level, target.level)));
   if (crit) damage = Math.floor(damage * PVP_COMBAT.CRIT_MULTIPLIER);
   return { damage, crit, dodged: false };
 }
@@ -181,6 +193,7 @@ function buildPvpFighter(
       atk: playerATK,
       def: playerDEF,
       speed: pilot.speed + heroSpd,
+      level: pilot.level,
     },
     critBonus,
   };

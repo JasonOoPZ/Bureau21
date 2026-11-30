@@ -74,24 +74,37 @@ export const CASINO_EDGE_BAND = { MIN: 0.03, MAX: 0.06 } as const;
 
 /* ── 4/5. PvP combat (src/lib/battle-engine.ts) ─────────────────────────── */
 
+/**
+ * Tuned with the seeded simulation (balance-simulation.test.ts) for: equal
+ * levels ~50% in 5-10 rounds, +1 level ~75-85% on average, +3 levels 95%+.
+ * Luck (crits, dodges, variance) keeps small gaps winnable; the level edge
+ * keeps big gaps decisive at high levels, where gear steps are small.
+ */
 export const PVP_COMBAT = {
   /**
-   * Damage per hit = DAMAGE_SCALE x ATK x ATK / (ATK + DEF) x variance.
+   * Damage per hit = DAMAGE_SCALE x ATK x ATK / (ATK + DEF) x variance x level edge.
    * i.e. ATK x K / (K + DEF) with K = the striker's own ATK, so the formula
-   * scales with level: evenly matched pilots hit for 0.4 x ATK / 2.
+   * scales with level: evenly matched pilots hit for 0.3 x ATK / 2.
    */
-  DAMAGE_SCALE: 0.4,
+  DAMAGE_SCALE: 0.3,
   /** Variance: damage is multiplied by a uniform factor in [1 - V, 1 + V]. */
-  DAMAGE_VARIANCE: 0.25,
+  DAMAGE_VARIANCE: 0.6,
   MIN_DAMAGE: 1,
+  /**
+   * What a level is worth in combat beyond its stats: +8% damage per level
+   * the striker is above the target (-8% per level below), capped at 30%.
+   */
+  LEVEL_EDGE_PER_LEVEL: 0.08,
+  /** Cap on the level edge either way. */
+  LEVEL_EDGE_MAX: 0.3,
   MAX_ROUNDS: 20,
-  BASE_CRIT_CHANCE: 0.07,
+  BASE_CRIT_CHANCE: 0.25,
   /** Extra crit chance at full confidence (scales with confidence / cap). */
   CONFIDENCE_CRIT_MAX: 0.08,
-  CRIT_MULTIPLIER: 2,
+  CRIT_MULTIPLIER: 3,
   /** Dodge chance = DODGE_PER_SPEED_RATIO x (defender speed / striker speed), capped. */
-  DODGE_PER_SPEED_RATIO: 0.08,
-  DODGE_MAX: 0.25,
+  DODGE_PER_SPEED_RATIO: 0.25,
+  DODGE_MAX: 0.4,
   /** Each point of panic adds this to the chance of TAKING a critical hit. */
   PANIC_CRIT_PER_POINT: 0.015,
   /** Ceiling on the crit chance panic can add. */

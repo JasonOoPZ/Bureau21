@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   baseDamage,
   dodgeChance,
+  levelDamageMultiplier,
   panicCritChance,
   panicGainOnLoss,
   resolvePvpBattle,
@@ -17,7 +18,8 @@ import type { Rng } from "@/lib/secure-random";
  *   per strike: 1. dodge (r < dodgeChance), 2. variance (0.5 -> x1.0),
  *               3. crit (r < crit chance)
  * A constant 0.5 is the neutral roll: attacker first, no dodge, no variance, no crit.
- * Neutral damage = round(0.4 x ATK x ATK / (ATK + DEF)), at least 1.
+ * Neutral damage = round(0.3 x ATK x ATK / (ATK + DEF)), at least 1 (same-level
+ * fighters, so no level edge).
  */
 const NEUTRAL = 0.5;
 
@@ -35,7 +37,7 @@ function pilot(overrides: Partial<PvpPilotInput> = {}): PvpPilotInput {
   };
 }
 
-/** ATK 180, DEF 20 (90% split): a neutral hit on DEF 10 deals 68, one-shotting 15 LF. */
+/** ATK 180, DEF 20 (90% split): a neutral hit on DEF 10 deals 51, one-shotting 15 LF. */
 function glassCannon(overrides: Partial<PvpPilotInput> = {}): PvpPilotInput {
   return pilot({ callsign: "Cannon", strength: 200, atkSplit: 90, ...overrides });
 }
@@ -59,20 +61,39 @@ afterEach(() => {
 });
 
 describe("baseDamage (ratio formula)", () => {
-  it("is 0.4 x ATK x ATK / (ATK + DEF)", () => {
-    expect(baseDamage(10, 10)).toBeCloseTo(2, 10);
-    expect(baseDamage(180, 10)).toBeCloseTo(68.21, 2);
+  it("is 0.3 x ATK x ATK / (ATK + DEF)", () => {
+    expect(baseDamage(10, 10)).toBeCloseTo(1.5, 10);
+    expect(baseDamage(180, 10)).toBeCloseTo(51.16, 2);
   });
 
-  it("scales with level: evenly matched pilots always hit for 20% of ATK", () => {
-    expect(baseDamage(37, 37)).toBeCloseTo(7.4, 10);
-    expect(baseDamage(370, 370)).toBeCloseTo(74, 10);
+  it("scales with level: evenly matched pilots always hit for 15% of ATK", () => {
+    expect(baseDamage(37, 37)).toBeCloseTo(5.55, 10);
+    expect(baseDamage(370, 370)).toBeCloseTo(55.5, 10);
   });
 
   it("is 0 with no ATK and never negative", () => {
     expect(baseDamage(0, 50)).toBe(0);
     expect(baseDamage(0, 0)).toBe(0);
     expect(baseDamage(-5, 10)).toBe(0);
+  });
+});
+
+describe("levelDamageMultiplier", () => {
+  it("adds 8% damage per level of lead and removes 8% per level behind, capped at 30%", () => {
+    expect(levelDamageMultiplier(10, 10)).toBe(1);
+    expect(levelDamageMultiplier(11, 10)).toBeCloseTo(1.08, 10);
+    expect(levelDamageMultiplier(10, 13)).toBeCloseTo(0.76, 10);
+    expect(levelDamageMultiplier(30, 10)).toBeCloseTo(1.3, 10);
+    expect(levelDamageMultiplier(1, 50)).toBeCloseTo(0.7, 10);
+  });
+
+  it("applies to a strike between pilots of different levels", () => {
+    fixRandom(NEUTRAL);
+
+    // 0.3 x 180 x 180 / 190 = 51.2, x 1.16 for a 2-level lead = 59.4
+    const outcome = resolvePvpBattle(glassCannon({ level: 3 }), pilot({ level: 1, lifeForce: 500 }));
+
+    expect(outcome.rounds[0].damage).toBe(59);
   });
 });
 
@@ -86,7 +107,7 @@ describe("resolvePvpBattle damage", () => {
       round: 1,
       attacker: "Cannon",
       defender: "Target",
-      damage: 68,
+      damage: 51,
       crit: false,
       defenderLfAfter: 0,
     });
@@ -111,18 +132,18 @@ describe("resolvePvpBattle damage", () => {
     expect(outcome.rounds[0].defenderLfAfter).toBe(14);
   });
 
-  it("applies variance as a x0.75 to x1.25 multiplier", () => {
+  it("applies variance as a x0.4 to x1.6 multiplier", () => {
     const low = resolvePvpBattle(glassCannon(), pilot(), undefined, undefined, seq(NEUTRAL, 0.9, 0, 0.9));
     const high = resolvePvpBattle(glassCannon(), pilot(), undefined, undefined, seq(NEUTRAL, 0.9, 0.999999, 0.9));
 
-    expect(low.rounds[0].damage).toBe(51); // 68.2 x 0.75
-    expect(high.rounds[0].damage).toBe(85); // 68.2 x 1.25
+    expect(low.rounds[0].damage).toBe(20); // 51.2 x 0.4
+    expect(high.rounds[0].damage).toBe(82); // 51.2 x 1.6
   });
 
-  it("doubles damage on a crit, after variance is applied", () => {
+  it("triples damage on a crit, after variance is applied", () => {
     const outcome = resolvePvpBattle(glassCannon(), pilot(), undefined, undefined, seq(NEUTRAL, 0.9, NEUTRAL, 0));
 
-    expect(outcome.rounds[0]).toMatchObject({ damage: 136, crit: true });
+    expect(outcome.rounds[0]).toMatchObject({ damage: 153, crit: true });
   });
 
   it("adds equipped weapon and armor bonuses, and ignores unequipped items", () => {
@@ -141,7 +162,7 @@ describe("resolvePvpBattle damage", () => {
 
     const outcome = resolvePvpBattle(attacker, defender);
 
-    // ATK 15 against DEF 12: 0.4 x 225 / 27 = 3.3
+    // ATK 15 against DEF 12: 0.3 x 225 / 27 = 2.5, rounds to 3
     expect(outcome.rounds[0].damage).toBe(3);
   });
 
@@ -155,21 +176,22 @@ describe("resolvePvpBattle damage", () => {
       heroBonuses({ defPct: 50 }) // DEF 10 -> 15
     );
 
-    // 0.4 x 400 / 35 = 4.6
-    expect(outcome.rounds[0].damage).toBe(5);
+    // 0.3 x 400 / 35 = 3.4
+    expect(outcome.rounds[0].damage).toBe(3);
   });
 });
 
 describe("speed: dodging", () => {
-  it("gives 8% dodge at equal speed, rising with the speed ratio, capped at 25%", () => {
-    expect(dodgeChance(5, 5)).toBeCloseTo(0.08, 10);
-    expect(dodgeChance(5, 10)).toBeCloseTo(0.16, 10);
-    expect(dodgeChance(5, 50)).toBe(0.25);
-    expect(dodgeChance(50, 5)).toBeCloseTo(0.008, 10);
+  it("gives 25% dodge at equal speed, rising with the speed ratio, capped at 40%", () => {
+    expect(dodgeChance(5, 5)).toBeCloseTo(0.25, 10);
+    expect(dodgeChance(5, 6)).toBeCloseTo(0.3, 10);
+    expect(dodgeChance(10, 5)).toBeCloseTo(0.125, 10);
+    expect(dodgeChance(5, 50)).toBe(0.4);
+    expect(dodgeChance(50, 5)).toBeCloseTo(0.025, 10);
   });
 
   it("never divides by a zero striker speed", () => {
-    expect(dodgeChance(0, 2)).toBeCloseTo(0.16, 10);
+    expect(dodgeChance(0, 1)).toBeCloseTo(0.25, 10);
   });
 
   it("a dodged strike deals no damage and is logged as a dodge", () => {
@@ -195,8 +217,8 @@ describe("panic: critical hits taken", () => {
   });
 
   it("turns a near-miss crit roll into a crit against a panicked target", () => {
-    // Crit roll 0.2: base 7% + 0.8% confidence misses; +15% from panic 10 hits.
-    const rolls = () => seq(NEUTRAL, 0.9, NEUTRAL, 0.2);
+    // Crit roll 0.3: base 25% + 0.8% confidence misses; +15% from panic 10 hits.
+    const rolls = () => seq(NEUTRAL, 0.9, NEUTRAL, 0.3);
     const calm = resolvePvpBattle(glassCannon(), pilot({ lifeForce: 500 }), undefined, undefined, rolls());
     const panicked = resolvePvpBattle(glassCannon(), pilot({ lifeForce: 500, panic: 10 }), undefined, undefined, rolls());
 
@@ -350,7 +372,7 @@ describe("resolvePvpBattle round limit", () => {
     // A: 100 LF, takes 4 per hit -> 20 left (20%). D: 30 LF, takes 1 per hit -> 10 left (33%).
     const outcome = resolvePvpBattle(
       turtle({ callsign: "A", lifeForce: 100 }),
-      turtle({ callsign: "D", lifeForce: 30, strength: 22 })
+      turtle({ callsign: "D", lifeForce: 30, strength: 28 })
     );
 
     expect(outcome.attackerLfAfter).toBe(20);
