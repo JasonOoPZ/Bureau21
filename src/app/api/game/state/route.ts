@@ -1,7 +1,6 @@
 import { authOptions } from "@/auth";
 import { getOrCreateMissions } from "@/lib/game-state";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
-import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
@@ -12,15 +11,14 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  // Persists passive regeneration, so the console shows current vitals.
-  const state = await loadPilotForPlay(session.user.id, session.user.name);
+  // One pilot read (with inventory joined) that also persists passive
+  // regeneration, so the console shows current vitals. syncVitals keeps the
+  // inventory on the returned row, so no re-fetch is needed afterwards.
+  const state = await loadPilotForPlay(session.user.id, session.user.name, {
+    inventory: { orderBy: { createdAt: "desc" } },
+  });
+  // Canonical missions (one per title); the console reads `missions` only.
   const missions = await getOrCreateMissions(state.id);
 
-  // Re-fetch with inventory included
-  const fullState = await prisma.pilotState.findUnique({
-    where: { userId: session.user.id },
-    include: { missions: true, inventory: { orderBy: { createdAt: "desc" } } },
-  });
-
-  return NextResponse.json({ state: fullState, missions });
+  return NextResponse.json({ state, missions });
 }
