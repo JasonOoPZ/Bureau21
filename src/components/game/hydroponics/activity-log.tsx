@@ -13,38 +13,38 @@ export function ActivityLog({ log }: Props) {
   const recent = log.slice(-20).reverse();
 
   return (
-    <div className="rounded-lg border border-slate-800 bg-[#080a0d]">
+    <div className="rounded-control border border-edge bg-surface-sunken">
       <button
         onClick={() => setExpanded(!expanded)}
         className="flex w-full items-center justify-between px-3 py-2 text-[10px]"
         aria-expanded={expanded}
         aria-label="Toggle activity log"
       >
-        <span className="text-slate-500 uppercase tracking-[0.15em]">Activity Log</span>
-        <span className="text-slate-400">{expanded ? "▲" : "▼"}</span>
+        <span className="text-ink-faint uppercase tracking-[0.15em]">Activity Log</span>
+        <span className="text-ink-muted">{expanded ? "▲" : "▼"}</span>
       </button>
 
       {expanded && (
-        <div className="border-t border-slate-800 max-h-48 overflow-y-auto scrollbar-thin">
+        <div className="border-t border-edge max-h-48 overflow-y-auto scrollbar-thin">
           {recent.length === 0 ? (
-            <p className="px-3 py-4 text-[11px] text-slate-400 text-center">No activity yet</p>
+            <p className="px-3 py-4 text-[11px] text-ink-muted text-center">No activity yet</p>
           ) : (
             recent.map((entry, i) => (
               <div
                 key={i}
-                className={`flex items-start gap-2 border-b border-slate-800/50 px-3 py-1.5 last:border-0
-                  ${entry.type === "harvest" ? "text-emerald-500/80" : ""}
-                  ${entry.type === "event" ? "text-amber-500/80" : ""}
-                  ${entry.type === "sale" ? "text-amber-400/80" : ""}
-                  ${entry.type === "purchase" ? "text-cyan-500/80" : ""}
+                className={`flex items-start gap-2 border-b border-edge/50 px-3 py-1.5 last:border-0
+                  ${entry.type === "harvest" ? "text-success/80" : ""}
+                  ${entry.type === "event" ? "text-warning/80" : ""}
+                  ${entry.type === "sale" ? "text-warning/80" : ""}
+                  ${entry.type === "purchase" ? "text-accent/80" : ""}
                   ${entry.type === "staff" ? "text-blue-400/80" : ""}
                   ${entry.type === "tech" ? "text-purple-400/80" : ""}
-                  ${entry.type === "info" ? "text-slate-500" : ""}
+                  ${entry.type === "info" ? "text-ink-faint" : ""}
                 `}
               >
                 <span className="text-xs flex-shrink-0">{entry.icon}</span>
                 <p className="text-[11px] leading-snug flex-1">{entry.message}</p>
-                <span className="text-[10px] text-slate-400 flex-shrink-0 tabular-nums font-mono">
+                <span className="text-[10px] text-ink-muted flex-shrink-0 tabular-nums font-mono">
                   {formatGameTime(entry.timestamp)}
                 </span>
               </div>

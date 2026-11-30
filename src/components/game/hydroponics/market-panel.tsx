@@ -29,12 +29,12 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 }
 
 function TrendArrow({ data }: { data: number[] }) {
-  if (data.length < 2) return <span className="text-slate-500">—</span>;
+  if (data.length < 2) return <span className="text-ink-faint">—</span>;
   const recent = data[data.length - 1];
   const prev = data[data.length - 2];
-  if (recent > prev) return <span className="text-emerald-400">▲</span>;
-  if (recent < prev) return <span className="text-red-400">▼</span>;
-  return <span className="text-slate-500">━</span>;
+  if (recent > prev) return <span className="text-success">▲</span>;
+  if (recent < prev) return <span className="text-danger">▼</span>;
+  return <span className="text-ink-faint">━</span>;
 }
 
 export function MarketPanel({ state, credits, onSell, onClose }: Props) {
@@ -49,10 +49,10 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-amber-300">Market</h3>
-          <p className="text-[11px] text-slate-500">Prices update every 15 minutes. Buy low, sell high.</p>
+          <h3 className="text-sm font-bold text-warning">Market</h3>
+          <p className="text-[11px] text-ink-faint">Prices update every 15 minutes. Buy low, sell high.</p>
         </div>
-        <button onClick={onClose} className="text-[10px] text-slate-500 hover:text-white" aria-label="Close market">✕</button>
+        <button onClick={onClose} className="text-[10px] text-ink-faint hover:text-ink" aria-label="Close market">✕</button>
       </div>
 
       <div className="space-y-2">
@@ -69,18 +69,18 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
           });
 
           return (
-            <div key={crop.id} className="rounded-lg border border-slate-800 bg-[#0a0d11] p-3">
+            <div key={crop.id} className="ui-tile p-3">
               <div className="flex items-center gap-3">
                 <span className="text-lg">{crop.icon}</span>
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold text-slate-200">{crop.name}</span>
+                    <span className="text-[11px] font-semibold text-ink">{crop.name}</span>
                     <TrendArrow data={history} />
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] text-slate-500">
-                    <span>Now: <span className="text-amber-400 font-mono">{price.toFixed(0)} cr</span></span>
-                    <span>Hi: <span className="text-emerald-400 font-mono">{high24.toFixed(0)}</span></span>
-                    <span>Lo: <span className="text-red-400 font-mono">{low24.toFixed(0)}</span></span>
+                  <div className="flex items-center gap-3 text-[11px] text-ink-faint">
+                    <span>Now: <span className="text-warning font-mono">{price.toFixed(0)} cr</span></span>
+                    <span>Hi: <span className="text-success font-mono">{high24.toFixed(0)}</span></span>
+                    <span>Lo: <span className="text-danger font-mono">{low24.toFixed(0)}</span></span>
                   </div>
                 </div>
                 <Sparkline data={history} color="#34d399" />
@@ -88,7 +88,7 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
 
               {/* Sell controls per quality tier */}
               {tiers.length > 0 && (
-                <div className="mt-2 space-y-1 border-t border-slate-800 pt-2">
+                <div className="mt-2 space-y-1 border-t border-edge pt-2">
                   {tiers.map((q) => {
                     const key = inventoryKey(crop.id, q.tier);
                     const have = state.inventory[key] ?? 0;
@@ -99,22 +99,22 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
                     return (
                       <div key={q.tier} className="flex items-center gap-2 text-[11px]">
                         <span className={`w-16 ${q.color} font-semibold`}>{q.name}</span>
-                        <span className="text-slate-500 w-8 text-right font-mono">{have}</span>
-                        <span className="text-slate-400">@</span>
-                        <span className="text-amber-400 font-mono w-12">{unitPrice} cr</span>
+                        <span className="text-ink-faint w-8 text-right font-mono">{have}</span>
+                        <span className="text-ink-muted">@</span>
+                        <span className="text-warning font-mono w-12">{unitPrice} cr</span>
                         <input
                           type="number"
                           min={0}
                           max={have}
                           value={amt}
                           onChange={(e) => setSellAmounts((prev) => ({ ...prev, [sellKey]: Math.min(have, Math.max(0, parseInt(e.target.value) || 0)) }))}
-                          className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-base sm:text-[11px] text-white border border-slate-700 text-center"
+                          className="w-14 rounded-chip bg-edge px-1.5 py-0.5 text-base sm:text-[11px] text-ink border border-edge-strong text-center"
                           aria-label={`Amount of ${q.name} ${crop.name} to sell`}
                         />
                         <button
                           onClick={() => { onSell(crop.id, q.tier, amt); setSellAmounts((prev) => ({ ...prev, [sellKey]: 0 })); }}
                           disabled={amt <= 0}
-                          className="rounded bg-amber-700/60 px-2 py-0.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-600/60 disabled:opacity-30 transition-colors"
+                          className="rounded-chip bg-warning/20 px-2 py-0.5 text-[11px] font-semibold text-warning hover:bg-warning/30 disabled:opacity-30 transition-colors"
                           aria-label={`Sell ${amt} ${q.name} ${crop.name}`}
                         >
                           Sell
@@ -122,7 +122,7 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
                         <button
                           onClick={() => { onSell(crop.id, q.tier, have); setSellAmounts((prev) => ({ ...prev, [sellKey]: 0 })); }}
                           disabled={have <= 0}
-                          className="text-[10px] text-slate-500 hover:text-amber-400"
+                          className="text-[10px] text-ink-faint hover:text-warning"
                           aria-label={`Sell all ${q.name} ${crop.name}`}
                         >
                           All
@@ -138,7 +138,7 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
       </div>
 
       {/* Inventory summary */}
-      <div className="rounded border border-slate-800 bg-[#080a0d] p-2 text-[11px] text-slate-500">
+      <div className="rounded-chip border border-edge bg-surface-sunken p-2 text-[11px] text-ink-faint">
         Inventory: {inventoryTotal(state.inventory)} / {getInventoryCap(state.techUnlocked)} units
       </div>
     </div>

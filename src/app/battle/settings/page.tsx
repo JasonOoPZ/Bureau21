@@ -1,9 +1,9 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BattleSettingsClient } from "@/components/game/battle-settings-client";
 
@@ -16,16 +16,12 @@ export default async function BattleSettingsPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/battle" className="text-[11px] text-slate-500 hover:text-cyan-300">← Combat Arena</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">Combat Settings</span>
-          </div>
+          <Breadcrumb items={[{ label: "Combat Arena", href: "/battle" }, { label: "Combat Settings" }]} />
 
           {/* ── Settings Banner ── */}
-          <div className="relative overflow-hidden rounded-xl border border-slate-700/60 bg-gradient-to-r from-[#0a0d11] via-[#0c1016] to-[#0a0d11]">
+          <div className="relative overflow-hidden rounded-panel border border-edge-strong/60 bg-gradient-to-r from-surface-raised via-surface to-surface-sunken">
             <div className="absolute inset-0 opacity-[0.04]" style={{ background: "repeating-linear-gradient(180deg, transparent, transparent 12px, rgba(148,163,184,0.08) 12px, rgba(148,163,184,0.08) 13px)" }} />
             <div className="relative flex items-center gap-4 p-5">
               {/* Gear / Calibration SVG */}
@@ -46,12 +42,12 @@ export default async function BattleSettingsPage() {
                 </svg>
               </div>
               <div>
-                <h1 className="text-lg font-black uppercase tracking-wider text-slate-100">Combat Settings</h1>
-                <p className="text-[11px] text-slate-500">Tactical Configuration & Combat Parameters</p>
+                <h1 className="text-lg font-black uppercase tracking-wider text-ink">Combat Settings</h1>
+                <p className="text-[11px] text-ink-faint">Tactical Configuration & Combat Parameters</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-400">System</div>
-                <div className="text-sm font-bold text-slate-400">Calibration</div>
+                <div className="text-[10px] uppercase tracking-widest text-ink-muted">System</div>
+                <div className="text-sm font-bold text-ink-muted">Calibration</div>
               </div>
             </div>
           </div>

@@ -108,10 +108,10 @@ export function DockingBayClient() {
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center py-20 text-slate-500">Loading contracts…</div>;
+    return <div className="flex items-center justify-center py-20 text-ink-faint">Loading contracts…</div>;
   }
   if (!state) {
-    return <div className="rounded-xl border border-red-900/40 bg-red-900/10 p-4 text-red-400">{error ?? "Could not load Docking Bay."}</div>;
+    return <div className="rounded-panel border border-danger/40 bg-danger/15 p-4 text-danger">{error ?? "Could not load Docking Bay."}</div>;
   }
 
   const selected = state.jobs.find((j) => j.id === selectedJob);
@@ -120,26 +120,26 @@ export function DockingBayClient() {
     <div className="space-y-6">
       {/* Stats strip */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
-          <div className="text-xl font-bold text-amber-300">{state.credits.toLocaleString("en-US")}</div>
-          <div className="text-xs text-slate-500 mt-1">Credits</div>
+        <div className="ui-panel p-4 text-center">
+          <div className="text-xl font-bold text-warning">{state.credits.toLocaleString("en-US")}</div>
+          <div className="text-xs text-ink-faint mt-1">Credits</div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
-          <div className="text-xl font-bold text-cyan-300">{state.level}</div>
-          <div className="text-xs text-slate-500 mt-1">Level</div>
+        <div className="ui-panel p-4 text-center">
+          <div className="text-xl font-bold text-accent">{state.level}</div>
+          <div className="text-xs text-ink-faint mt-1">Level</div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
+        <div className="ui-panel p-4 text-center">
           <div className="text-xl font-bold text-violet-300">{state.xp}</div>
-          <div className="text-xs text-slate-500 mt-1">XP</div>
+          <div className="text-xs text-ink-faint mt-1">XP</div>
         </div>
       </div>
 
       {/* Job list */}
-      <div className="rounded-xl border border-cyan-900/30 bg-[#08111a] p-6">
-        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-cyan-300">
+      <div className="rounded-panel border border-accent/40 bg-surface-sunken p-6">
+        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-accent">
           Available Contracts
         </h2>
-        <p className="mb-5 text-xs text-slate-500">Select a job and deploy. One contract per {state.cooldownMinutes}-minute window.</p>
+        <p className="mb-5 text-xs text-ink-faint">Select a job and deploy. One contract per {state.cooldownMinutes}-minute window.</p>
 
         <div className="space-y-3">
           {state.jobs.map((job) => (
@@ -147,30 +147,30 @@ export function DockingBayClient() {
               key={job.id}
               onClick={() => job.available && setSelectedJob(job.id)}
               disabled={!job.available}
-              className={`w-full rounded-xl border p-4 text-left transition-all ${
+              className={`w-full rounded-panel border p-4 text-left transition-all ${
                 !job.available
-                  ? "border-slate-800 bg-slate-800/20 opacity-40 cursor-not-allowed"
+                  ? "border-edge bg-edge/20 opacity-40 cursor-not-allowed"
                   : selectedJob === job.id
-                  ? "border-cyan-600 bg-cyan-900/20"
-                  : "border-slate-700 bg-[#0b0f14] hover:border-slate-600"
+                  ? "border-accent/60 bg-accent/15"
+                  : "border-edge-strong bg-surface hover:border-edge-strong"
               }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-semibold text-slate-100">{job.label}</span>
+                    <span className="text-sm font-semibold text-ink">{job.label}</span>
                     {!job.available && (
-                      <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-400">
+                      <span className="rounded-full bg-edge px-2 py-0.5 text-xs text-ink-muted">
                         Lv {job.levelReq}
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400">{job.description}</p>
+                  <p className="text-xs text-ink-muted">{job.description}</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-sm font-bold text-amber-300">+{job.creditReward} cr</div>
+                  <div className="text-sm font-bold text-warning">+{job.creditReward} cr</div>
                   <div className="text-xs text-violet-400">+{job.xpReward} XP</div>
-                  <div className="text-xs text-slate-500 mt-0.5">{job.durationLabel}</div>
+                  <div className="text-xs text-ink-faint mt-0.5">{job.durationLabel}</div>
                 </div>
               </div>
             </button>
@@ -179,30 +179,30 @@ export function DockingBayClient() {
       </div>
 
       {/* Deploy / Cooldown */}
-      <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-6">
+      <div className="ui-panel p-6">
         {state.ready ? (
           <div>
             {selected && (
-              <div className="mb-4 rounded-lg border border-cyan-900/40 bg-cyan-900/10 p-3 text-sm text-cyan-300">
+              <div className="mb-4 rounded-control border border-accent/40 bg-accent/15 p-3 text-sm text-accent">
                 Selected: <span className="font-semibold">{selected.label}</span>
-                <span className="ml-2 text-xs text-slate-400">({selected.creditReward} cr · {selected.xpReward} XP)</span>
+                <span className="ml-2 text-xs text-ink-muted">({selected.creditReward} cr · {selected.xpReward} XP)</span>
               </div>
             )}
             <button
               onClick={takeJob}
               disabled={running || !selectedJob}
-              className="w-full rounded-lg bg-cyan-700 py-3 text-sm font-bold text-white hover:bg-cyan-600 disabled:opacity-60 transition-colors"
+              className="w-full rounded-control bg-cyan-700 py-3 text-sm font-bold text-white hover:bg-cyan-600 disabled:opacity-60 transition-colors"
             >
               {running ? "Deploying…" : "Deploy on Contract"}
             </button>
           </div>
         ) : (
           <div className="text-center">
-            <p className="mb-2 text-xs text-slate-500 uppercase tracking-widest">On assignment — returns in</p>
-            <div className="font-[family-name:var(--font-orbitron)] text-4xl font-black text-cyan-300 tabular-nums">
+            <p className="mb-2 text-xs text-ink-faint uppercase tracking-widest">On assignment — returns in</p>
+            <div className="font-[family-name:var(--font-orbitron)] text-4xl font-black text-accent tabular-nums">
               {fmtCountdown(countdown)}
             </div>
-            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-edge">
               <div
                 className="h-full rounded-full bg-cyan-600 transition-all"
                 style={{ width: `${Math.max(0, 100 - (countdown / (state.cooldownMinutes * 60)) * 100)}%` }}
@@ -214,10 +214,10 @@ export function DockingBayClient() {
 
       {/* Result */}
       {result && (
-        <div className="rounded-xl border border-emerald-800/50 bg-emerald-900/10 p-4">
-          <p className="text-sm font-semibold text-emerald-300">{result.message}</p>
+        <div className="rounded-panel border border-success/40 bg-success/15 p-4">
+          <p className="text-sm font-semibold text-success">{result.message}</p>
           {result.leveledUp && (
-            <p className="mt-1 text-xs text-amber-300 font-semibold">
+            <p className="mt-1 text-xs text-warning font-semibold">
               ⬆ Level Up! Now Level {result.newLevel}
             </p>
           )}
@@ -226,7 +226,7 @@ export function DockingBayClient() {
 
       {/* Error */}
       {error && (
-        <div className="rounded-xl border border-red-900/40 bg-red-900/10 p-3 text-sm text-red-400">{error}</div>
+        <div className="rounded-panel border border-danger/40 bg-danger/15 p-3 text-sm text-danger">{error}</div>
       )}
     </div>
   );

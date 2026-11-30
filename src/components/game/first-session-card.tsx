@@ -31,13 +31,13 @@ export async function FirstSessionCard({ pilot }: FirstSessionCardProps) {
   return (
     <section
       aria-labelledby="first-session-heading"
-      className="rounded-md border border-amber-700/50 bg-gradient-to-br from-amber-950/30 to-[#0b0f14] p-3"
+      className="rounded-control border border-warning/40 bg-gradient-to-br from-warning/10 to-surface-sunken p-3"
     >
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 id="first-session-heading" className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">
+        <h2 id="first-session-heading" className="text-xs font-semibold uppercase tracking-[0.18em] text-warning">
           Enrollment Checklist
         </h2>
-        <span className="font-mono text-[11px] text-slate-400">
+        <span className="font-mono text-[11px] text-ink-muted">
           {doneCount}/{steps.length}
         </span>
       </div>
@@ -46,22 +46,22 @@ export async function FirstSessionCard({ pilot }: FirstSessionCardProps) {
           <li key={step.id}>
             <Link
               href={step.href}
-              className="flex items-start gap-2 rounded px-2 py-1.5 transition hover:bg-amber-950/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
+              className="flex items-start gap-2 rounded-chip px-2 py-1.5 transition hover:bg-warning/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
             >
               <span
                 aria-hidden="true"
-                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border text-[10px] ${
-                  step.done ? "border-emerald-500 bg-emerald-500/20 text-emerald-300" : "border-slate-600 text-transparent"
+                className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-chip border text-[10px] ${
+                  step.done ? "border-success/60 bg-success/20 text-success" : "border-edge-strong text-transparent"
                 }`}
               >
                 ✓
               </span>
               <span className="flex-1">
-                <span className={`block text-sm ${step.done ? "text-slate-500 line-through" : "text-slate-100"}`}>
+                <span className={`block text-sm ${step.done ? "text-ink-faint line-through" : "text-ink"}`}>
                   {step.label}
                   <span className="sr-only">{step.done ? " (done)" : " (to do)"}</span>
                 </span>
-                {!step.done && <span className="block text-[11px] text-slate-400">{step.hint}</span>}
+                {!step.done && <span className="block text-[11px] text-ink-muted">{step.hint}</span>}
               </span>
             </Link>
           </li>

@@ -28,10 +28,10 @@ export default async function AccountPage() {
   const inventoryCount = await prisma.inventoryItem.count({ where: { pilotId: pilot.id } });
 
   const ROLE_COLORS: Record<string, string> = {
-    admin: "text-red-400 border-red-800/60",
-    moderator: "text-amber-300 border-amber-800/60",
-    subscriber: "text-purple-300 border-purple-800/60",
-    player: "text-slate-300 border-slate-700",
+    admin: "text-danger border-danger/40",
+    moderator: "text-warning border-warning/40",
+    subscriber: "text-purple-300 border-purple-500/40",
+    player: "text-ink-muted border-edge-strong",
   };
 
   const roleClass = ROLE_COLORS[user.role ?? "player"] ?? ROLE_COLORS.player;
@@ -39,14 +39,14 @@ export default async function AccountPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {/* Breadcrumb */}
           <PixelBanner scene="station" title="Account" subtitle="Manage your Bureau 21 account." />
 
           {/* Identity */}
-          <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Operator Identity</p>
+          <div className="ui-panel p-4">
+            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Operator Identity</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
                 { label: "Callsign", value: pilot.callsign },
@@ -54,7 +54,7 @@ export default async function AccountPage() {
                 {
                   label: "Role",
                   value: (
-                    <span className={`rounded border px-1.5 py-0.5 text-[10px] uppercase ${roleClass}`}>
+                    <span className={`rounded-chip border px-1.5 py-0.5 text-[10px] uppercase ${roleClass}`}>
                       {user.role ?? "user"}
                     </span>
                   ),
@@ -70,15 +70,15 @@ export default async function AccountPage() {
                 {
                   label: "Account Status",
                   value: user.suspended ? (
-                    <span className="text-red-400">Suspended</span>
+                    <span className="text-danger">Suspended</span>
                   ) : (
-                    <span className="text-emerald-400">Active</span>
+                    <span className="text-success">Active</span>
                   ),
                 },
               ].map(({ label, value }) => (
-                <div key={label} className="rounded border border-slate-800 bg-slate-900/30 px-3 py-2">
-                  <p className="text-[11px] uppercase tracking-widest text-slate-500">{label}</p>
-                  <div className="mt-0.5 text-[12px] text-slate-200">
+                <div key={label} className="rounded-chip border border-edge bg-surface-sunken/30 px-3 py-2">
+                  <p className="text-[11px] uppercase tracking-widest text-ink-faint">{label}</p>
+                  <div className="mt-0.5 text-[12px] text-ink">
                     {typeof value === "string" ? value : value}
                   </div>
                 </div>
@@ -87,8 +87,8 @@ export default async function AccountPage() {
           </div>
 
           {/* Pilot stats snapshot */}
-          <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Pilot Statistics</p>
+          <div className="ui-panel p-4">
+            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Pilot Statistics</p>
             <div className="grid gap-2 grid-cols-3 sm:grid-cols-6">
               {[
                 { label: "Level", value: pilot.level },
@@ -98,17 +98,17 @@ export default async function AccountPage() {
                 { label: "Inventory", value: `${inventoryCount}/20` },
                 { label: "Kill Count", value: pilot.kills ?? 0 },
               ].map(({ label, value }) => (
-                <div key={label} className="rounded border border-slate-800 bg-slate-900/30 px-2 py-2 text-center">
-                  <p className="text-[11px] uppercase tracking-widest text-slate-500">{label}</p>
-                  <p className="mt-0.5 text-[13px] font-bold text-cyan-300">{value}</p>
+                <div key={label} className="rounded-chip border border-edge bg-surface-sunken/30 px-2 py-2 text-center">
+                  <p className="text-[11px] uppercase tracking-widest text-ink-faint">{label}</p>
+                  <p className="mt-0.5 text-[13px] font-bold text-accent">{value}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Appearance management */}
-          <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Alien Model</p>
+          <div className="ui-panel p-4">
+            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Alien Model</p>
             <AppearanceSelector
               currentSlug={pilot.characterSlug}
               initialCredits={pilot.credits}
@@ -117,8 +117,8 @@ export default async function AccountPage() {
           </div>
 
           {/* Navigation shortcuts */}
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Quick Links</p>
+          <div className="ui-panel p-4">
+            <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Quick Links</p>
             <div className="flex flex-wrap gap-2">
               {[
                 { label: "Character Sheet", href: "/house" },
@@ -131,7 +131,7 @@ export default async function AccountPage() {
                 <Link
                   key={href}
                   href={href}
-                  className="rounded border border-slate-700 bg-slate-900/40 px-3 py-1.5 text-[10px] text-slate-300 hover:border-cyan-700 hover:text-cyan-300 transition"
+                  className="rounded-chip border border-edge-strong bg-surface-sunken/40 px-3 py-1.5 text-[10px] text-ink-muted hover:border-accent/40 hover:text-accent transition"
                 >
                   {label}
                 </Link>

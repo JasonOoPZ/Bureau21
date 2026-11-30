@@ -23,7 +23,7 @@ interface District {
 const DISTRICTS: District[] = [
   {
     name: "Command District:",
-    color: "text-cyan-400",
+    color: "text-accent",
     locations: [
       { name: "Lobby", href: "/lobby", description: "Central pilot dashboard and network relay.", status: "live" },
       { name: "Character Sheet", href: "/house", description: "Your pilot profile, stats, and battle history.", status: "live" },
@@ -35,7 +35,7 @@ const DISTRICTS: District[] = [
   },
   {
     name: "Combat Quarter:",
-    color: "text-red-400",
+    color: "text-danger",
     locations: [
       { name: "Battle Arena", href: "/battle", description: "PVP combat against other pilots.", status: "live" },
       { name: "Galaxy Gym", href: "/gym", description: "Train strength, speed, endurance, and confidence.", status: "live" },
@@ -46,7 +46,7 @@ const DISTRICTS: District[] = [
   },
   {
     name: "Commerce Row:",
-    color: "text-amber-400",
+    color: "text-warning",
     locations: [
       { name: "Armory", href: "/station/armory", description: "Weapons, shields, and engines for sale.", status: "live" },
       { name: "Bazaar", href: "/station/bazaar", description: "Player-driven marketplace and loot exchange.", status: "live" },
@@ -69,7 +69,7 @@ const DISTRICTS: District[] = [
   },
   {
     name: "Industrial Sector:",
-    color: "text-slate-400",
+    color: "text-ink-muted",
     locations: [
       { name: "Hydroponics Bay", href: "/station/hydroponics", description: "Grow herbs, consumables, and bio-fuel.", status: "live" },
       { name: "Docking Bay", href: "/station/docking-bay", description: "Ship upgrades, hull repair, and warp charting.", status: "live" },
@@ -80,7 +80,7 @@ const DISTRICTS: District[] = [
   },
   {
     name: "Frontier:",
-    color: "text-emerald-400",
+    color: "text-success",
     locations: [
       { name: "Outer Ring", href: "/station/outer-ring", description: "Deep-space contracts and frontier scouting.", status: "live" },
       { name: "Fishing Hut", href: "/primaris/fishing-hut", description: "Cast lines into the void. Catch strange things.", status: "live" },
@@ -121,18 +121,18 @@ export default async function PrimarisPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-6xl">
           {/* Banner */}
           <PixelBanner scene="primaris" title="Primaris Core" subtitle={`Bureau 21 — ${totalLive} active locations`}>
             <div className="text-right text-[11px]">
-              <p className="text-slate-500">Account age</p>
-              <p className="font-bold text-cyan-300">{accountAgeDays}d</p>
+              <p className="text-ink-faint">Account age</p>
+              <p className="font-bold text-accent">{accountAgeDays}d</p>
             </div>
           </PixelBanner>
 
           {/* Intro text */}
-          <div className="mb-4 text-[12px] leading-relaxed text-slate-400">
+          <div className="mb-4 text-[12px] leading-relaxed text-ink-muted">
             <p>
               Here it is — Primaris Core in all its questionable glory. Clicking on a link will take you
               to that location (obviously). Hovering your cursor over a link will pop up a description
@@ -141,9 +141,9 @@ export default async function PrimarisPage() {
           </div>
 
           {/* Time of day */}
-          <p className="mb-5 text-[12px] text-slate-500">
-            <span className="font-bold italic text-slate-300">It is currently:</span>{" "}
-            <span className="text-slate-300">{timeOfDay}</span>
+          <p className="mb-5 text-[12px] text-ink-faint">
+            <span className="font-bold italic text-ink-muted">It is currently:</span>{" "}
+            <span className="text-ink-muted">{timeOfDay}</span>
           </p>
 
           {/* Districts — multi-column flowing layout */}
@@ -160,7 +160,7 @@ export default async function PrimarisPage() {
                       <Link
                         key={loc.name}
                         href={loc.href}
-                        className="text-[12px] leading-relaxed text-cyan-300 transition-colors hover:text-white"
+                        className="text-[12px] leading-relaxed text-accent transition-colors hover:text-ink"
                         title={loc.description}
                       >
                         {loc.name}
@@ -168,7 +168,7 @@ export default async function PrimarisPage() {
                     ) : (
                       <span
                         key={loc.name}
-                        className="text-[12px] leading-relaxed text-slate-400"
+                        className="text-[12px] leading-relaxed text-ink-muted"
                         title={loc.description}
                       >
                         {loc.name}

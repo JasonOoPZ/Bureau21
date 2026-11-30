@@ -11,7 +11,7 @@ export default function Loading() {
           {SIGNAL_BAR_DELAYS_MS.map((delayMs) => (
             <span
               key={delayMs}
-              className="h-full w-1.5 origin-bottom rounded-sm bg-cyan-400/70 motion-safe:animate-pulse"
+              className="h-full w-1.5 origin-bottom rounded-chip bg-accent/70 motion-safe:animate-pulse"
               style={{ animationDelay: `${delayMs}ms` }}
             />
           ))}

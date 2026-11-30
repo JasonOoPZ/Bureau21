@@ -15,7 +15,7 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
 
   return (
     <div className="space-y-2">
-      <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">
+      <p className="text-[10px] uppercase tracking-[0.15em] text-ink-faint">
         Equipment — {propDef?.name}
       </p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -29,12 +29,12 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
           const currentEffectVal = currentLevel > 0 ? getEquipmentEffect(eq.id, currentLevel) : 0;
 
           return (
-            <div key={eq.id} className="rounded-lg border border-slate-800 bg-[#0a0d11] p-3">
+            <div key={eq.id} className="ui-tile p-3">
               <div className="flex items-center gap-2">
                 <span className="text-base">{eq.icon}</span>
                 <div className="flex-1">
-                  <p className="text-[10px] font-semibold text-slate-200">{eq.name}</p>
-                  <p className="text-[10px] text-slate-500">Level {currentLevel}/{maxLevel}</p>
+                  <p className="text-[10px] font-semibold text-ink">{eq.name}</p>
+                  <p className="text-[10px] text-ink-faint">Level {currentLevel}/{maxLevel}</p>
                 </div>
               </div>
 
@@ -43,26 +43,26 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
                 {Array.from({ length: maxLevel }).map((_, i) => (
                   <div
                     key={i}
-                    className={`h-1.5 flex-1 rounded-full ${i < currentLevel ? "bg-emerald-500" : "bg-slate-800"}`}
+                    className={`h-1.5 flex-1 rounded-full ${i < currentLevel ? "bg-emerald-500" : "bg-edge"}`}
                   />
                 ))}
               </div>
 
               {/* Current bonus */}
               {currentEffectVal > 0 && (
-                <p className="mt-1.5 text-[10px] text-emerald-500">
+                <p className="mt-1.5 text-[10px] text-success">
                   {eq.effect}: +{Math.round(currentEffectVal * 100)}%
                 </p>
               )}
 
               {/* Upgrade button */}
               {isMaxed ? (
-                <p className="mt-1.5 text-[10px] text-amber-500 font-semibold">MAXED</p>
+                <p className="mt-1.5 text-[10px] text-warning font-semibold">MAXED</p>
               ) : (
                 <button
                   onClick={() => onUpgrade(property.id, eq.id)}
                   disabled={!canAfford}
-                  className="mt-1.5 rounded bg-slate-700/60 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-600/60 disabled:opacity-30 transition-colors"
+                  className="mt-1.5 rounded-chip bg-edge/60 px-2.5 py-0.5 text-[11px] font-semibold text-ink-muted hover:bg-edge-strong/60 disabled:opacity-30 transition-colors"
                   aria-label={`Upgrade ${eq.name} to level ${currentLevel + 1} for ${nextCost} credits`}
                 >
                   Upgrade — {nextCost.toLocaleString("en-US")} cr

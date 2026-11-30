@@ -49,20 +49,20 @@ export function FightPitClient({ motivation: initMot, lifeForce: initLF, credits
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <p className="text-[12px] text-slate-400">
+      <div className="ui-panel p-4">
+        <p className="text-[12px] text-ink-muted">
           Deep beneath Primaris, the Fight Pit draws the desperate and the dangerous.
           No weapons, no shields, no rules. Just raw brutality and a cheering crowd.
         </p>
         <div className="mt-3 grid grid-cols-3 gap-4 text-center text-[11px]">
-          <div><span className="text-slate-500">Credits</span><br/><span className="font-bold text-amber-300">{credits.toLocaleString("en-US")}</span></div>
-          <div><span className="text-slate-500">Life Force</span><br/><span className="font-bold text-emerald-300">{lifeForce}</span></div>
-          <div><span className="text-slate-500">Motivation</span><br/><span className="font-bold text-amber-300">{motivation}</span></div>
+          <div><span className="text-ink-faint">Credits</span><br/><span className="font-bold text-warning">{credits.toLocaleString("en-US")}</span></div>
+          <div><span className="text-ink-faint">Life Force</span><br/><span className="font-bold text-success">{lifeForce}</span></div>
+          <div><span className="text-ink-faint">Motivation</span><br/><span className="font-bold text-warning">{motivation}</span></div>
         </div>
-        <p className="mt-3 text-[10px] text-slate-500">
+        <p className="mt-3 text-[10px] text-ink-faint">
           Entry: {entryFee} credits + {FIGHT_PIT_BALANCE.MOTIVATION_COST} motivation. Opponents are Lv.{minLevel}–{maxLevel}.
           A win returns your fee plus {FIGHT_PIT_BALANCE.PURSE_PER_LEVEL} credits per opponent level.
-          <strong className="text-red-400"> You WILL take real damage.</strong>
+          <strong className="text-danger"> You WILL take real damage.</strong>
         </p>
       </div>
 
@@ -74,29 +74,29 @@ export function FightPitClient({ motivation: initMot, lifeForce: initLF, credits
           lifeForce < FIGHT_PIT_BALANCE.MIN_LIFE_FORCE ||
           motivation < FIGHT_PIT_BALANCE.MOTIVATION_COST
         }
-        className="w-full rounded-md border border-red-800 bg-red-950/30 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-red-300 transition hover:bg-red-900/30 disabled:opacity-50"
+        className="w-full rounded-control border border-danger/40 bg-danger/10 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-danger transition hover:bg-danger/15 disabled:opacity-50"
       >
         {loading ? "Fighting..." : "Enter the Pit"}
       </button>
 
       {result && (
-        <div className={`rounded-md border p-4 ${result.won ? "border-emerald-800 bg-emerald-950/20" : "border-red-900 bg-red-950/20"}`}>
+        <div className={`rounded-control border p-4 ${result.won ? "border-success/40 bg-success/10" : "border-danger/40 bg-danger/10"}`}>
           <div className="flex items-center justify-between">
-            <p className={`text-[13px] font-bold ${result.won ? "text-emerald-300" : "text-red-300"}`}>
+            <p className={`text-[13px] font-bold ${result.won ? "text-success" : "text-danger"}`}>
               {result.won ? "VICTORY" : "DEFEAT"} vs {result.opponent} (Lv.{result.opponentLevel})
             </p>
             {result.winChance !== undefined && (
-              <span className="text-[10px] text-slate-500">Odds: {result.winChance}%</span>
+              <span className="text-[10px] text-ink-faint">Odds: {result.winChance}%</span>
             )}
           </div>
           <div className="mt-2 grid grid-cols-3 gap-2 text-center text-[10px]">
-            <div><span className="text-slate-500">Credits</span><br/><span className={result.won ? "text-emerald-400" : "text-red-400"}>{result.won ? `+${result.creditsReward - result.entryFee}` : `-${result.entryFee}`}</span></div>
-            <div><span className="text-slate-500">XP</span><br/><span className="text-cyan-400">+{result.xpReward}</span></div>
-            <div><span className="text-slate-500">Life Force Lost</span><br/><span className="text-red-400">-{result.lfLost}</span></div>
+            <div><span className="text-ink-faint">Credits</span><br/><span className={result.won ? "text-success" : "text-danger"}>{result.won ? `+${result.creditsReward - result.entryFee}` : `-${result.entryFee}`}</span></div>
+            <div><span className="text-ink-faint">XP</span><br/><span className="text-accent">+{result.xpReward}</span></div>
+            <div><span className="text-ink-faint">Life Force Lost</span><br/><span className="text-danger">-{result.lfLost}</span></div>
           </div>
-          <div className="mt-3 max-h-36 overflow-y-auto rounded border border-slate-800 bg-black/50 p-2">
+          <div className="mt-3 max-h-36 overflow-y-auto rounded-chip border border-edge bg-surface-sunken/60 p-2">
             {result.rounds.map((r, i) => (
-              <p key={i} className="text-[10px] text-slate-400">{r}</p>
+              <p key={i} className="text-[10px] text-ink-muted">{r}</p>
             ))}
           </div>
         </div>

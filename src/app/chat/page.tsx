@@ -23,7 +23,7 @@ export default async function ChatPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           <Panel as="nav" padding="none" aria-label="Breadcrumb" className="flex items-center gap-2 px-4">
             <Link

@@ -21,12 +21,6 @@ interface SettingsClientProps {
 const THEME_COOKIE = "bureau21-theme";
 const THEME_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
-// Daylight only renders correctly on screens migrated to the design tokens
-// (src/components/ui); the rest of the game still has hardcoded dark panels.
-// It stays hidden from new selection until every screen is migrated. Pilots who
-// already chose it keep seeing it, flagged as a preview, so they can switch away.
-const UNFINISHED_THEMES: readonly ThemeId[] = ["light"];
-
 // Read by the root layout on the next request so the theme survives reloads.
 function persistThemeCookie(themeId: ThemeId) {
   document.cookie = `${THEME_COOKIE}=${themeId};path=/;max-age=${THEME_COOKIE_MAX_AGE_SECONDS};samesite=lax`;
@@ -109,9 +103,9 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
   return (
     <div className="space-y-4">
       {/* Callsign / Username */}
-      <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-        <p className="mb-1 text-[10px] uppercase tracking-[0.15em] text-slate-500">Pilot Callsign</p>
-        <p className="mb-3 text-[10px] text-slate-500">
+      <div className="ui-panel p-4">
+        <p className="mb-1 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Pilot Callsign</p>
+        <p className="mb-3 text-[10px] text-ink-faint">
           Your display name across Bureau 21. 2–24 characters. Letters, numbers, spaces, hyphens, and underscores only.
         </p>
         <div className="flex items-end gap-3">
@@ -123,9 +117,9 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
               onChange={(e) => { setCallsign(e.target.value); setCallsignMessage(""); }}
               maxLength={24}
               placeholder="Enter new callsign"
-              className="w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
+              className="w-full rounded-control border border-edge-strong/80 bg-surface-sunken/60 px-4 py-3 text-base sm:text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/70 transition placeholder:text-ink-faint focus:border-accent/60 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
             />
-            <p className="mt-1 text-[10px] text-slate-400">{callsign.length}/24 characters</p>
+            <p className="mt-1 text-[10px] text-ink-muted">{callsign.length}/24 characters</p>
           </label>
           <button
             onClick={async () => {
@@ -153,33 +147,31 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
               setCallsignSaving(false);
             }}
             disabled={callsignSaving || callsign.trim().length < 2}
-            className="shrink-0 rounded border border-cyan-700 bg-cyan-900/30 px-4 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-cyan-200 transition hover:bg-cyan-900/50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0 rounded-chip border border-accent/40 bg-accent/15 px-4 py-3 text-[12px] font-semibold uppercase tracking-[0.12em] text-accent transition hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {callsignSaving ? "Saving..." : "Save"}
           </button>
         </div>
         {callsignMessage && (
           <p className={`mt-2 text-[11px] font-semibold ${
-            callsignMessage.includes("updated") ? "text-emerald-400" : "text-red-400"
+            callsignMessage.includes("updated") ? "text-success" : "text-danger"
           }`} role="status">{callsignMessage}</p>
         )}
       </div>
 
       {/* Theme Picker */}
-      <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-        <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Interface Theme</p>
+      <div className="ui-panel p-4">
+        <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Interface Theme</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {themes
-            .filter((theme) => !UNFINISHED_THEMES.includes(theme.id) || theme.id === currentTheme)
-            .map((theme) => (
+          {themes.map((theme) => (
             <button
               key={theme.id}
               onClick={() => handleThemeChange(theme.id)}
               disabled={saving}
-              className={`group relative rounded-lg border p-3 text-left transition
+              className={`group relative min-h-[44px] rounded-control border p-3 text-left transition
                 ${activeTheme === theme.id
-                  ? "border-cyan-400 bg-cyan-950/20 ring-1 ring-cyan-400/30"
-                  : "border-slate-700 bg-slate-900/30 hover:border-slate-600"
+                  ? "border-accent bg-accent/10 ring-1 ring-accent/30"
+                  : "border-edge-strong bg-surface-sunken/30 hover:border-accent/60"
                 }`}
             >
               {/* Color preview bar */}
@@ -200,13 +192,10 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
                   title="Panel"
                 />
               </div>
-              <p className="text-[12px] font-bold text-slate-200">{theme.name}</p>
-              <p className="mt-0.5 text-[10px] text-slate-400">{theme.description}</p>
-              {UNFINISHED_THEMES.includes(theme.id) && (
-                <p className="mt-1 text-[10px] text-amber-300">Preview: some screens still show dark panels.</p>
-              )}
+              <p className="text-[12px] font-bold text-ink">{theme.name}</p>
+              <p className="mt-0.5 text-[10px] text-ink-muted">{theme.description}</p>
               {activeTheme === theme.id && (
-                <span className="absolute right-2 top-2 text-[10px] font-bold uppercase tracking-wider text-cyan-400">
+                <span className="absolute right-2 top-2 text-[10px] font-bold uppercase tracking-wider text-accent">
                   Active
                 </span>
               )}
@@ -216,20 +205,20 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
       </div>
 
       {/* Custom Quicklinks */}
-      <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-        <p className="mb-1 text-[10px] uppercase tracking-[0.15em] text-slate-500">Custom Quicklinks</p>
-        <p className="mb-3 text-[10px] text-slate-500">
+      <div className="ui-panel p-4">
+        <p className="mb-1 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Custom Quicklinks</p>
+        <p className="mb-3 text-[10px] text-ink-faint">
           Pick up to 5 shortcuts that appear in your top navigation bar in gold.
         </p>
         <div className="space-y-2">
           {quicklinks.map((link, i) => (
             <div key={i} className="flex items-center gap-3">
-              <span className="w-6 shrink-0 text-center text-[11px] font-bold text-amber-400">{i + 1}</span>
+              <span className="w-6 shrink-0 text-center text-[11px] font-bold text-warning">{i + 1}</span>
               <select
                 aria-label={`Quicklink slot ${i + 1}`}
                 value={link?.href ?? ""}
                 onChange={(e) => handleQuicklinkChange(i, e.target.value)}
-                className="w-full rounded border border-slate-700 bg-slate-900/50 px-3 py-2 text-base sm:text-[12px] text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus:border-amber-500"
+                className="w-full rounded-chip border border-edge-strong bg-surface-sunken/50 px-3 py-2 text-base sm:text-[12px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-warning/70 focus:border-warning/60"
               >
                 <option value="">— Empty Slot —</option>
                 {sideRailLinks.map((navLink) => (
@@ -244,22 +233,22 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
         <button
           onClick={saveQuicklinks}
           disabled={saving}
-          className="mt-3 rounded border border-amber-600/50 bg-amber-500/10 px-4 py-2 text-[12px] font-semibold text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-50"
+          className="mt-3 rounded-chip border border-warning/50 bg-warning/10 px-4 py-2 text-[12px] font-semibold text-warning transition hover:bg-warning/20 disabled:opacity-50"
         >
           {saving ? "Saving..." : "Save Quicklinks"}
         </button>
       </div>
 
       {message && (
-        <p className="text-center text-[11px] font-semibold text-emerald-400">{message}</p>
+        <p className="text-center text-[11px] font-semibold text-success">{message}</p>
       )}
 
       {/* Wallet Info */}
-      <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-        <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Thirdweb Wallet</p>
+      <div className="ui-panel p-4">
+        <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Thirdweb Wallet</p>
         {walletAddress ? (
           <div className="flex items-center gap-3">
-            <code className="flex-1 rounded border border-slate-700 bg-slate-900/50 px-3 py-2 text-[12px] text-cyan-200 select-all">
+            <code className="flex-1 rounded-chip border border-edge-strong bg-surface-sunken/50 px-3 py-2 text-[12px] text-accent select-all">
               {walletAddress}
             </code>
             <button
@@ -267,26 +256,26 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
                 navigator.clipboard.writeText(walletAddress);
                 setMessage("Wallet address copied!");
               }}
-              className="shrink-0 rounded border border-slate-700 bg-slate-900/50 px-3 py-2 text-[11px] text-slate-300 transition hover:border-cyan-600 hover:text-cyan-300"
+              className="shrink-0 rounded-chip border border-edge-strong bg-surface-sunken/50 px-3 py-2 text-[11px] text-ink-muted transition hover:border-accent/60 hover:text-accent"
             >
               Copy
             </button>
           </div>
         ) : (
-          <p className="text-[11px] text-slate-500">No wallet assigned yet.</p>
+          <p className="text-[11px] text-ink-faint">No wallet assigned yet.</p>
         )}
       </div>
 
       {/* Sign Out */}
-      <div className="rounded-md border border-red-900/40 bg-[#0b0f14] p-4">
-        <p className="mb-1 text-[10px] uppercase tracking-[0.15em] text-slate-500">Session</p>
-        <p className="mb-3 text-[10px] text-slate-500">
+      <div className="rounded-control border border-danger/40 bg-surface p-4">
+        <p className="mb-1 text-[10px] uppercase tracking-[0.15em] text-ink-faint">Session</p>
+        <p className="mb-3 text-[10px] text-ink-faint">
           Sign out of your Bureau 21 account on this device.
         </p>
         <button
           type="button"
           onClick={() => signOut({ callbackUrl: "/" })}
-          className="rounded border border-red-500/40 bg-red-500/10 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.15em] text-red-400 transition hover:border-red-400 hover:bg-red-500/20 hover:text-red-300"
+          className="rounded-chip border border-danger/40 bg-danger/10 px-4 py-2 text-[12px] font-semibold uppercase tracking-[0.15em] text-danger transition hover:border-danger hover:bg-danger/20 hover:text-danger"
         >
           Sign Out
         </button>

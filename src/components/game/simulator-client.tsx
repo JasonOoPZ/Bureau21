@@ -74,8 +74,8 @@ export function SimulatorClient({ initial }: Props) {
   return (
     <div className="space-y-3">
       {/* Lore */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <p className="text-[12px] text-slate-400 leading-relaxed">
+      <div className="ui-panel p-4">
+        <p className="text-[12px] text-ink-muted leading-relaxed">
           Throughout Bureau 21&apos;s history there have been squads of legend — squads that breached
           orbital fortifications, seized derelict stations, and turned the tide of entire sector
           conflicts. Not every pilot begins as a hero. In the Combat Simulator, recruits drill against
@@ -86,77 +86,77 @@ export function SimulatorClient({ initial }: Props) {
       </div>
 
       {/* Status */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-3">
+      <div className="ui-tile p-3">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="text-slate-500">Training Sessions Remaining</span>
-          <span className="text-cyan-300 font-bold">{trainsRemaining} / {initial.maxTrains}</span>
+          <span className="text-ink-faint">Training Sessions Remaining</span>
+          <span className="text-accent font-bold">{trainsRemaining} / {initial.maxTrains}</span>
         </div>
         <div className="mt-2 flex items-center justify-between text-[11px]">
-          <span className="text-slate-500">Current Level</span>
-          <span className="text-cyan-300">{level}</span>
+          <span className="text-ink-faint">Current Level</span>
+          <span className="text-accent">{level}</span>
         </div>
       </div>
 
       {/* Training result message */}
       {message && (
-        <div className={`rounded-md border p-3 text-[11px] ${
+        <div className={`rounded-control border p-3 text-[11px] ${
           messageType === "success"
-            ? "border-emerald-800 bg-emerald-950/20 text-emerald-300"
+            ? "border-success/40 bg-success/10 text-success"
             : messageType === "fail"
-            ? "border-red-800 bg-red-950/20 text-red-400"
-            : "border-slate-800 bg-slate-900/30 text-slate-300"
+            ? "border-danger/40 bg-danger/10 text-danger"
+            : "border-edge bg-surface-sunken/30 text-ink-muted"
         }`}>
           {message}
         </div>
       )}
 
       {/* ── Training Options ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <h2 className="text-[14px] font-bold text-amber-300 mb-1">Pick a training protocol</h2>
+      <div className="ui-panel p-4">
+        <h2 className="text-[14px] font-bold text-warning mb-1">Pick a training protocol</h2>
       </div>
 
       {/* Train for Credits */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <h3 className="text-[13px] font-bold text-slate-200">
+      <div className="ui-panel p-4">
+        <h3 className="text-[13px] font-bold text-ink">
           Drill for {creditReward.toLocaleString("en-US")} Credits
         </h3>
-        <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
+        <p className="mt-1 text-[11px] text-ink-muted leading-relaxed">
           Run a simulated contract mission. Many a strong pilot has fallen by the wayside of a lesser
           opponent with greater resources. Anyone can be strong; it takes a true pilot to be wealthy.
         </p>
         <button
           onClick={() => train("credits")}
           disabled={loading || trainsRemaining <= 0}
-          className="mt-2 rounded border border-amber-800 bg-amber-950/40 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 transition hover:bg-amber-900/40 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="mt-2 rounded-chip border border-warning/40 bg-warning/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-warning transition hover:bg-warning/15 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? "Training..." : "Train for Credits"}
         </button>
       </div>
 
       {/* Train for XP */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <h3 className="text-[13px] font-bold text-slate-200">
+      <div className="ui-panel p-4">
+        <h3 className="text-[13px] font-bold text-ink">
           Drill for {xpReward} XP
         </h3>
-        <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
+        <p className="mt-1 text-[11px] text-ink-muted leading-relaxed">
           Focus on technique refinement. You know that might makes right, and the more might the more
           right you are. Improving your experience rating is the obvious choice.
         </p>
         <button
           onClick={() => train("xp")}
           disabled={loading || trainsRemaining <= 0}
-          className="mt-2 rounded border border-cyan-800 bg-cyan-950/40 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-300 transition hover:bg-cyan-900/40 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="mt-2 rounded-chip border border-accent/40 bg-accent/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-accent transition hover:bg-accent/15 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? "Training..." : "Train for XP"}
         </button>
       </div>
 
       {/* Train for 1 Level */}
-      <div className="rounded-md border border-red-900/30 bg-[#0a0d11] p-4">
-        <h3 className="text-[13px] font-bold text-slate-200">
+      <div className="rounded-control border border-danger/40 bg-surface-sunken p-4">
+        <h3 className="text-[13px] font-bold text-ink">
           Gambit — Train for 1 Level
         </h3>
-        <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
+        <p className="mt-1 text-[11px] text-ink-muted leading-relaxed">
           Throwing caution to the void, there are those who know what they want and are willing to get it no matter
           what the cost. 1:{initial.levelChance} chance of gaining a level and losing any XP you currently have.
           Needs at least {levelGambleMinXp(level)} XP banked.
@@ -164,14 +164,14 @@ export function SimulatorClient({ initial }: Props) {
         <button
           onClick={() => train("level")}
           disabled={loading || trainsRemaining <= 0 || xp < levelGambleMinXp(level)}
-          className="mt-2 rounded border border-red-800 bg-red-950/40 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 transition hover:bg-red-900/40 disabled:opacity-40 disabled:cursor-not-allowed"
+          className="mt-2 rounded-chip border border-danger/40 bg-danger/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-danger transition hover:bg-danger/15 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? "Training..." : "Train for Level"}
         </button>
       </div>
 
       <div className="text-center">
-        <Link href="/battle" className="text-[11px] text-cyan-400 hover:text-cyan-300">[← Back]</Link>
+        <Link href="/battle" className="text-[11px] text-accent hover:text-accent">[← Back]</Link>
       </div>
     </div>
   );

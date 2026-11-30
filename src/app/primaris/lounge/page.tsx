@@ -1,8 +1,8 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -26,35 +26,31 @@ export default async function LoungePage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">← Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-pink-400">Lounge</span>
-          </div>
+          <Breadcrumb items={[{ label: "Primaris", href: "/primaris" }, { label: "Lounge" }]} />
           <PixelBanner scene="lounge" title="Lounge" subtitle="The social hub. See who's active on the station." />
 
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="text-[12px] text-slate-400">
+          <div className="ui-panel p-4">
+            <p className="text-[12px] text-ink-muted">
               The Lounge is where pilots unwind between shifts. Check who&apos;s recently been active
               on the station — scope out potential allies or mark future targets.
             </p>
             <div className="mt-2 flex gap-6 text-[11px]">
-              <div><span className="text-slate-500">Total Pilots: </span><span className="font-bold text-cyan-300">{totalPilots}</span></div>
-              <div><span className="text-slate-500">Active (30m): </span><span className="font-bold text-emerald-300">{recentPilots.length}</span></div>
+              <div><span className="text-ink-faint">Total Pilots: </span><span className="font-bold text-accent">{totalPilots}</span></div>
+              <div><span className="text-ink-faint">Active (30m): </span><span className="font-bold text-success">{recentPilots.length}</span></div>
             </div>
           </div>
 
           {recentPilots.length === 0 ? (
-            <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 text-[12px] text-slate-500">
+            <div className="ui-panel p-4 text-[12px] text-ink-faint">
               The lounge is empty. You&apos;re the only one here.
             </div>
           ) : (
-            <div className="rounded-md border border-slate-800 bg-[#0a0d11]">
+            <div className="ui-tile">
               <table className="w-full text-[12px]">
                 <thead>
-                  <tr className="border-b border-slate-800 text-left text-[10px] uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-edge text-left text-[10px] uppercase tracking-wider text-ink-faint">
                     <th className="px-3 py-2">Pilot</th>
                     <th className="px-3 py-2">Level</th>
                     <th className="px-3 py-2">Sector</th>
@@ -65,11 +61,11 @@ export default async function LoungePage() {
                   {recentPilots.map((p) => {
                     const mins = Math.floor((now - new Date(p.updatedAt).getTime()) / 60000);
                     return (
-                      <tr key={p.callsign} className="border-b border-slate-800/50 hover:bg-slate-900/30">
-                        <td className="px-3 py-1.5 font-semibold text-cyan-300">{p.callsign}</td>
-                        <td className="px-3 py-1.5 text-slate-400">{p.level}</td>
-                        <td className="px-3 py-1.5 text-slate-400">{p.currentSector}</td>
-                        <td className="px-3 py-1.5 text-right text-slate-500">
+                      <tr key={p.callsign} className="border-b border-edge/50 hover:bg-surface-sunken/30">
+                        <td className="px-3 py-1.5 font-semibold text-accent">{p.callsign}</td>
+                        <td className="px-3 py-1.5 text-ink-muted">{p.level}</td>
+                        <td className="px-3 py-1.5 text-ink-muted">{p.currentSector}</td>
+                        <td className="px-3 py-1.5 text-right text-ink-faint">
                           {mins < 1 ? "Just now" : `${mins}m ago`}
                         </td>
                       </tr>

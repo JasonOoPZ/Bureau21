@@ -62,17 +62,17 @@ export function DiceGame({ initialCredits }: { initialCredits: number }) {
   };
 
   return (
-    <div className="min-h-screen bg-black text-slate-100 px-3 py-4">
+    <div className="min-h-screen t-main-bg text-ink px-3 py-4">
       <div className="mx-auto max-w-xl space-y-4">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/primaris/casino" className="hover:text-red-300">← Casino</Link>
+        <div className="flex items-center gap-2 text-xs text-ink-faint">
+          <Link href="/primaris/casino" className="hover:text-danger">← Casino</Link>
           <span>/</span>
-          <span className="text-cyan-400">Dice</span>
+          <span className="text-accent">Dice</span>
         </div>
 
-        <div className="bg-[#0b0f14] border border-cyan-900/40 rounded-xl p-6 text-center">
-          <h1 className="text-xl font-bold text-cyan-400 mb-1">🎲 Dice Pit</h1>
-          <p className="text-slate-500 text-xs mb-6">Roll two dice. Bet on over 7, under 7, or exactly 7.</p>
+        <div className="bg-surface border border-accent/40 rounded-panel p-6 text-center">
+          <h1 className="text-xl font-bold text-accent mb-1">🎲 Dice Pit</h1>
+          <p className="text-ink-faint text-xs mb-6">Roll two dice. Bet on over 7, under 7, or exactly 7.</p>
 
           <div className="flex justify-center gap-6 my-6">
             {dice ? (
@@ -82,20 +82,20 @@ export function DiceGame({ initialCredits }: { initialCredits: number }) {
               </>
             ) : (
               <>
-                <div className="text-7xl text-slate-700">⚀</div>
-                <div className="text-7xl text-slate-700">⚀</div>
+                <div className="text-7xl text-ink-faint">⚀</div>
+                <div className="text-7xl text-ink-faint">⚀</div>
               </>
             )}
           </div>
           {dice && !rolling && (
-            <div className="text-slate-400 text-sm">Total: <span className="font-bold text-white">{dice[0] + dice[1]}</span></div>
+            <div className="text-ink-muted text-sm">Total: <span className="font-bold text-ink">{dice[0] + dice[1]}</span></div>
           )}
 
           {result && (
-            <div className={`mt-4 rounded-lg p-3 text-sm ${
+            <div className={`mt-4 rounded-control p-3 text-sm ${
               result.payout > 0
-                ? "bg-green-900/20 border border-green-800 text-green-300 animate-win-glow"
-                : "bg-red-900/20 border border-red-800 text-red-300 animate-loss-shake"
+                ? "bg-success/15 border border-success/40 text-success animate-win-glow"
+                : "bg-danger/15 border border-danger/40 text-danger animate-loss-shake"
             }`}>
               {result.label}
               {result.payout !== 0 && (
@@ -105,20 +105,20 @@ export function DiceGame({ initialCredits }: { initialCredits: number }) {
           )}
         </div>
 
-        <div className="bg-[#0a0d11] border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="ui-panel p-4 space-y-3">
           <CreditsBar credits={credits} bump={creditsBump} />
           <BetControls bet={bet} onBetChange={setBet} accent="cyan" disabled={rolling} />
           <div className="grid grid-cols-3 gap-2">
             <button onClick={() => roll("under")} disabled={rolling || bet > credits}
-              className="py-3 rounded-lg bg-blue-700 hover:bg-blue-600 font-bold text-white disabled:opacity-40 transition">
+              className="py-3 rounded-control bg-blue-700 hover:bg-blue-600 font-bold text-white disabled:opacity-40 transition">
               Under 7<br /><span className="text-xs opacity-70">{CASINO_PAYOUTS.DICE_OVER_UNDER}x</span>
             </button>
             <button onClick={() => roll("seven")} disabled={rolling || bet > credits}
-              className="py-3 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold text-white disabled:opacity-40 transition">
+              className="py-3 rounded-control bg-purple-700 hover:bg-purple-600 font-bold text-white disabled:opacity-40 transition">
               Exactly 7<br /><span className="text-xs opacity-70">{CASINO_PAYOUTS.DICE_SEVEN}x</span>
             </button>
             <button onClick={() => roll("over")} disabled={rolling || bet > credits}
-              className="py-3 rounded-lg bg-orange-700 hover:bg-orange-600 font-bold text-white disabled:opacity-40 transition">
+              className="py-3 rounded-control bg-orange-700 hover:bg-orange-600 font-bold text-white disabled:opacity-40 transition">
               Over 7<br /><span className="text-xs opacity-70">{CASINO_PAYOUTS.DICE_OVER_UNDER}x</span>
             </button>
           </div>

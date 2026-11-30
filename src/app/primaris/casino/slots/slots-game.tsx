@@ -86,29 +86,29 @@ export function SlotsGame({ initialCredits }: { initialCredits: number }) {
   }, [bet, reels, timers, bumpCredits]);
 
   return (
-    <div className="min-h-screen bg-black text-slate-100 px-3 py-4">
+    <div className="min-h-screen t-main-bg text-ink px-3 py-4">
       <div className="mx-auto max-w-xl space-y-4">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/primaris/casino" className="hover:text-red-300">← Casino</Link>
+        <div className="flex items-center gap-2 text-xs text-ink-faint">
+          <Link href="/primaris/casino" className="hover:text-danger">← Casino</Link>
           <span>/</span>
-          <span className="text-amber-400">Slots</span>
+          <span className="text-warning">Slots</span>
         </div>
 
-        <div className="bg-[#0b0f14] border border-amber-900/40 rounded-xl p-6 text-center">
-          <h1 className="text-xl font-bold text-amber-400 mb-1">🎰 Slot Machine</h1>
-          <p className="text-slate-500 text-xs">Three reels. One jackpot. Pure chaos.</p>
+        <div className="bg-surface border border-warning/40 rounded-panel p-6 text-center">
+          <h1 className="text-xl font-bold text-warning mb-1">🎰 Slot Machine</h1>
+          <p className="text-ink-faint text-xs">Three reels. One jackpot. Pure chaos.</p>
 
           <div className="flex justify-center gap-4 my-8">
             {reels.map((s, i) => (
               <div key={REEL_IDS[i]}
-                className={`w-20 h-20 bg-slate-900 border-2 rounded-xl flex items-center justify-center text-5xl transition-all ${
+                className={`w-20 h-20 bg-surface-sunken border-2 rounded-panel flex items-center justify-center text-5xl transition-all ${
                   spinning && !reelsStopped[i]
-                    ? "border-amber-500 animate-reel-spin"
+                    ? "border-warning/60 animate-reel-spin"
                     : reelsStopped[i] && spinning
-                    ? "border-amber-400 animate-reel-stop"
+                    ? "border-warning animate-reel-stop"
                     : isJackpot
-                    ? "border-amber-400 animate-slot-glow"
-                    : "border-slate-700"
+                    ? "border-warning animate-slot-glow"
+                    : "border-edge-strong"
                 }`}
                 style={spinning && !reelsStopped[i] ? { animationDelay: `${i * 0.08}s` } : undefined}
               >
@@ -118,14 +118,14 @@ export function SlotsGame({ initialCredits }: { initialCredits: number }) {
           </div>
 
           {result && (
-            <div className={`rounded-lg p-3 text-sm ${
+            <div className={`rounded-control p-3 text-sm ${
               result.payout > 0
                 ? isJackpot
-                  ? "bg-amber-900/30 border border-amber-600 animate-jackpot"
-                  : "bg-green-900/20 border border-green-800 text-green-300 animate-win-glow"
+                  ? "bg-warning/15 border border-warning/60 animate-jackpot"
+                  : "bg-success/15 border border-success/40 text-success animate-win-glow"
                 : result.payout === 0
-                ? "bg-slate-800 text-slate-400"
-                : "bg-red-900/20 border border-red-800 text-red-300 animate-loss-shake"
+                ? "bg-edge text-ink-muted"
+                : "bg-danger/15 border border-danger/40 text-danger animate-loss-shake"
             }`}>
               {result.label}
               {result.payout !== 0 && (
@@ -135,16 +135,16 @@ export function SlotsGame({ initialCredits }: { initialCredits: number }) {
           )}
         </div>
 
-        <div className="bg-[#0a0d11] border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="ui-panel p-4 space-y-3">
           <CreditsBar credits={credits} bump={creditsBump} />
           <BetControls bet={bet} onBetChange={setBet} accent="amber" disabled={spinning} />
           <button onClick={spin} disabled={spinning || bet > credits}
-            className="w-full py-3 rounded-lg bg-amber-600 hover:bg-amber-500 font-bold text-white disabled:opacity-40 transition">
+            className="w-full py-3 rounded-control bg-amber-600 hover:bg-amber-500 font-bold text-white disabled:opacity-40 transition">
             {spinning ? "Spinning..." : `🎰 Spin (${bet} ₡)`}
           </button>
         </div>
 
-        <div className="text-xs text-slate-400 text-center space-y-0.5">
+        <div className="text-xs text-ink-muted text-center space-y-0.5">
           <p>Triple 🎰 = {T["🎰"]}x | Triple 💎 = {T["💎"]}x | Triple ⚡ = {T["⚡"]}x</p>
           <p>Triple 🔥 = {T["🔥"]}x | Triple 💀 = {T["💀"]}x | Triple 🪙 = {T["🪙"]}x | Pair = {CASINO_PAYOUTS.SLOTS_PAIR}x</p>
         </div>

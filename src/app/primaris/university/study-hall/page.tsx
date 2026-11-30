@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { StudyHallClient } from "@/components/game/study-hall-client";
 import { getOrCreatePilotState } from "@/lib/game-state";
@@ -6,7 +7,6 @@ import { COURSES, STUDY_COST } from "@/lib/courses";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function StudyHallPage() {
@@ -32,20 +32,12 @@ export default async function StudyHallPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-4xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
-            <span className="text-slate-700">/</span>
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <Link href="/primaris/university" className="text-[11px] text-slate-500 hover:text-cyan-300">University</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">Study Hall</span>
-          </div>
+          <Breadcrumb items={[{ label: "Lobby", href: "/lobby" }, { label: "Primaris", href: "/primaris" }, { label: "University", href: "/primaris/university" }, { label: "Study Hall" }]} />
 
-          <div className="rounded-md border border-cyan-900/30 bg-[#0b0f14] p-4">
-            <h1 className="text-xl font-bold uppercase tracking-widest text-cyan-200">Study Hall</h1>
+          <div className="rounded-control border border-accent/40 bg-surface p-4">
+            <h1 className="text-xl font-bold uppercase tracking-widest text-accent">Study Hall</h1>
           </div>
 
           <StudyHallClient

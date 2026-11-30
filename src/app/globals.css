@@ -402,10 +402,39 @@ body::before {
 [data-theme] [class*="hover:text-cyan-300"]:hover {
   color: var(--accent) !important;
 }
-/* Daylight: pastel stat hues (made for dark panels) darken to stay readable on white. */
-[data-theme="light"] .text-purple-300,
-[data-theme="light"] .text-purple-400 {
-  color: rgb(126 34 206) !important;
+/* Daylight: pastel identity hues (made for dark panels) darken to their 700
+   shade so they stay readable on white. Semantic colours use the tokens
+   (accent, success, warning, danger) instead; these are the decorative
+   hues a screen keeps for identity (venue colours, rarities, tiers). */
+[data-theme="light"] .text-purple-200, [data-theme="light"] .text-purple-300, [data-theme="light"] .text-purple-400 { color: rgb(126 34 206) !important; }
+[data-theme="light"] .text-violet-200, [data-theme="light"] .text-violet-300, [data-theme="light"] .text-violet-400 { color: rgb(109 40 217) !important; }
+[data-theme="light"] .text-fuchsia-200, [data-theme="light"] .text-fuchsia-300, [data-theme="light"] .text-fuchsia-400 { color: rgb(162 28 175) !important; }
+[data-theme="light"] .text-pink-200, [data-theme="light"] .text-pink-300, [data-theme="light"] .text-pink-400 { color: rgb(190 24 93) !important; }
+[data-theme="light"] .text-orange-200, [data-theme="light"] .text-orange-300, [data-theme="light"] .text-orange-400 { color: rgb(194 65 12) !important; }
+[data-theme="light"] .text-yellow-200, [data-theme="light"] .text-yellow-300, [data-theme="light"] .text-yellow-400 { color: rgb(161 98 7) !important; }
+[data-theme="light"] .text-lime-200, [data-theme="light"] .text-lime-300, [data-theme="light"] .text-lime-400 { color: rgb(77 124 15) !important; }
+[data-theme="light"] .text-teal-200, [data-theme="light"] .text-teal-300, [data-theme="light"] .text-teal-400 { color: rgb(15 118 110) !important; }
+[data-theme="light"] .text-sky-200, [data-theme="light"] .text-sky-300, [data-theme="light"] .text-sky-400 { color: rgb(3 105 161) !important; }
+[data-theme="light"] .text-blue-200, [data-theme="light"] .text-blue-300, [data-theme="light"] .text-blue-400 { color: rgb(29 78 216) !important; }
+[data-theme="light"] .text-indigo-200, [data-theme="light"] .text-indigo-300, [data-theme="light"] .text-indigo-400 { color: rgb(67 56 202) !important; }
+
+/* Content laid over painted art (pixel banners, hangar wells). The art is dark
+   in every theme, so this subtree keeps the original dark-theme ink. */
+.ui-on-art {
+  --t-ink: 234 241 238;
+  --t-ink-muted: 203 213 225;
+  --t-ink-faint: 178 194 198;
+  --t-accent: 103 232 249;
+  --t-success: 110 231 183;
+  --t-warning: 251 191 36;
+  --t-danger: 248 113 113;
+  --text-primary: rgb(226, 232, 240);
+  --text-secondary: rgb(203, 213, 225);
+  --text-muted: rgb(178, 194, 198);
+  --text-faint: rgb(148, 163, 184);
+  --accent: rgb(103, 232, 249);
+  --status-live: rgb(110, 231, 183);
+  color: rgb(var(--t-ink));
 }
 
 /* ───────── UI primitives (src/components/ui) ───────── */
@@ -546,6 +575,15 @@ body::before {
     radial-gradient(70% 60% at 50% 35%, rgb(var(--rarity, 148 163 184) / 0.28), transparent 70%),
     linear-gradient(180deg, #0d1a22, #05090c);
   box-shadow: inset 0 0 0 1px rgb(var(--rarity, 148 163 184) / 0.45), inset 0 -18px 24px -18px rgb(0 0 0 / 0.9);
+}
+
+/* Floating cards (pilot hover card) fade in, only when the OS allows motion. */
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-pop { animation: ui-pop 150ms ease-out both; }
 }
 
 /* Header art drifts very slowly, only when the OS allows motion. */

@@ -74,7 +74,7 @@ export function QuickPostClient({
     <div className="space-y-3">
       {/* Alert */}
       {(msg || err) && (
-        <div className={`rounded border px-3 py-2 text-[11px] ${err ? "border-red-800/60 bg-red-950/20 text-red-400" : "border-emerald-800/60 bg-emerald-950/20 text-emerald-300"}`}>
+        <div className={`rounded-chip border px-3 py-2 text-[11px] ${err ? "border-danger/40 bg-danger/10 text-danger" : "border-success/40 bg-success/10 text-success"}`}>
           {msg ?? err}
         </div>
       )}
@@ -94,10 +94,10 @@ export function QuickPostClient({
                 void markAllRead();
               }
             }}
-            className={`rounded border px-3 py-1.5 text-[10px] uppercase tracking-wider transition ${
+            className={`rounded-chip border px-3 py-1.5 text-[10px] uppercase tracking-wider transition ${
               tab === id
-                ? "border-cyan-700 bg-cyan-900/20 text-cyan-300"
-                : "border-slate-700 text-slate-500 hover:text-slate-300"
+                ? "border-accent/40 bg-accent/15 text-accent"
+                : "border-edge-strong text-ink-faint hover:text-ink-muted"
             }`}
           >
             {unread > 0 && id === "inbox" ? (
@@ -116,27 +116,27 @@ export function QuickPostClient({
       {tab === "inbox" && (
         <div className="space-y-1.5">
           {received.length === 0 ? (
-            <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-              <p className="text-[11px] text-slate-400">No messages received yet.</p>
+            <div className="ui-panel px-4 py-8 text-center">
+              <p className="text-[11px] text-ink-muted">No messages received yet.</p>
             </div>
           ) : (
             received.map((p) => (
               <div
                 key={p.id}
-                className={`rounded-md border px-4 py-3 ${
-                  p.read ? "border-slate-800 bg-[#0a0d11]" : "border-cyan-900/50 bg-cyan-950/10"
+                className={`rounded-control border px-4 py-3 ${
+                  p.read ? "border-edge bg-surface-sunken" : "border-accent/40 bg-accent/10"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] font-semibold text-slate-200">
+                  <span className="text-[11px] font-semibold text-ink">
                     {p.from?.name ?? "Unknown"}
                     {!p.read && (
-                      <span className="ml-2 text-[11px] uppercase tracking-widest text-cyan-400">New</span>
+                      <span className="ml-2 text-[11px] uppercase tracking-widest text-accent">New</span>
                     )}
                   </span>
-                  <span className="text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
+                  <span className="text-[11px] text-ink-muted">{fmt(p.createdAt)}</span>
                 </div>
-                <p className="text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
+                <p className="text-[11px] text-ink-muted whitespace-pre-wrap">{p.body}</p>
               </div>
             ))
           )}
@@ -147,19 +147,19 @@ export function QuickPostClient({
       {tab === "sent" && (
         <div className="space-y-1.5">
           {sent.length === 0 ? (
-            <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-              <p className="text-[11px] text-slate-400">No messages sent.</p>
+            <div className="ui-panel px-4 py-8 text-center">
+              <p className="text-[11px] text-ink-muted">No messages sent.</p>
             </div>
           ) : (
             sent.map((p) => (
-              <div key={p.id} className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-3">
+              <div key={p.id} className="ui-panel px-4 py-3">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-[11px] text-slate-400">
-                    To: <span className="text-slate-200">{p.to?.name ?? "Unknown"}</span>
+                  <span className="text-[11px] text-ink-muted">
+                    To: <span className="text-ink">{p.to?.name ?? "Unknown"}</span>
                   </span>
-                  <span className="text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
+                  <span className="text-[11px] text-ink-muted">{fmt(p.createdAt)}</span>
                 </div>
-                <p className="text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
+                <p className="text-[11px] text-ink-muted whitespace-pre-wrap">{p.body}</p>
               </div>
             ))
           )}
@@ -168,34 +168,34 @@ export function QuickPostClient({
 
       {/* Compose */}
       {tab === "compose" && (
-        <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4 space-y-3">
-          <p className="text-[10px] uppercase tracking-[0.12em] text-slate-500">New Quick Post</p>
+        <div className="ui-panel p-4 space-y-3">
+          <p className="text-[10px] uppercase tracking-[0.12em] text-ink-faint">New Quick Post</p>
           <div>
-            <label className="block text-[10px] text-slate-400 mb-1">To (pilot callsign)</label>
+            <label className="block text-[10px] text-ink-muted mb-1">To (pilot callsign)</label>
             <input aria-label="Recipient callsign"
               value={toCallsign}
               onChange={(e) => setToCallsign(e.target.value)}
               maxLength={40}
               placeholder="Enter exact callsign"
-              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+              className="w-full rounded-chip border border-edge-strong bg-surface-sunken px-3 py-1.5 text-base sm:text-[12px] text-ink placeholder:text-ink-faint focus:border-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
             />
           </div>
           <div>
-            <label className="block text-[10px] text-slate-400 mb-1">Message (max 500)</label>
+            <label className="block text-[10px] text-ink-muted mb-1">Message (max 500)</label>
             <textarea aria-label="Message"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={500}
               rows={4}
               placeholder="What do you want to say?"
-              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-base sm:text-[11px] text-slate-300 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 resize-none"
+              className="w-full rounded-chip border border-edge-strong bg-surface-sunken px-3 py-1.5 text-base sm:text-[11px] text-ink-muted placeholder:text-ink-faint focus:border-accent/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 resize-none"
             />
-            <p className="mt-0.5 text-right text-[11px] text-slate-400">{body.length}/500</p>
+            <p className="mt-0.5 text-right text-[11px] text-ink-muted">{body.length}/500</p>
           </div>
           <button
             onClick={handleSend}
             disabled={busy || !toCallsign.trim() || !body.trim()}
-            className="rounded border border-cyan-700 bg-cyan-900/20 px-4 py-1.5 text-[11px] text-cyan-200 hover:bg-cyan-900/40 disabled:opacity-50 transition"
+            className="rounded-chip border border-accent/40 bg-accent/15 px-4 py-1.5 text-[11px] text-accent hover:bg-accent/15 disabled:opacity-50 transition"
           >
             {busy ? "Sending…" : "Send Post"}
           </button>

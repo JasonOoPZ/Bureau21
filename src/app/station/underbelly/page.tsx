@@ -19,15 +19,15 @@ export default async function UnderbellyPage() {
   const godCard = await pilotHasGodCard(session.user.id);
 
   return (
-    <div className="min-h-screen bg-[#0a0d11] text-slate-100">
+    <div className="min-h-screen t-main-bg text-ink">
       <TopBar session={session} pilot={pilot} />
       <main className="mx-auto max-w-2xl px-4 py-8">
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Lobby</Link>
+        <div className="mb-6 flex items-center gap-2 text-sm text-ink-faint">
+          <Link href="/lobby" className="hover:text-accent transition-colors">← Lobby</Link>
           <span>/</span>
-          <Link href="/station" className="hover:text-cyan-400 transition-colors">← Station</Link>
+          <Link href="/station" className="hover:text-accent transition-colors">← Station</Link>
           <span>/</span>
-          <span className="text-slate-300">Underbelly</span>
+          <span className="text-ink-muted">Underbelly</span>
         </div>
 
         <PixelBanner scene="underbelly" title="The Underbelly" subtitle="The station's illicit backrooms. Gamble your credits, push your luck, and walk away richer — or with nothing." />

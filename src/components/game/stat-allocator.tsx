@@ -10,10 +10,10 @@ interface Props {
 }
 
 const STATS = [
-  { key: "hp", label: "Life Force (HP)", color: "text-emerald-400" },
-  { key: "strength", label: "Strength", color: "text-red-400" },
-  { key: "speed", label: "Speed", color: "text-cyan-400" },
-  { key: "endurance", label: "Endurance", color: "text-amber-400" },
+  { key: "hp", label: "Life Force (HP)", color: "text-success" },
+  { key: "strength", label: "Strength", color: "text-danger" },
+  { key: "speed", label: "Speed", color: "text-accent" },
+  { key: "endurance", label: "Endurance", color: "text-warning" },
   { key: "confidence", label: "Confidence (max 50)", color: "text-yellow-400" },
 ] as const;
 
@@ -51,17 +51,17 @@ export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) 
   }
 
   return (
-    <section className="rounded-md border border-cyan-900/40 bg-[#0a0f14] p-4 space-y-3">
+    <section className="rounded-control border border-accent/40 bg-surface-sunken p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-cyan-400">
+        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-accent">
           ⬆ Stat Allocation
         </p>
-        <span className="rounded-full bg-cyan-900/30 border border-cyan-700/40 px-3 py-0.5 text-[11px] font-bold text-cyan-300 font-mono">
+        <span className="rounded-full bg-accent/15 border border-accent/40 px-3 py-0.5 text-[11px] font-bold text-accent font-mono">
           {remaining} pts
         </span>
       </div>
 
-      <p className="text-[10px] text-slate-500">
+      <p className="text-[10px] text-ink-faint">
         You have unspent allocation points. Assign them to improve your stats.
       </p>
 
@@ -69,11 +69,11 @@ export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) 
         {STATS.map((s) => (
           <div
             key={s.key}
-            className="flex items-center justify-between rounded border border-slate-800 bg-black/40 px-3 py-2"
+            className="flex items-center justify-between rounded-chip border border-edge bg-surface-sunken/60 px-3 py-2"
           >
             <div>
               <span className={`text-[11px] font-semibold ${s.color}`}>{s.label}</span>
-              <span className="ml-2 text-[10px] text-slate-400">
+              <span className="ml-2 text-[10px] text-ink-muted">
                 +1 per point
               </span>
             </div>
@@ -83,7 +83,7 @@ export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) 
                   key={n}
                   onClick={() => allocate(s.key, n)}
                   disabled={!!loading}
-                  className="rounded bg-slate-800 hover:bg-slate-700 border border-slate-700/50 px-2.5 py-1 text-[10px] font-bold text-slate-300 transition disabled:opacity-30"
+                  className="rounded-chip bg-edge hover:bg-edge border border-edge-strong/50 px-2.5 py-1 text-[10px] font-bold text-ink-muted transition disabled:opacity-30"
                 >
                   {loading === s.key ? "..." : `+${n}`}
                 </button>
@@ -94,7 +94,7 @@ export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) 
       </div>
 
       {message && (
-        <p className="text-[10px] text-cyan-300 text-center">{message}</p>
+        <p className="text-[10px] text-accent text-center">{message}</p>
       )}
     </section>
   );

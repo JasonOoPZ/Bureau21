@@ -173,7 +173,7 @@ function PackReveal({ result, onDismiss }: { result: PackResult; onDismiss: () =
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop/80 p-4 backdrop-blur-sm">
       <motion.div
         role="dialog"
         aria-modal="true"

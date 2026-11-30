@@ -57,9 +57,9 @@ const BOTS: BotTemplate[] = [
 ];
 
 const DIFF_LABEL = (m: number) =>
-  m >= 5 ? { label: "LEGENDARY", cls: "bg-amber-900/60 text-amber-300 border-amber-700" }
-  : m >= 4 ? { label: "EXTREME", cls: "bg-red-900/60 text-red-300 border-red-700" }
-  : { label: "HARD", cls: "bg-orange-900/60 text-orange-300 border-orange-700" };
+  m >= 5 ? { label: "LEGENDARY", cls: "bg-warning/25 text-warning border-warning/40" }
+  : m >= 4 ? { label: "EXTREME", cls: "bg-danger/25 text-danger border-danger/40" }
+  : { label: "HARD", cls: "bg-orange-500/25 text-orange-300 border-orange-500/40" };
 
 interface Props {
   pilotLevel: number;
@@ -113,29 +113,29 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
   if (!hasGodCard && level < UNLOCK_LEVEL) {
     return (
       <div className="space-y-4">
-        <div className="rounded-xl border border-slate-700 bg-[#0b0f14] p-8 text-center">
+        <div className="ui-tile p-8 text-center">
           <div className="mb-3 text-5xl">🔒</div>
-          <h3 className="mb-2 font-[family-name:var(--font-orbitron)] text-xl font-bold text-slate-300">
+          <h3 className="mb-2 font-[family-name:var(--font-orbitron)] text-xl font-bold text-ink-muted">
             District Sealed
           </h3>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-ink-muted">
             The Outer Ring is accessible at Level {UNLOCK_LEVEL}. You are Level {level}.
           </p>
-          <div className="mt-4 h-2 w-64 mx-auto overflow-hidden rounded-full bg-slate-800">
+          <div className="mt-4 h-2 w-64 mx-auto overflow-hidden rounded-full bg-edge">
             <div
               className="h-full rounded-full bg-red-600"
               style={{ width: `${Math.min(100, (level / UNLOCK_LEVEL) * 100)}%` }}
             />
           </div>
-          <p className="mt-2 text-xs text-slate-500">{level} / {UNLOCK_LEVEL} levels</p>
+          <p className="mt-2 text-xs text-ink-faint">{level} / {UNLOCK_LEVEL} levels</p>
         </div>
-        <div className="rounded-xl border border-red-900/30 bg-red-900/5 p-4">
-          <h3 className="mb-2 text-sm font-semibold text-red-400">What Awaits</h3>
-          <ul className="space-y-1 text-xs text-slate-400">
+        <div className="rounded-panel border border-danger/40 bg-danger/15 p-4">
+          <h3 className="mb-2 text-sm font-semibold text-danger">What Awaits</h3>
+          <ul className="space-y-1 text-xs text-ink-muted">
             {BOTS.map((b) => (
               <li key={b.slug} className="flex justify-between">
-                <span>{b.name} <span className="text-slate-400">(Lv {b.levelReq}+)</span></span>
-                <span className="text-amber-400">+{b.creditReward} cr / +{b.xpReward} XP</span>
+                <span>{b.name} <span className="text-ink-muted">(Lv {b.levelReq}+)</span></span>
+                <span className="text-warning">+{b.creditReward} cr / +{b.xpReward} XP</span>
               </li>
             ))}
           </ul>
@@ -148,27 +148,27 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
     <div className="space-y-6">
       {/* Pilot status */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
-          <div className="text-xl font-bold text-amber-300">{credits.toLocaleString("en-US")}</div>
-          <div className="text-xs text-slate-500 mt-1">Credits</div>
+        <div className="ui-panel p-4 text-center">
+          <div className="text-xl font-bold text-warning">{credits.toLocaleString("en-US")}</div>
+          <div className="text-xs text-ink-faint mt-1">Credits</div>
         </div>
-        <div className="rounded-xl border border-rose-900/40 bg-rose-900/10 p-4 text-center">
-          <div className="text-xl font-bold text-rose-400">{lf}</div>
-          <div className="text-xs text-slate-500 mt-1">Life Force</div>
+        <div className="rounded-panel border border-danger/40 bg-danger/15 p-4 text-center">
+          <div className="text-xl font-bold text-danger">{lf}</div>
+          <div className="text-xs text-ink-faint mt-1">Life Force</div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
-          <div className="text-xl font-bold text-cyan-300">{level}</div>
-          <div className="text-xs text-slate-500 mt-1">Level</div>
+        <div className="ui-panel p-4 text-center">
+          <div className="text-xl font-bold text-accent">{level}</div>
+          <div className="text-xs text-ink-faint mt-1">Level</div>
         </div>
       </div>
 
       {/* Warning */}
-      <div className="rounded-xl border border-red-900/50 bg-red-900/10 p-4">
+      <div className="rounded-panel border border-danger/40 bg-danger/15 p-4">
         <div className="flex gap-3 items-start">
           <span className="text-2xl shrink-0">⚠️</span>
           <div>
-            <p className="text-sm font-semibold text-red-300">Extreme Danger Zone</p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-sm font-semibold text-danger">Extreme Danger Zone</p>
+            <p className="text-xs text-ink-muted mt-1">
               Outer Ring enemies are significantly stronger than anything inside the station. One loss can drain your Life Force to critical levels. Ensure your equipment is equipped and your Life Force is above 50%.
             </p>
           </div>
@@ -176,11 +176,11 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
       </div>
 
       {/* Target selection */}
-      <div className="rounded-xl border border-red-900/30 bg-[#0f0808] p-6">
-        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-red-400">
+      <div className="rounded-panel border border-danger/40 bg-surface-sunken p-6">
+        <h2 className="mb-1 font-[family-name:var(--font-orbitron)] text-base font-bold text-danger">
           Outer Ring Targets
         </h2>
-        <p className="mb-5 text-xs text-slate-500">Select a target and engage. No withdrawal once committed.</p>
+        <p className="mb-5 text-xs text-ink-faint">Select a target and engage. No withdrawal once committed.</p>
 
         <div className="space-y-3">
           {BOTS.map((bot) => {
@@ -191,33 +191,33 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
                 key={bot.slug}
                 onClick={() => unlocked && setSelectedBot(bot.slug)}
                 disabled={!unlocked}
-                className={`w-full rounded-xl border p-4 text-left transition-all ${
+                className={`w-full rounded-panel border p-4 text-left transition-all ${
                   !unlocked
-                    ? "border-slate-800 bg-slate-800/20 opacity-40 cursor-not-allowed"
+                    ? "border-edge bg-edge/20 opacity-40 cursor-not-allowed"
                     : selectedBot === bot.slug
-                    ? "border-red-600 bg-red-900/20"
-                    : "border-slate-700 bg-[#0b0f14] hover:border-red-900"
+                    ? "border-danger/60 bg-danger/15"
+                    : "border-edge-strong bg-surface hover:border-danger/40"
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <span className="text-sm font-semibold text-slate-100">{bot.name}</span>
+                      <span className="text-sm font-semibold text-ink">{bot.name}</span>
                       <span className={`rounded-full border px-2 py-0.5 text-xs font-bold ${diff.cls}`}>
                         {diff.label}
                       </span>
                       {!unlocked && (
-                        <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-400">
+                        <span className="rounded-full bg-edge px-2 py-0.5 text-xs text-ink-muted">
                           Lv {bot.levelReq}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-400">{bot.description}</p>
+                    <p className="text-xs text-ink-muted">{bot.description}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-sm font-bold text-amber-300">+{bot.creditReward} cr</div>
+                    <div className="text-sm font-bold text-warning">+{bot.creditReward} cr</div>
                     <div className="text-xs text-violet-400">+{bot.xpReward} XP</div>
-                    <div className="text-xs text-slate-500 mt-0.5">×{bot.diffMult} diff</div>
+                    <div className="text-xs text-ink-faint mt-0.5">×{bot.diffMult} diff</div>
                   </div>
                 </div>
               </button>
@@ -227,16 +227,16 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
       </div>
 
       {/* Engage */}
-      <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-5">
+      <div className="ui-panel p-5">
         <button
           onClick={fight}
           disabled={fighting || !selectedBot || lf <= 0}
-          className="w-full rounded-lg bg-red-700 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-60 transition-colors"
+          className="w-full rounded-control bg-red-700 py-3 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-60 transition-colors"
         >
           {fighting ? "Engaging…" : lf <= 0 ? "No Life Force — recover first" : "Engage Target"}
         </button>
         {lf < 20 && lf > 0 && (
-          <p className="mt-2 text-center text-xs text-red-400">
+          <p className="mt-2 text-center text-xs text-danger">
             Warning: Low Life Force. Visit Hydroponics Bay to recover before fighting.
           </p>
         )}
@@ -244,33 +244,33 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
 
       {/* Battle result */}
       {result && (
-        <div className={`rounded-xl border p-5 ${result.outcome.winner === "player" ? "border-emerald-800/50 bg-emerald-900/10" : "border-red-800/50 bg-red-900/10"}`}>
-          <div className={`mb-2 font-[family-name:var(--font-orbitron)] text-lg font-black ${result.outcome.winner === "player" ? "text-emerald-300" : "text-red-400"}`}>
+        <div className={`rounded-panel border p-5 ${result.outcome.winner === "player" ? "border-success/40 bg-success/15" : "border-danger/40 bg-danger/15"}`}>
+          <div className={`mb-2 font-[family-name:var(--font-orbitron)] text-lg font-black ${result.outcome.winner === "player" ? "text-success" : "text-danger"}`}>
             {result.outcome.winner === "player" ? "VICTORY" : "DEFEAT"}
           </div>
           <div className="grid grid-cols-2 gap-3 text-sm mb-3">
             <div className="space-y-1">
-              <div className="text-xs text-slate-500">XP Gained</div>
+              <div className="text-xs text-ink-faint">XP Gained</div>
               <div className="font-bold text-violet-300">+{result.outcome.xpGained}</div>
             </div>
             <div className="space-y-1">
-              <div className="text-xs text-slate-500">Credits Gained</div>
-              <div className="font-bold text-amber-300">+{result.outcome.creditsGained}</div>
+              <div className="text-xs text-ink-faint">Credits Gained</div>
+              <div className="font-bold text-warning">+{result.outcome.creditsGained}</div>
             </div>
             <div className="space-y-1">
-              <div className="text-xs text-slate-500">Rounds</div>
-              <div className="font-bold text-slate-200">{result.outcome.totalRounds}</div>
+              <div className="text-xs text-ink-faint">Rounds</div>
+              <div className="font-bold text-ink">{result.outcome.totalRounds}</div>
             </div>
             <div className="space-y-1">
-              <div className="text-xs text-slate-500">Life Force After</div>
-              <div className={`font-bold ${result.outcome.playerLfAfter < 10 ? "text-red-400" : "text-rose-300"}`}>
+              <div className="text-xs text-ink-faint">Life Force After</div>
+              <div className={`font-bold ${result.outcome.playerLfAfter < 10 ? "text-danger" : "text-danger"}`}>
                 {result.outcome.playerLfAfter}
               </div>
             </div>
           </div>
-          <details className="text-xs text-slate-500">
-            <summary className="cursor-pointer hover:text-slate-300 transition-colors">Show battle log</summary>
-            <pre className="mt-2 whitespace-pre-wrap font-mono text-xs text-slate-400 leading-relaxed border border-slate-800 rounded-lg p-3 bg-slate-900/60">
+          <details className="text-xs text-ink-faint">
+            <summary className="cursor-pointer hover:text-ink-muted transition-colors">Show battle log</summary>
+            <pre className="mt-2 whitespace-pre-wrap font-mono text-xs text-ink-muted leading-relaxed border border-edge rounded-control p-3 bg-surface-sunken/60">
               {result.outcome.logText}
             </pre>
           </details>
@@ -279,16 +279,16 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
 
       {/* Error */}
       {error && (
-        <div className="rounded-xl border border-red-900/40 bg-red-900/10 p-3 text-sm text-red-400">{error}</div>
+        <div className="rounded-panel border border-danger/40 bg-danger/15 p-3 text-sm text-danger">{error}</div>
       )}
 
       {/* History */}
       {log.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4">
-          <h3 className="mb-3 text-sm font-semibold text-slate-300">Recent Engagements</h3>
+        <div className="ui-panel p-4">
+          <h3 className="mb-3 text-sm font-semibold text-ink-muted">Recent Engagements</h3>
           <div className="space-y-1">
             {log.map((entry) => (
-              <div key={entry.id} className="text-xs text-slate-500 font-mono">{entry.text}</div>
+              <div key={entry.id} className="text-xs text-ink-faint font-mono">{entry.text}</div>
             ))}
           </div>
         </div>

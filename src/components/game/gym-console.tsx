@@ -225,7 +225,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                   <span className="text-ink-muted font-mono">{eb.foundation}</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-surface-sunken">
-                  <div className="h-1.5 rounded-full bg-slate-500" style={{ width: `${(eb.foundation / eb.max) * 100}%` }} />
+                  <div className="h-1.5 rounded-full bg-edge-strong" style={{ width: `${(eb.foundation / eb.max) * 100}%` }} />
                 </div>
                 <p className="text-[10px] text-ink-muted mt-0.5">Fixed base energy (25%)</p>
               </div>

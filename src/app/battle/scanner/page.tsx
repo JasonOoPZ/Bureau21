@@ -1,9 +1,9 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { ScannerClient } from "@/components/game/scanner-client";
 import { TopBar } from "@/components/layout/top-bar";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function ScannerPage() {
@@ -18,16 +18,12 @@ export default async function ScannerPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/battle" className="text-[11px] text-slate-500 hover:text-cyan-300">← Combat Arena</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-red-400">Pilot Scanner</span>
-          </div>
+          <Breadcrumb items={[{ label: "Combat Arena", href: "/battle" }, { label: "Pilot Scanner" }]} />
 
           {/* ── Scanner Banner ── */}
-          <div className="relative overflow-hidden rounded-xl border border-emerald-900/40 bg-gradient-to-r from-[#080f08] via-[#0a110a] to-[#080f08]">
+          <div className="relative overflow-hidden rounded-panel border border-success/40 bg-gradient-to-r from-surface-raised via-surface to-surface-sunken">
             <div className="absolute inset-0 opacity-[0.06]" style={{ background: "repeating-linear-gradient(0deg, transparent, transparent 8px, rgba(52,211,153,0.08) 8px, rgba(52,211,153,0.08) 9px)" }} />
             <div className="relative flex items-center gap-4 p-5">
               {/* Radar Sweep SVG */}
@@ -49,12 +45,12 @@ export default async function ScannerPage() {
                 </svg>
               </div>
               <div>
-                <h1 className="text-lg font-black uppercase tracking-wider text-emerald-300">Pilot Scanner</h1>
-                <p className="text-[11px] text-slate-500">Long-Range Pilot Detection & Analysis Array</p>
+                <h1 className="text-lg font-black uppercase tracking-wider text-success">Pilot Scanner</h1>
+                <p className="text-[11px] text-ink-faint">Long-Range Pilot Detection & Analysis Array</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-400">Mode</div>
-                <div className="text-sm font-bold text-emerald-400">Scanning</div>
+                <div className="text-[10px] uppercase tracking-widest text-ink-muted">Mode</div>
+                <div className="text-sm font-bold text-success">Scanning</div>
               </div>
             </div>
           </div>

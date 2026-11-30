@@ -117,8 +117,8 @@ export function HydroponicsOrchestrator() {
   }, [applySnapshot]);
 
   // Derived
-  if (loading) return <div className="flex items-center justify-center py-20 text-[11px] text-slate-500">Loading Hydroponics Bay...</div>;
-  if (error || !state) return <div className="py-10 text-center text-[11px] text-red-500">{error ?? "Failed to load."}</div>;
+  if (loading) return <div className="flex items-center justify-center py-20 text-[11px] text-ink-faint">Loading Hydroponics Bay...</div>;
+  if (error || !state) return <div className="py-10 text-center text-[11px] text-danger">{error ?? "Failed to load."}</div>;
 
   const selectedProp = state.properties.find((p) => p.id === selectedPropId);
   const season = getCurrentSeason(state.seasonEpoch, now);
@@ -160,36 +160,36 @@ export function HydroponicsOrchestrator() {
 
       {/* Save failures are shown, never swallowed */}
       {actionError && (
-        <div role="alert" className="flex items-start gap-3 rounded-lg border border-red-900/60 bg-red-950/30 px-4 py-2.5 text-[11px] text-red-300">
+        <div role="alert" className="flex items-start gap-3 rounded-control border border-danger/40 bg-danger/10 px-4 py-2.5 text-[11px] text-danger">
           <span className="flex-1">{actionError}</span>
-          <button onClick={() => setActionError(null)} className="text-red-400/70 hover:text-red-200" aria-label="Dismiss error">✕</button>
+          <button onClick={() => setActionError(null)} className="text-danger/70 hover:text-danger" aria-label="Dismiss error">✕</button>
         </div>
       )}
 
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-3 ui-panel px-4 py-2.5">
         <div className="flex items-center gap-1.5 text-[11px]">
-          <span className="text-amber-400 font-mono font-bold">{credits.toLocaleString("en-US")}</span>
-          <span className="text-slate-500">Credits</span>
+          <span className="text-warning font-mono font-bold">{credits.toLocaleString("en-US")}</span>
+          <span className="text-ink-faint">Credits</span>
         </div>
         <div className="flex items-center gap-1.5 text-[11px]">
           <span className="text-purple-400 font-mono font-bold">{state.researchPoints}</span>
-          <span className="text-slate-500">RP</span>
+          <span className="text-ink-faint">RP</span>
         </div>
         <div className="flex items-center gap-1.5 text-[11px]">
           <span>{season.icon}</span>
-          <span className="text-slate-400">{season.name}</span>
+          <span className="text-ink-muted">{season.name}</span>
         </div>
         {pendingActions > 0 && (
-          <span className="text-[10px] text-slate-500" aria-live="polite">Saving…</span>
+          <span className="text-[10px] text-ink-faint" aria-live="polite">Saving…</span>
         )}
         <div className="ml-auto flex gap-1.5">
           {(["market", "staff", "tech"] as const).map((p) => (
             <button
               key={p}
               onClick={() => setPanel(panel === p ? "none" : p)}
-              className={`rounded px-2.5 py-1 text-[10px] font-semibold transition-colors ${
-                panel === p ? "bg-emerald-700 text-white" : "bg-slate-800 text-slate-400 hover:text-white"
+              className={`rounded-chip px-2.5 py-1 text-[10px] font-semibold transition-colors ${
+                panel === p ? "bg-emerald-700 text-white" : "bg-edge text-ink-muted hover:text-ink"
               }`}
               aria-label={`Toggle ${p} panel`}
             >

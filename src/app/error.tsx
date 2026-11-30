@@ -41,7 +41,7 @@ export default function ErrorPage({ error, retry, reset }: ErrorPageProps) {
       <p>The station hit an unexpected fault while loading this deck. Your pilot and credits are safe.</p>
       <p>Try again in a moment. If it keeps happening, head back to the lobby.</p>
       {error.digest ? (
-        <p className="t-text-faint font-mono text-[11px] text-slate-400">Fault reference: {error.digest}</p>
+        <p className="t-text-faint font-mono text-[11px] text-ink-muted">Fault reference: {error.digest}</p>
       ) : null}
     </StatusScreen>
   );

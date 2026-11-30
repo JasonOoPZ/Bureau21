@@ -7,7 +7,6 @@ import { guardedPilotUpdate } from "@/lib/economy";
 import { hoursUntilGymReset, resolveGymEnergy } from "@/lib/gym";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -46,7 +45,7 @@ export default async function GymPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           <PixelBanner scene="gym" title="Galaxy Gym" subtitle="Burn energy to train your stats." />
 

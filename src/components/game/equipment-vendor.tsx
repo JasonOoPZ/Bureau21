@@ -33,14 +33,14 @@ interface Props {
    Tier styling maps
    ═══════════════════════════════════════════════ */
 const TIER_STYLE: Record<ClearanceTier, { text: string; border: string; bg: string; badge: string; glow: string }> = {
-  GRAY:   { text: "text-slate-400",    border: "border-slate-600",    bg: "bg-slate-900/30",    badge: "bg-slate-800 text-slate-300",    glow: "" },
-  GREEN:  { text: "text-emerald-400",  border: "border-emerald-800",  bg: "bg-emerald-950/20",  badge: "bg-emerald-950 text-emerald-300", glow: "shadow-emerald-900/30" },
-  BLUE:   { text: "text-sky-400",      border: "border-sky-800",      bg: "bg-sky-950/20",      badge: "bg-sky-950 text-sky-300",          glow: "shadow-sky-900/30" },
-  AMBER:  { text: "text-amber-400",    border: "border-amber-800",    bg: "bg-amber-950/20",    badge: "bg-amber-950 text-amber-300",      glow: "shadow-amber-900/30" },
-  RED:    { text: "text-red-400",      border: "border-red-800",      bg: "bg-red-950/20",      badge: "bg-red-950 text-red-300",          glow: "shadow-red-900/30" },
-  VIOLET: { text: "text-purple-400",   border: "border-purple-800",   bg: "bg-purple-950/20",   badge: "bg-purple-950 text-purple-300",    glow: "shadow-purple-900/30" },
-  BLACK:  { text: "text-slate-200",    border: "border-slate-400",    bg: "bg-slate-950/40",    badge: "bg-slate-900 text-slate-100",      glow: "shadow-slate-500/20" },
-  OMEGA:  { text: "text-yellow-300",   border: "border-yellow-600",   bg: "bg-yellow-950/20",   badge: "bg-yellow-900 text-yellow-200",    glow: "shadow-yellow-500/30" },
+  GRAY:   { text: "text-ink-muted",    border: "border-edge-strong",    bg: "bg-surface-sunken/30",    badge: "bg-edge text-ink-muted",    glow: "" },
+  GREEN:  { text: "text-success",  border: "border-success/40",  bg: "bg-success/10",  badge: "bg-success/10 text-success", glow: "shadow-emerald-900/30" },
+  BLUE:   { text: "text-sky-400",      border: "border-sky-500/40",      bg: "bg-sky-500/10",      badge: "bg-sky-500/10 text-sky-300",          glow: "shadow-sky-900/30" },
+  AMBER:  { text: "text-warning",    border: "border-warning/40",    bg: "bg-warning/10",    badge: "bg-warning/10 text-warning",      glow: "shadow-amber-900/30" },
+  RED:    { text: "text-danger",      border: "border-danger/40",      bg: "bg-danger/10",      badge: "bg-danger/10 text-danger",          glow: "shadow-red-900/30" },
+  VIOLET: { text: "text-purple-400",   border: "border-purple-500/40",   bg: "bg-purple-500/10",   badge: "bg-purple-500/10 text-purple-300",    glow: "shadow-purple-900/30" },
+  BLACK:  { text: "text-ink",    border: "border-slate-400",    bg: "bg-surface-sunken/40",    badge: "bg-surface-sunken text-ink",      glow: "shadow-slate-500/20" },
+  OMEGA:  { text: "text-yellow-300",   border: "border-yellow-600",   bg: "bg-yellow-500/10",   badge: "bg-yellow-500/15 text-yellow-200",    glow: "shadow-yellow-500/30" },
 };
 
 const TIER_RANGE: Record<ClearanceTier, string> = {
@@ -113,11 +113,11 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
   return (
     <div className="space-y-3">
       {/* ─── Header bar ─── */}
-      <div className="flex items-center justify-between rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2">
-        <span className="text-[11px] text-slate-400">
-          Inventory: <span className={invCount >= 20 ? "text-red-400" : "text-slate-200"}>{invCount}/20</span>
+      <div className="flex items-center justify-between ui-panel px-4 py-2">
+        <span className="text-[11px] text-ink-muted">
+          Inventory: <span className={invCount >= 20 ? "text-danger" : "text-ink"}>{invCount}/20</span>
         </span>
-        <span className="text-[13px] font-bold text-amber-300">{credits.toLocaleString("en-US")} Cr</span>
+        <span className="text-[13px] font-bold text-warning">{credits.toLocaleString("en-US")} Cr</span>
       </div>
 
       {/* ─── Tabs ─── */}
@@ -129,10 +129,10 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`rounded border px-4 py-1.5 text-[11px] font-medium transition ${
+            className={`rounded-chip border px-4 py-1.5 text-[11px] font-medium transition ${
               tab === key
-                ? "border-cyan-700 bg-cyan-950/40 text-cyan-300"
-                : "border-slate-800 bg-slate-900/40 text-slate-500 hover:text-slate-300"
+                ? "border-accent/40 bg-accent/10 text-accent"
+                : "border-edge bg-surface-sunken/40 text-ink-faint hover:text-ink-muted"
             }`}
           >
             {label}
@@ -150,8 +150,8 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
               <span className={`text-[12px] font-bold uppercase tracking-wider ${s.text}`}>
                 {tier} Clearance
               </span>
-              <span className="text-[10px] text-slate-500">Lvl {TIER_RANGE[tier]}</span>
-              <span className="text-[10px] text-slate-400 italic">{TIER_DESC[tier]}</span>
+              <span className="text-[10px] text-ink-faint">Lvl {TIER_RANGE[tier]}</span>
+              <span className="text-[10px] text-ink-muted italic">{TIER_DESC[tier]}</span>
             </div>
 
             {/* Item grid */}
@@ -167,13 +167,13 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
                 return (
                   <div
                     key={item.name}
-                    className={`group relative rounded-md border ${s.border} bg-[#0a0d11] p-3 transition ${
+                    className={`group relative rounded-control border ${s.border} bg-surface-sunken p-3 transition ${
                       locked ? "opacity-50" : ""
                     } ${s.glow ? `shadow-md ${s.glow}` : ""}`}
                   >
                     {/* Top row: image + name */}
                     <div className="flex items-start gap-2.5">
-                      <div className={`relative h-[42px] w-[42px] shrink-0 overflow-hidden rounded border ${s.border} bg-[#0d1117]`}>
+                      <div className={`relative h-[42px] w-[42px] shrink-0 overflow-hidden rounded border ${s.border} bg-surface-sunken`}>
                         <Image
                           src={`/equipment/${item.image}`}
                           alt={item.name}
@@ -187,16 +187,16 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
                           {item.name}
                         </p>
                         <div className="mt-0.5 flex items-center gap-1.5">
-                          <span className={`rounded px-1 py-[1px] text-[11px] font-bold uppercase ${s.badge}`}>
+                          <span className={`rounded-chip px-1 py-[1px] text-[11px] font-bold uppercase ${s.badge}`}>
                             {tier}
                           </span>
-                          <span className="text-[10px] text-slate-500">Lvl {item.lvl}</span>
+                          <span className="text-[10px] text-ink-faint">Lvl {item.lvl}</span>
                         </div>
                       </div>
                       {/* Inspect button */}
                       <button
                         onClick={(e) => { e.stopPropagation(); setInspecting(item); }}
-                        className="shrink-0 rounded border border-slate-700 bg-slate-900/50 px-1.5 py-0.5 text-[10px] text-slate-400 transition hover:border-cyan-700 hover:text-cyan-300"
+                        className="shrink-0 rounded-chip border border-edge-strong bg-surface-sunken/50 px-1.5 py-0.5 text-[10px] text-ink-muted transition hover:border-accent/40 hover:text-accent"
                         title="Inspect"
                       >
                         ?
@@ -205,20 +205,20 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
 
                     {/* Stat */}
                     <div className="mt-2 flex items-center justify-between">
-                      <span className={`text-[12px] font-bold ${item.slot === "weapon" ? "text-red-400" : "text-sky-400"}`}>
+                      <span className={`text-[12px] font-bold ${item.slot === "weapon" ? "text-danger" : "text-sky-400"}`}>
                         {item.slot === "weapon" ? `⚔ ${item.stat} ATK` : `🛡 ${item.stat} DEF`}
                       </span>
-                      <span className={`text-[12px] font-bold ${canAfford ? "text-amber-300" : "text-slate-400"}`}>
+                      <span className={`text-[12px] font-bold ${canAfford ? "text-warning" : "text-ink-muted"}`}>
                         {item.price === 0 ? "Free" : `${item.price.toLocaleString("en-US")} Cr`}
                       </span>
                     </div>
 
                     {/* Notes preview */}
-                    <p className="mt-1 text-[10px] leading-snug text-slate-500 line-clamp-2">{item.notes}</p>
+                    <p className="mt-1 text-[10px] leading-snug text-ink-faint line-clamp-2">{item.notes}</p>
 
                     {/* Messages */}
                     {msg && msg.text && (
-                      <p className={`mt-1 text-[10px] ${msg.ok ? "text-emerald-400" : "text-red-400"}`}>
+                      <p className={`mt-1 text-[10px] ${msg.ok ? "text-success" : "text-danger"}`}>
                         {msg.text}
                       </p>
                     )}
@@ -227,7 +227,7 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
                     <button
                       onClick={() => buy(item)}
                       disabled={locked || !canAfford || full || !!buying}
-                      className="mt-2 w-full rounded border border-cyan-900 bg-cyan-950/30 py-1.5 text-[11px] font-medium text-cyan-300 transition hover:bg-cyan-950/60 disabled:cursor-not-allowed disabled:opacity-30"
+                      className="mt-2 w-full rounded-chip border border-accent/40 bg-accent/10 py-1.5 text-[11px] font-medium text-accent transition hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       {isLoading
                         ? "Buying..."
@@ -251,7 +251,7 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
       {inspecting && (
         <div
           role="presentation"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop/80 backdrop-blur-sm"
           onClick={(e) => {
             if (e.target === e.currentTarget) setInspecting(null);
           }}
@@ -260,7 +260,7 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
             role="dialog"
             aria-modal="true"
             aria-label={`${inspecting.name} details`}
-            className="relative w-full max-w-md rounded-lg border border-slate-700 bg-[#0b0f14] p-5 shadow-2xl"
+            className="relative w-full max-w-md ui-panel p-5 shadow-2xl"
           >
             <InspectPanel item={inspecting} onClose={() => setInspecting(null)} />
           </div>
@@ -281,14 +281,14 @@ function InspectPanel({ item, onClose }: { item: VendorItem; onClose: () => void
       {/* Close button */}
       <button
         onClick={onClose}
-        className="absolute right-3 top-3 text-slate-500 transition hover:text-slate-200"
+        className="absolute right-3 top-3 text-ink-faint transition hover:text-ink"
       >
         ✕
       </button>
 
       {/* Header */}
       <div className="flex items-start gap-4">
-        <div className={`relative h-[64px] w-[64px] shrink-0 overflow-hidden rounded-lg border-2 ${s.border} bg-[#0d1117] ${s.glow ? `shadow-lg ${s.glow}` : ""}`}>
+        <div className={`relative h-[64px] w-[64px] shrink-0 overflow-hidden rounded-control border-2 ${s.border} bg-surface-sunken ${s.glow ? `shadow-lg ${s.glow}` : ""}`}>
           <Image
             src={`/equipment/${item.image}`}
             alt={item.name}
@@ -300,10 +300,10 @@ function InspectPanel({ item, onClose }: { item: VendorItem; onClose: () => void
         <div>
           <h3 className={`text-lg font-bold ${s.text}`}>{item.name}</h3>
           <div className="mt-1 flex items-center gap-2">
-            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${s.badge}`}>
+            <span className={`rounded-chip px-1.5 py-0.5 text-[10px] font-bold uppercase ${s.badge}`}>
               {item.tier} Clearance
             </span>
-            <span className="text-[11px] text-slate-400">
+            <span className="text-[11px] text-ink-muted">
               {item.slot === "weapon" ? "Weapon" : "Armor"}
             </span>
           </div>
@@ -315,19 +315,19 @@ function InspectPanel({ item, onClose }: { item: VendorItem; onClose: () => void
         <StatBox
           label={item.slot === "weapon" ? "ATK Power" : "DEF Rating"}
           value={item.stat.toString()}
-          color={item.slot === "weapon" ? "text-red-400" : "text-sky-400"}
+          color={item.slot === "weapon" ? "text-danger" : "text-sky-400"}
           icon={item.slot === "weapon" ? "⚔" : "🛡"}
         />
         <StatBox
           label="Level Required"
           value={item.lvl.toString()}
-          color="text-amber-300"
+          color="text-warning"
           icon="★"
         />
         <StatBox
           label="Price"
           value={item.price === 0 ? "Free" : `${item.price.toLocaleString("en-US")} Cr`}
-          color="text-amber-300"
+          color="text-warning"
           icon="◈"
         />
         <StatBox
@@ -339,14 +339,14 @@ function InspectPanel({ item, onClose }: { item: VendorItem; onClose: () => void
       </div>
 
       {/* Description */}
-      <div className="rounded border border-slate-800 bg-[#080b10] p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Intel Report</p>
-        <p className="mt-1 text-[12px] leading-relaxed text-slate-300">{item.notes}</p>
+      <div className="rounded-chip border border-edge bg-surface-sunken p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-faint">Intel Report</p>
+        <p className="mt-1 text-[12px] leading-relaxed text-ink-muted">{item.notes}</p>
       </div>
 
       {/* Clearance info */}
       <div className={`rounded border ${s.border} ${s.bg} px-3 py-2`}>
-        <p className="text-[10px] text-slate-500">
+        <p className="text-[10px] text-ink-faint">
           <span className={`font-semibold ${s.text}`}>{item.tier}</span> clearance ·{" "}
           {TIER_DESC[item.tier]} · Level range {TIER_RANGE[item.tier]}
         </p>
@@ -357,8 +357,8 @@ function InspectPanel({ item, onClose }: { item: VendorItem; onClose: () => void
 
 function StatBox({ label, value, color, icon }: { label: string; value: string; color: string; icon: string }) {
   return (
-    <div className="rounded border border-slate-800 bg-[#080b10] px-3 py-2">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</p>
+    <div className="rounded-chip border border-edge bg-surface-sunken px-3 py-2">
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">{label}</p>
       <p className={`mt-0.5 text-[14px] font-bold ${color}`}>
         {icon} {value}
       </p>

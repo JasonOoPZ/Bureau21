@@ -1,10 +1,10 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { WatchlistClient } from "@/components/game/watchlist-client";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 export default async function WatchlistPage() {
@@ -34,16 +34,12 @@ export default async function WatchlistPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-4xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/battle" className="text-[11px] text-slate-500 hover:text-cyan-300">← Combat Arena</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-red-400">Watchlist</span>
-          </div>
+          <Breadcrumb items={[{ label: "Combat Arena", href: "/battle" }, { label: "Watchlist" }]} />
 
           {/* ── Watchlist Banner ── */}
-          <div className="relative overflow-hidden rounded-xl border border-cyan-900/40 bg-gradient-to-r from-[#080c0f] via-[#0a0e12] to-[#080c0f]">
+          <div className="relative overflow-hidden rounded-panel border border-accent/40 bg-gradient-to-r from-surface-raised via-surface to-surface-sunken">
             <div className="absolute inset-0 opacity-[0.06]" style={{ background: "repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(34,211,238,0.1) 60px, rgba(34,211,238,0.1) 61px)" }} />
             <div className="relative flex items-center gap-4 p-5">
               {/* Surveillance Eye SVG */}
@@ -61,12 +57,12 @@ export default async function WatchlistPage() {
                 </svg>
               </div>
               <div>
-                <h1 className="text-lg font-black uppercase tracking-wider text-cyan-300">Watchlist</h1>
-                <p className="text-[11px] text-slate-500">Surveillance & Target Tracking Database</p>
+                <h1 className="text-lg font-black uppercase tracking-wider text-accent">Watchlist</h1>
+                <p className="text-[11px] text-ink-faint">Surveillance & Target Tracking Database</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-400">Status</div>
-                <div className="text-sm font-bold text-cyan-400">Active</div>
+                <div className="text-[10px] uppercase tracking-widest text-ink-muted">Status</div>
+                <div className="text-sm font-bold text-accent">Active</div>
               </div>
             </div>
           </div>

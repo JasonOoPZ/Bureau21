@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { getCasinoLeaderboard, getPilotCasinoStats } from "@/lib/casino-stats";
 import { getOrCreatePilotState } from "@/lib/game-state";
@@ -49,7 +50,7 @@ const GAMES = [
     name: "Coin Flip",
     tagline: "Double or nothing. No strategy needed.",
     badge: "SIMPLE",
-    badgeColor: "bg-slate-600",
+    badgeColor: "bg-edge-strong",
     odds: `${CASINO_PAYOUTS.COINFLIP}x`,
     iconColor: "#eab308",
   },
@@ -73,16 +74,12 @@ export default async function CasinoPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-2xl space-y-4">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">← Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-red-400">Casino</span>
-          </div>
+          <Breadcrumb items={[{ label: "Primaris", href: "/primaris" }, { label: "Casino" }]} />
 
           {/* ── Hero Banner ── Pixel-Art Casino Cityscape ────────── */}
-          <div className="relative overflow-hidden rounded-xl border border-purple-900/60">
+          <div className="relative overflow-hidden rounded-panel border border-purple-500/40">
             <svg viewBox="0 0 640 220" className="w-full h-auto block" shapeRendering="crispEdges">
               <defs>
                 <linearGradient id="pxSky" x1="0" y1="0" x2="0" y2="1">
@@ -419,26 +416,26 @@ export default async function CasinoPage() {
             </svg>
 
             {/* Overlay text */}
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-5 pb-4 pt-10">
+            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-backdrop/90 via-backdrop/60 to-transparent px-5 pb-4 pt-10">
               <div className="flex items-end justify-between">
                 <div>
-                  <h1 className="text-xl font-black uppercase tracking-[0.15em] text-red-300 drop-shadow-lg" style={{ textShadow: "0 0 20px rgba(255,45,123,0.4)" }}>The Underbelly</h1>
-                  <p className="mt-0.5 text-[11px] text-slate-400">
+                  <h1 className="text-xl font-black uppercase tracking-[0.15em] text-danger drop-shadow-lg" style={{ textShadow: "0 0 20px rgba(255,45,123,0.4)" }}>The Underbelly</h1>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">
                     No corp oversight. No limits. All credits. Enter at your own risk.
                   </p>
                 </div>
                 <div className="hidden sm:block text-right">
-                  <div className="text-[10px] uppercase tracking-widest text-slate-500">Credits</div>
-                  <div className="text-lg font-black text-amber-400 font-mono drop-shadow-lg" style={{ textShadow: "0 0 12px rgba(245,158,11,0.4)" }}>{pilot.credits.toLocaleString("en-US")} ₡</div>
+                  <div className="text-[10px] uppercase tracking-widest text-ink-faint">Credits</div>
+                  <div className="text-lg font-black text-warning font-mono drop-shadow-lg" style={{ textShadow: "0 0 12px rgba(245,158,11,0.4)" }}>{pilot.credits.toLocaleString("en-US")} ₡</div>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Credits display for mobile */}
-          <div className="sm:hidden rounded-md border border-purple-900/30 bg-[#0b0f14] px-4 py-2.5 flex items-center justify-between">
-            <span className="text-[10px] uppercase tracking-widest text-slate-500">Credits</span>
-            <span className="text-lg font-black text-amber-400 font-mono">{pilot.credits.toLocaleString("en-US")} ₡</span>
+          <div className="sm:hidden rounded-control border border-purple-500/40 bg-surface px-4 py-2.5 flex items-center justify-between">
+            <span className="text-[10px] uppercase tracking-widest text-ink-faint">Credits</span>
+            <span className="text-lg font-black text-warning font-mono">{pilot.credits.toLocaleString("en-US")} ₡</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -446,7 +443,7 @@ export default async function CasinoPage() {
               <Link
                 key={game.href}
                 href={game.href}
-                className="relative overflow-hidden bg-[#0a0d11] border border-slate-700 hover:border-red-700 rounded-xl p-5 flex gap-4 items-start transition-all group"
+                className="relative overflow-hidden ui-panel hover:border-danger/40 p-5 flex gap-4 items-start transition-all group"
               >
                 {/* Subtle corner glow */}
                 <div className="absolute -top-8 -right-8 w-24 h-24 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ background: `radial-gradient(circle, ${game.iconColor}15 0%, transparent 70%)` }} />
@@ -460,28 +457,28 @@ export default async function CasinoPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-slate-100 font-bold group-hover:text-red-300 transition-colors">
+                    <span className="text-ink font-bold group-hover:text-danger transition-colors">
                       {game.name}
                     </span>
-                    <span className={`text-xs px-1.5 py-0.5 rounded font-bold text-white ${game.badgeColor}`}>
+                    <span className={`text-xs px-1.5 py-0.5 rounded-chip font-bold text-ink ${game.badgeColor}`}>
                       {game.badge}
                     </span>
                   </div>
-                  <p className="text-slate-400 text-xs leading-relaxed">{game.tagline}</p>
-                  <div className="mt-2 text-amber-400 text-xs font-bold">{game.odds}</div>
+                  <p className="text-ink-muted text-xs leading-relaxed">{game.tagline}</p>
+                  <div className="mt-2 text-warning text-xs font-bold">{game.odds}</div>
                 </div>
-                <div className="text-slate-400 group-hover:text-red-500 text-xl transition-colors">→</div>
+                <div className="text-ink-muted group-hover:text-danger text-xl transition-colors">→</div>
               </Link>
             ))}
           </div>
 
-          <div className="bg-red-900/10 border border-red-900/40 rounded-lg p-4 text-xs text-slate-500 space-y-1">
-            <p>⚠️ <span className="text-red-400 font-semibold">House Warning:</span> The Underbelly takes a cut on every game. Credits lost here are gone for good.</p>
+          <div className="bg-danger/15 border border-danger/40 rounded-control p-4 text-xs text-ink-faint space-y-1">
+            <p>⚠️ <span className="text-danger font-semibold">House Warning:</span> The Underbelly takes a cut on every game. Credits lost here are gone for good.</p>
             <p>All games use your credits directly.</p>
           </div>
 
           {/* ── Public Leaderboard ─────────────────────────────────── */}
-          <div className="relative overflow-hidden rounded-xl border border-red-900/60 bg-gradient-to-b from-[#100a0c] to-[#0b0f14] p-5 space-y-4">
+          <div className="relative overflow-hidden rounded-panel border border-danger/40 bg-gradient-to-b from-surface-raised to-surface-sunken p-5 space-y-4">
             {/* Background vault pattern */}
             <svg className="absolute top-2 right-3 w-20 h-20 opacity-[0.04]" viewBox="0 0 80 80" fill="none">
               <circle cx="40" cy="40" r="36" stroke="#ef4444" strokeWidth="1.5" />
@@ -499,34 +496,34 @@ export default async function CasinoPage() {
                 <rect x="11" y="11" width="6" height="7" rx="1" stroke="#fca5a5" strokeWidth="1" />
                 <circle cx="14" cy="14" r="1" fill="#fca5a5" />
               </svg>
-              <h2 className="text-sm font-bold text-red-400 uppercase tracking-wider">The Underbelly — House Ledger</h2>
+              <h2 className="text-sm font-bold text-danger uppercase tracking-wider">The Underbelly — House Ledger</h2>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="relative overflow-hidden rounded-lg border border-amber-900/40 bg-gradient-to-br from-amber-950/30 to-black/40 p-4 text-center">
+              <div className="relative overflow-hidden rounded-control border border-warning/40 bg-gradient-to-br from-warning/10 to-backdrop/40 p-4 text-center">
                 <svg className="absolute -right-2 -bottom-2 w-12 h-12 opacity-[0.08]" viewBox="0 0 48 48" fill="none">
                   <path d="M24 4l4 10h10l-8 6 3 10-9-6-9 6 3-10-8-6h10z" fill="#f59e0b" />
                 </svg>
-                <p className="text-[10px] text-amber-500/70 uppercase tracking-wider font-semibold">Casino Revenue</p>
-                <p className="text-xl font-black text-amber-400 font-mono mt-1">{casinoRevenue.toLocaleString("en-US")} ₡</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">All-time house earnings</p>
+                <p className="text-[10px] text-warning/70 uppercase tracking-wider font-semibold">Casino Revenue</p>
+                <p className="text-xl font-black text-warning font-mono mt-1">{casinoRevenue.toLocaleString("en-US")} ₡</p>
+                <p className="text-[11px] text-ink-muted mt-0.5">All-time house earnings</p>
               </div>
-              <div className="relative overflow-hidden rounded-lg border border-red-900/40 bg-gradient-to-br from-red-950/30 to-black/40 p-4 text-center">
+              <div className="relative overflow-hidden rounded-control border border-danger/40 bg-gradient-to-br from-danger/10 to-backdrop/40 p-4 text-center">
                 <svg className="absolute -right-1 -bottom-1 w-10 h-10 opacity-[0.08]" viewBox="0 0 40 40" fill="none">
                   <circle cx="20" cy="20" r="16" stroke="#ef4444" strokeWidth="2" />
                   <circle cx="20" cy="20" r="10" stroke="#ef4444" strokeWidth="1" strokeDasharray="3 2" />
                   <circle cx="20" cy="20" r="4" fill="#ef4444" />
                 </svg>
-                <p className="text-[10px] text-red-500/70 uppercase tracking-wider font-semibold">High Roller</p>
+                <p className="text-[10px] text-danger/70 uppercase tracking-wider font-semibold">High Roller</p>
                 {highRoller ? (
                   <>
-                    <p className="text-base font-black text-red-300 mt-1">{highRoller.callsign}</p>
-                    <p className="text-[10px] text-slate-400 font-mono">{highRoller.wagered.toLocaleString("en-US")} ₡ wagered</p>
+                    <p className="text-base font-black text-danger mt-1">{highRoller.callsign}</p>
+                    <p className="text-[10px] text-ink-muted font-mono">{highRoller.wagered.toLocaleString("en-US")} ₡ wagered</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-400 mt-2">No bets yet</p>
+                  <p className="text-xs text-ink-muted mt-2">No bets yet</p>
                 )}
               </div>
-              <div className="relative overflow-hidden rounded-lg border border-purple-900/40 bg-gradient-to-br from-purple-950/30 to-black/40 p-4 text-center">
+              <div className="relative overflow-hidden rounded-control border border-purple-500/40 bg-gradient-to-br from-purple-500/10 to-backdrop/40 p-4 text-center">
                 <svg className="absolute -right-1 -bottom-1 w-10 h-10 opacity-[0.08]" viewBox="0 0 40 40" fill="none">
                   <path d="M20 4v32M4 20h32" stroke="#a855f7" strokeWidth="2" />
                   <path d="M10 10l20 20M30 10l-20 20" stroke="#a855f7" strokeWidth="1" opacity="0.5" />
@@ -535,24 +532,24 @@ export default async function CasinoPage() {
                 {biggestLoser && biggestLoser.net < 0 ? (
                   <>
                     <p className="text-base font-black text-purple-300 mt-1">{biggestLoser.callsign}</p>
-                    <p className="text-[10px] text-slate-400 font-mono">{Math.abs(biggestLoser.net).toLocaleString("en-US")} ₡ lost</p>
+                    <p className="text-[10px] text-ink-muted font-mono">{Math.abs(biggestLoser.net).toLocaleString("en-US")} ₡ lost</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-400 mt-2">No losses yet</p>
+                  <p className="text-xs text-ink-muted mt-2">No losses yet</p>
                 )}
               </div>
             </div>
             {/* Bottom line */}
             <div className="flex items-center gap-2 justify-center">
               <svg width="60" height="4" viewBox="0 0 60 4" className="opacity-20"><line x1="0" y1="2" x2="60" y2="2" stroke="#ef4444" strokeWidth="0.5" strokeDasharray="2 3" /></svg>
-              <p className="text-[11px] text-slate-400 italic">All figures public. The house always keeps score.</p>
+              <p className="text-[11px] text-ink-muted italic">All figures public. The house always keeps score.</p>
               <svg width="60" height="4" viewBox="0 0 60 4" className="opacity-20"><line x1="0" y1="2" x2="60" y2="2" stroke="#ef4444" strokeWidth="0.5" strokeDasharray="2 3" /></svg>
             </div>
           </div>
 
           {/* ── Personal Stats ─────────────────────────────────────── */}
           {stats && (
-            <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-gradient-to-b from-[#0c0e12] to-[#0b0f14] p-5 space-y-3">
+            <div className="relative overflow-hidden rounded-panel border border-edge bg-gradient-to-b from-surface-raised to-surface-sunken p-5 space-y-3">
               {/* Background chart decoration */}
               <svg className="absolute right-3 top-3 w-16 h-16 opacity-[0.04]" viewBox="0 0 64 64" fill="none">
                 <path d="M8 56V12M8 56H60" stroke="#94a3b8" strokeWidth="1" />
@@ -565,36 +562,36 @@ export default async function CasinoPage() {
                   <rect x="10" y="7" width="4" height="14" rx="1" fill="#94a3b8" />
                   <rect x="17" y="3" width="4" height="18" rx="1" fill="#cbd5e1" />
                 </svg>
-                <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider">Your Record</h2>
+                <h2 className="text-sm font-bold text-ink-muted uppercase tracking-wider">Your Record</h2>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="rounded-lg border border-slate-800 bg-black/40 p-2.5 text-center">
-                  <p className="text-[10px] text-slate-500">Total Bets</p>
-                  <p className="text-sm font-bold text-slate-200 font-mono">{stats.totalBets}</p>
+                <div className="rounded-control border border-edge bg-surface-sunken/60 p-2.5 text-center">
+                  <p className="text-[10px] text-ink-faint">Total Bets</p>
+                  <p className="text-sm font-bold text-ink font-mono">{stats.totalBets}</p>
                 </div>
-                <div className="rounded-lg border border-slate-800 bg-black/40 p-2.5 text-center">
-                  <p className="text-[10px] text-slate-500">Wins / Losses</p>
+                <div className="rounded-control border border-edge bg-surface-sunken/60 p-2.5 text-center">
+                  <p className="text-[10px] text-ink-faint">Wins / Losses</p>
                   <p className="text-sm font-mono">
-                    <span className="text-emerald-400 font-bold">{stats.wins}</span>
-                    <span className="text-slate-400"> / </span>
-                    <span className="text-red-400 font-bold">{stats.losses}</span>
+                    <span className="text-success font-bold">{stats.wins}</span>
+                    <span className="text-ink-muted"> / </span>
+                    <span className="text-danger font-bold">{stats.losses}</span>
                   </p>
                 </div>
-                <div className="rounded-lg border border-slate-800 bg-black/40 p-2.5 text-center">
-                  <p className="text-[10px] text-slate-500">Net P&L</p>
-                  <p className={`text-sm font-bold font-mono ${stats.totalNet >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                <div className="rounded-control border border-edge bg-surface-sunken/60 p-2.5 text-center">
+                  <p className="text-[10px] text-ink-faint">Net P&L</p>
+                  <p className={`text-sm font-bold font-mono ${stats.totalNet >= 0 ? "text-success" : "text-danger"}`}>
                     {stats.totalNet >= 0 ? "+" : ""}{stats.totalNet.toLocaleString("en-US")} ₡
                   </p>
                 </div>
-                <div className="rounded-lg border border-slate-800 bg-black/40 p-2.5 text-center">
-                  <p className="text-[10px] text-slate-500">Avg Bet</p>
-                  <p className="text-sm font-bold text-amber-400 font-mono">{stats.averageBet.toLocaleString("en-US")} ₡</p>
+                <div className="rounded-control border border-edge bg-surface-sunken/60 p-2.5 text-center">
+                  <p className="text-[10px] text-ink-faint">Avg Bet</p>
+                  <p className="text-sm font-bold text-warning font-mono">{stats.averageBet.toLocaleString("en-US")} ₡</p>
                 </div>
               </div>
-              <div className="flex items-center justify-center gap-4 text-[10px] text-slate-500">
-                <span>Total Wagered: <span className="text-slate-300 font-mono">{stats.totalWagered.toLocaleString("en-US")} ₡</span></span>
-                <span className="text-slate-700">|</span>
-                <span>Favorite Game: <span className="text-red-300">{GAME_LABELS[stats.favoriteGame] ?? stats.favoriteGame}</span></span>
+              <div className="flex items-center justify-center gap-4 text-[10px] text-ink-faint">
+                <span>Total Wagered: <span className="text-ink-muted font-mono">{stats.totalWagered.toLocaleString("en-US")} ₡</span></span>
+                <span className="text-ink-faint">|</span>
+                <span>Favorite Game: <span className="text-danger">{GAME_LABELS[stats.favoriteGame] ?? stats.favoriteGame}</span></span>
               </div>
             </div>
           )}

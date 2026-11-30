@@ -145,89 +145,89 @@ export function ScannerClient({ syndicates }: Props) {
   return (
     <div className="space-y-3">
       {/* ── Scan Options ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 space-y-4">
+      <div className="ui-panel p-4 space-y-4">
         {/* Level range */}
         <div>
-          <p className="text-[11px] text-amber-400 font-bold mb-2">Scan Options:</p>
-          <label className="flex items-center gap-2 text-[11px] text-slate-300">
+          <p className="text-[11px] text-warning font-bold mb-2">Scan Options:</p>
+          <label className="flex items-center gap-2 text-[11px] text-ink-muted">
             <input type="checkbox" checked={filters.levelEnabled} onChange={(e) => updateFilter("levelEnabled", e.target.checked)}
               className="accent-red-500" />
             Level must be between
             <input aria-label="Minimum level" type="number" min={1} max={500} value={filters.levelMin}
               onChange={(e) => updateFilter("levelMin", parseInt(e.target.value) || 1)}
-              className="w-16 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+              className="w-16 rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
               disabled={!filters.levelEnabled} />
             and
             <input aria-label="Maximum level" type="number" min={1} max={500} value={filters.levelMax}
               onChange={(e) => updateFilter("levelMax", parseInt(e.target.value) || 1)}
-              className="w-16 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+              className="w-16 rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
               disabled={!filters.levelEnabled} />
           </label>
         </div>
 
         {/* Kill count range */}
-        <label className="flex items-center gap-2 text-[11px] text-slate-300">
+        <label className="flex items-center gap-2 text-[11px] text-ink-muted">
           <input type="checkbox" checked={filters.killsEnabled} onChange={(e) => updateFilter("killsEnabled", e.target.checked)}
             className="accent-red-500" />
           Kill count must be between
           <input aria-label="Minimum kills" type="number" min={0} value={filters.killsMin}
             onChange={(e) => updateFilter("killsMin", parseInt(e.target.value) || 0)}
-            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="w-20 rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
             disabled={!filters.killsEnabled} />
           and
           <input aria-label="Maximum kills" type="number" min={0} value={filters.killsMax}
             onChange={(e) => updateFilter("killsMax", parseInt(e.target.value) || 0)}
-            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="w-20 rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
             disabled={!filters.killsEnabled} />
         </label>
 
         {/* Account age */}
-        <label className="flex items-center gap-2 text-[11px] text-slate-300">
+        <label className="flex items-center gap-2 text-[11px] text-ink-muted">
           <input type="checkbox" checked={filters.minAgeDaysEnabled} onChange={(e) => updateFilter("minAgeDaysEnabled", e.target.checked)}
             className="accent-red-500" />
           Must be at least
           <input aria-label="Minimum account age in days" type="number" min={0} value={filters.minAgeDays}
             onChange={(e) => updateFilter("minAgeDays", parseInt(e.target.value) || 0)}
-            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="w-20 rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
             disabled={!filters.minAgeDaysEnabled} />
           days old.
         </label>
       </div>
 
       {/* ── Advanced Options ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <button onClick={() => setShowAdvanced(!showAdvanced)} className="text-[11px] text-amber-400 font-bold">
-          Advanced Scan Options: <span className="text-cyan-400 font-normal">[{showAdvanced ? "hide" : "show"}]</span>
+      <div className="ui-panel p-4">
+        <button onClick={() => setShowAdvanced(!showAdvanced)} className="text-[11px] text-warning font-bold">
+          Advanced Scan Options: <span className="text-accent font-normal">[{showAdvanced ? "hide" : "show"}]</span>
         </button>
 
         {showAdvanced && (
           <div className="mt-3 space-y-2">
-            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <label className="flex items-center gap-2 text-[11px] text-ink-muted">
               <input type="checkbox" checked={filters.excludeWatchlist} onChange={(e) => updateFilter("excludeWatchlist", e.target.checked)}
                 className="accent-red-500" />
               Not on my watchlist.
             </label>
-            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <label className="flex items-center gap-2 text-[11px] text-ink-muted">
               <input type="checkbox" checked={filters.sameSector} onChange={(e) => updateFilter("sameSector", e.target.checked)}
                 className="accent-red-500" />
               In same sector as me.
             </label>
-            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <label className="flex items-center gap-2 text-[11px] text-ink-muted">
               <input type="checkbox" checked={filters.onlineOnly} onChange={(e) => updateFilter("onlineOnly", e.target.checked)}
                 className="accent-red-500" />
               Currently online.
             </label>
-            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <label className="flex items-center gap-2 text-[11px] text-ink-muted">
               <input type="checkbox" checked={filters.excludeStaff} onChange={(e) => updateFilter("excludeStaff", e.target.checked)}
                 className="accent-red-500" />
               Not bureau staff.
             </label>
-            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+            <label className="flex items-center gap-2 text-[11px] text-ink-muted">
               <input type="checkbox" checked={filters.attackableOnly} onChange={(e) => updateFilter("attackableOnly", e.target.checked)}
                 className="accent-red-500" />
               Must be attackable (not under protection).
             </label>
-            <div className="flex items-center gap-2 text-[11px] text-slate-300">
+            <div className="flex items-center gap-2 text-[11px] text-ink-muted">
               <input type="checkbox" checked={!!filters.gender} onChange={(e) => updateFilter("gender", e.target.checked ? "male" : "")}
                 className="accent-red-500" />
               Must be
@@ -247,9 +247,9 @@ export function ScannerClient({ syndicates }: Props) {
       </div>
 
       {/* ── Syndicate Options ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <button onClick={() => setShowSyndicate(!showSyndicate)} className="text-[11px] text-amber-400 font-bold">
-          Syndicate Search Options: <span className="text-cyan-400 font-normal">[{showSyndicate ? "hide" : "show"}]</span>
+      <div className="ui-panel p-4">
+        <button onClick={() => setShowSyndicate(!showSyndicate)} className="text-[11px] text-warning font-bold">
+          Syndicate Search Options: <span className="text-accent font-normal">[{showSyndicate ? "hide" : "show"}]</span>
         </button>
 
         {showSyndicate && (
@@ -259,7 +259,7 @@ export function ScannerClient({ syndicates }: Props) {
               { value: "none", label: "Must not be in a syndicate." },
               { value: "not_mine", label: "Not in my syndicate." },
             ].map((opt) => (
-              <label key={opt.value} className="flex items-center gap-2 text-[11px] text-slate-300">
+              <label key={opt.value} className="flex items-center gap-2 text-[11px] text-ink-muted">
                 <input type="radio" name="syndicate" value={opt.value}
                   checked={filters.syndicateFilter === opt.value}
                   onChange={() => updateFilter("syndicateFilter", opt.value)}
@@ -268,7 +268,7 @@ export function ScannerClient({ syndicates }: Props) {
               </label>
             ))}
             {syndicates.length > 0 && (
-              <label className="flex items-center gap-2 text-[11px] text-slate-300">
+              <label className="flex items-center gap-2 text-[11px] text-ink-muted">
                 <input type="radio" name="syndicate" value="specific"
                   checked={!["any", "none", "not_mine"].includes(filters.syndicateFilter)}
                   onChange={() => updateFilter("syndicateFilter", syndicates[0].id)}
@@ -277,7 +277,7 @@ export function ScannerClient({ syndicates }: Props) {
                 <select aria-label="Syndicate"
                   value={!["any", "none", "not_mine"].includes(filters.syndicateFilter) ? filters.syndicateFilter : syndicates[0]?.id ?? ""}
                   onChange={(e) => updateFilter("syndicateFilter", e.target.value)}
-                  className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+                  className="rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
                 >
                   {syndicates.map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
@@ -291,16 +291,16 @@ export function ScannerClient({ syndicates }: Props) {
 
       {/* ── Sort + Cache ── */}
       <div className="flex gap-3">
-        <div className="flex-1 rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-          <button onClick={() => setShowSort(!showSort)} className="text-[11px] text-amber-400 font-bold">
-            Sort Options: <span className="text-cyan-400 font-normal">[{showSort ? "hide" : "show"}]</span>
+        <div className="flex-1 ui-panel p-4">
+          <button onClick={() => setShowSort(!showSort)} className="text-[11px] text-warning font-bold">
+            Sort Options: <span className="text-accent font-normal">[{showSort ? "hide" : "show"}]</span>
           </button>
           {showSort && (
             <div className="mt-2">
               <select aria-label="Sort by"
                 value={filters.sortBy}
                 onChange={(e) => updateFilter("sortBy", e.target.value as "id" | "level" | "kills")}
-                className="rounded border border-slate-700 bg-black/60 px-3 py-1 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+                className="rounded-chip border border-edge-strong bg-surface-sunken/60 px-3 py-1 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
               >
                 <option value="id">Sort by ID</option>
                 <option value="level">Sort by Level</option>
@@ -310,17 +310,17 @@ export function ScannerClient({ syndicates }: Props) {
           )}
         </div>
 
-        <div className="flex-1 rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-          <button onClick={() => setShowCache(!showCache)} className="text-[11px] text-amber-400 font-bold">
-            Cache Options: <span className="text-cyan-400 font-normal">[{showCache ? "hide" : "show"}]</span>
+        <div className="flex-1 ui-panel p-4">
+          <button onClick={() => setShowCache(!showCache)} className="text-[11px] text-warning font-bold">
+            Cache Options: <span className="text-accent font-normal">[{showCache ? "hide" : "show"}]</span>
           </button>
           {showCache && (
             <div className="mt-2 space-y-1">
-              <label className="flex items-center gap-2 text-[11px] text-slate-300">
+              <label className="flex items-center gap-2 text-[11px] text-ink-muted">
                 <input type="radio" checked={!filters.cacheSearch} onChange={() => updateFilter("cacheSearch", false)} className="accent-red-500" />
                 Don&apos;t remember this search.
               </label>
-              <label className="flex items-center gap-2 text-[11px] text-slate-300">
+              <label className="flex items-center gap-2 text-[11px] text-ink-muted">
                 <input type="radio" checked={filters.cacheSearch} onChange={() => updateFilter("cacheSearch", true)} className="accent-red-500" />
                 Cache this search.
               </label>
@@ -333,63 +333,63 @@ export function ScannerClient({ syndicates }: Props) {
       <button
         onClick={() => runScan(1)}
         disabled={loading}
-        className="rounded border border-red-800 bg-red-950/50 px-5 py-2 text-[11px] font-bold uppercase tracking-widest text-red-300 transition hover:bg-red-900/50 disabled:opacity-40"
+        className="rounded-chip border border-danger/40 bg-danger/10 px-5 py-2 text-[11px] font-bold uppercase tracking-widest text-danger transition hover:bg-danger/15 disabled:opacity-40"
       >
         {loading ? "Scanning..." : "Run Scan"}
       </button>
 
       {error && (
-        <p className="rounded border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">{error}</p>
+        <p className="rounded-chip border border-danger/40 bg-danger/10 px-3 py-2 text-[11px] text-danger">{error}</p>
       )}
 
       {/* ── Scan Results ── */}
       {results && (
-        <div className="rounded-md border border-slate-800 bg-[#0a0d11] overflow-x-auto">
-          <div className="border-b border-slate-800 bg-slate-900/30 px-4 py-2">
-            <p className="text-[11px] font-bold uppercase tracking-widest text-red-300">Scan Results</p>
+        <div className="ui-tile overflow-x-auto">
+          <div className="border-b border-edge bg-surface-sunken/30 px-4 py-2">
+            <p className="text-[11px] font-bold uppercase tracking-widest text-danger">Scan Results</p>
           </div>
 
           <table className="w-full text-[11px]">
             <thead>
-              <tr className="border-b border-slate-800">
-                <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">ID</th>
-                <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">Pilot</th>
-                <th className="px-3 py-2 text-center text-[10px] uppercase tracking-wider text-slate-500">Level</th>
-                <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-slate-500">Status</th>
-                <th className="px-3 py-2 text-right text-[10px] uppercase tracking-wider text-slate-500">Actions</th>
+              <tr className="border-b border-edge">
+                <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-ink-faint">ID</th>
+                <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-ink-faint">Pilot</th>
+                <th className="px-3 py-2 text-center text-[10px] uppercase tracking-wider text-ink-faint">Level</th>
+                <th className="px-3 py-2 text-left text-[10px] uppercase tracking-wider text-ink-faint">Status</th>
+                <th className="px-3 py-2 text-right text-[10px] uppercase tracking-wider text-ink-faint">Actions</th>
               </tr>
             </thead>
             <tbody>
               {results.results.map((r) => (
-                <tr key={r.id} className="border-b border-slate-800/40 hover:bg-slate-900/30">
-                  <td className="px-3 py-2 text-slate-500 font-mono">{r.odId}</td>
+                <tr key={r.id} className="border-b border-edge/40 hover:bg-surface-sunken/30">
+                  <td className="px-3 py-2 text-ink-faint font-mono">{r.odId}</td>
                   <td className="px-3 py-2">
-                    <Link href={`/pilot/${r.userId}`} className="text-cyan-400 hover:text-cyan-300 font-semibold">
+                    <Link href={`/pilot/${r.userId}`} className="text-accent hover:text-accent font-semibold">
                       {r.callsign}
                     </Link>
                   </td>
-                  <td className="px-3 py-2 text-center text-slate-300">{r.level}</td>
+                  <td className="px-3 py-2 text-center text-ink-muted">{r.level}</td>
                   <td className="px-3 py-2">
                     <span className="inline-flex items-center gap-1">
                       {r.gender === "male" && <span className="text-blue-400">♂</span>}
                       {r.gender === "female" && <span className="text-pink-400">♀</span>}
-                      {r.online && <span className="text-emerald-400" title="Online">●</span>}
+                      {r.online && <span className="text-success" title="Online">●</span>}
                       {r.syndicateTag && (
-                        <span className="text-amber-400 text-[11px] font-bold" title={r.syndicateName ?? ""}>[{r.syndicateTag}]</span>
+                        <span className="text-warning text-[11px] font-bold" title={r.syndicateName ?? ""}>[{r.syndicateTag}]</span>
                       )}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-right space-x-2">
                     <Link
                       href={`/battle?target=${encodeURIComponent(r.callsign)}`}
-                      className="text-red-400 hover:text-red-300"
+                      className="text-danger hover:text-danger"
                     >
                       Attack
                     </Link>
-                    <span className="text-slate-700">|</span>
+                    <span className="text-ink-faint">|</span>
                     <Link
                       href={`/pilot/${r.userId}`}
-                      className="text-cyan-400 hover:text-cyan-300"
+                      className="text-accent hover:text-accent"
                     >
                       Snoop
                     </Link>
@@ -401,28 +401,28 @@ export function ScannerClient({ syndicates }: Props) {
 
           {/* Pagination */}
           {results.totalPages > 1 && (
-            <div className="border-t border-slate-800 px-4 py-3 text-center space-x-1">
+            <div className="border-t border-edge px-4 py-3 text-center space-x-1">
               {Array.from({ length: Math.min(results.totalPages, 4) }, (_, i) => i + 1).map((p) => (
                 <button
                   key={p}
                   onClick={() => runScan(p)}
-                  className={`px-2 py-0.5 rounded text-[11px] transition ${
+                  className={`px-2 py-0.5 rounded-chip text-[11px] transition ${
                     results.page === p
-                      ? "bg-cyan-900/50 text-cyan-300 font-bold"
-                      : "text-cyan-500 hover:text-cyan-300"
+                      ? "bg-accent/15 text-accent font-bold"
+                      : "text-accent hover:text-accent"
                   }`}
                 >
                   {p}
                 </button>
               ))}
-              {results.totalPages > 5 && <span className="text-slate-400 text-[11px]">...</span>}
+              {results.totalPages > 5 && <span className="text-ink-muted text-[11px]">...</span>}
               {results.totalPages > 4 && (
                 <button
                   onClick={() => runScan(results.totalPages)}
-                  className={`px-2 py-0.5 rounded text-[11px] transition ${
+                  className={`px-2 py-0.5 rounded-chip text-[11px] transition ${
                     results.page === results.totalPages
-                      ? "bg-cyan-900/50 text-cyan-300 font-bold"
-                      : "text-cyan-500 hover:text-cyan-300"
+                      ? "bg-accent/15 text-accent font-bold"
+                      : "text-accent hover:text-accent"
                   }`}
                 >
                   {results.totalPages}
@@ -431,7 +431,7 @@ export function ScannerClient({ syndicates }: Props) {
               {results.page < results.totalPages && (
                 <button
                   onClick={() => runScan(results.page + 1)}
-                  className="text-cyan-500 hover:text-cyan-300 text-[11px] ml-2"
+                  className="text-accent hover:text-accent text-[11px] ml-2"
                 >
                   Next →
                 </button>
@@ -440,10 +440,10 @@ export function ScannerClient({ syndicates }: Props) {
           )}
 
           {/* Retrace prompt */}
-          <div className="border-t border-slate-800 px-4 py-2 text-center">
+          <div className="border-t border-edge px-4 py-2 text-center">
             <p className="text-[10px] text-emerald-600/70">
               Scan conditions change frequently. Would you like to{" "}
-              <button onClick={() => runScan(1)} className="text-cyan-400 hover:text-cyan-300 underline">
+              <button onClick={() => runScan(1)} className="text-accent hover:text-accent underline">
                 rescan
               </button>{" "}
               using the same search?
@@ -453,7 +453,7 @@ export function ScannerClient({ syndicates }: Props) {
       )}
 
       <div className="text-center">
-        <Link href="/battle" className="text-[11px] text-cyan-400 hover:text-cyan-300">[← Back]</Link>
+        <Link href="/battle" className="text-[11px] text-accent hover:text-accent">[← Back]</Link>
       </div>
     </div>
   );

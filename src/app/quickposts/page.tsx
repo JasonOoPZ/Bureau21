@@ -1,9 +1,9 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { QuickPostClient } from "@/components/game/quickpost-client";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -39,19 +39,15 @@ export default async function QuickPostsPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">QuickPosts</span>
-          </div>
+          <Breadcrumb items={[{ label: "Lobby", href: "/lobby" }, { label: "QuickPosts" }]} />
 
           {/* Header */}
           <PixelBanner scene="chat" title="Quick Posts" subtitle="Private operator messages. 500 characters max.">
             {unread > 0 && (
-              <span className="rounded border border-amber-700/50 bg-amber-900/20 px-2 py-1 text-[10px] text-amber-300">
+              <span className="rounded-chip border border-warning/40 bg-warning/15 px-2 py-1 text-[10px] text-warning">
                 {unread} unread
               </span>
             )}

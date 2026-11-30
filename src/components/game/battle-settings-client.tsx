@@ -62,10 +62,10 @@ export function BattleSettingsClient({ initial }: Props) {
   return (
     <div className="space-y-3">
       {/* ── Combat Settings ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 space-y-4">
-        <p className="text-[12px] font-bold uppercase tracking-widest text-amber-400">Combat Settings:</p>
+      <div className="ui-panel p-4 space-y-4">
+        <p className="text-[12px] font-bold uppercase tracking-widest text-warning">Combat Settings:</p>
 
-        <label className="flex items-start gap-2 text-[11px] text-slate-300">
+        <label className="flex items-start gap-2 text-[11px] text-ink-muted">
           <input
             type="checkbox"
             checked={autoHerbs}
@@ -74,12 +74,12 @@ export function BattleSettingsClient({ initial }: Props) {
           />
           <span>
             Auto-use herbs to full heal when you lose life from combat (Must have{" "}
-            <span className="text-emerald-400 font-bold">Herbs</span>)
-            {initial.herbs > 0 && <span className="text-slate-500"> — you have {initial.herbs}</span>}
+            <span className="text-success font-bold">Herbs</span>)
+            {initial.herbs > 0 && <span className="text-ink-faint"> — you have {initial.herbs}</span>}
           </span>
         </label>
 
-        <label className="flex items-start gap-2 text-[11px] text-slate-300">
+        <label className="flex items-start gap-2 text-[11px] text-ink-muted">
           <input
             type="checkbox"
             checked={hideBattleLogs}
@@ -91,12 +91,12 @@ export function BattleSettingsClient({ initial }: Props) {
           </span>
         </label>
 
-        <div className="flex items-center gap-2 text-[11px] text-slate-300">
+        <div className="flex items-center gap-2 text-[11px] text-ink-muted">
           Allow myself to be attacked at most once every
           <select aria-label="Attack cooldown"
             value={battleCooldown}
             onChange={(e) => setBattleCooldown(parseInt(e.target.value))}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
           >
             {COOLDOWN_OPTIONS.map((m) => (
               <option key={m} value={m}>{m}</option>
@@ -105,12 +105,12 @@ export function BattleSettingsClient({ initial }: Props) {
           minute(s).
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] text-slate-300">
+        <div className="flex items-center gap-2 text-[11px] text-ink-muted">
           Use combat stims
           <select aria-label="Combat stim use"
             value={combatStimUse}
             onChange={(e) => setCombatStimUse(e.target.value)}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
           >
             <option value="never">never</option>
             <option value="attack_only">when I attack</option>
@@ -121,15 +121,15 @@ export function BattleSettingsClient({ initial }: Props) {
       </div>
 
       {/* ── Strength Split ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4 space-y-3">
-        <p className="text-[12px] font-bold uppercase tracking-widest text-amber-400">Strength Split:</p>
+      <div className="ui-panel p-4 space-y-3">
+        <p className="text-[12px] font-bold uppercase tracking-widest text-warning">Strength Split:</p>
 
-        <div className="flex items-center gap-2 text-[11px] text-slate-300">
+        <div className="flex items-center gap-2 text-[11px] text-ink-muted">
           I want to allocate
           <select aria-label="Strength split"
             value={atkSplit}
             onChange={(e) => setAtkSplit(parseInt(e.target.value))}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="rounded-chip border border-edge-strong bg-surface-sunken/60 px-2 py-0.5 text-base sm:text-[11px] text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 focus:border-accent/40"
           >
             {SPLIT_OPTIONS.map((pct) => (
               <option key={pct} value={pct}>{pct}%</option>
@@ -139,11 +139,11 @@ export function BattleSettingsClient({ initial }: Props) {
         </div>
 
         {/* Visual split bar */}
-        <div className="h-2 rounded-full bg-slate-800 overflow-hidden flex">
+        <div className="h-2 rounded-full bg-edge overflow-hidden flex">
           <div className="bg-red-500 transition-all" style={{ width: `${atkSplit}%` }} />
           <div className="bg-emerald-500 transition-all" style={{ width: `${100 - atkSplit}%` }} />
         </div>
-        <div className="flex justify-between text-[11px] text-slate-400">
+        <div className="flex justify-between text-[11px] text-ink-muted">
           <span>Attack ({atkSplit}%)</span>
           <span>Defense ({100 - atkSplit}%)</span>
         </div>
@@ -151,10 +151,10 @@ export function BattleSettingsClient({ initial }: Props) {
 
       {/* Save / Messages */}
       {error && (
-        <p className="rounded border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">{error}</p>
+        <p className="rounded-chip border border-danger/40 bg-danger/10 px-3 py-2 text-[11px] text-danger">{error}</p>
       )}
       {saved && (
-        <p className="rounded border border-emerald-900/40 bg-emerald-950/20 px-3 py-2 text-[11px] text-emerald-400">
+        <p className="rounded-chip border border-success/40 bg-success/10 px-3 py-2 text-[11px] text-success">
           Settings saved.
         </p>
       )}
@@ -163,14 +163,14 @@ export function BattleSettingsClient({ initial }: Props) {
         <button
           onClick={handleSave}
           disabled={loading}
-          className="rounded border border-cyan-800 bg-cyan-950/40 px-6 py-2 text-[11px] font-bold uppercase tracking-widest text-cyan-300 transition hover:bg-cyan-900/40 disabled:opacity-40"
+          className="rounded-chip border border-accent/40 bg-accent/10 px-6 py-2 text-[11px] font-bold uppercase tracking-widest text-accent transition hover:bg-accent/15 disabled:opacity-40"
         >
           {loading ? "Saving..." : "Update"}
         </button>
       </div>
 
       <div className="text-center">
-        <Link href="/battle" className="text-[11px] text-cyan-400 hover:text-cyan-300">[← Back]</Link>
+        <Link href="/battle" className="text-[11px] text-accent hover:text-accent">[← Back]</Link>
       </div>
     </div>
   );

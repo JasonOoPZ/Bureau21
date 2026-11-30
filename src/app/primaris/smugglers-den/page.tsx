@@ -1,10 +1,10 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { SmugglerClient } from "@/components/game/smuggler-client";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -21,13 +21,9 @@ export default async function SmugglersPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">← Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-purple-400">Smuggler&apos;s Den</span>
-          </div>
+          <Breadcrumb items={[{ label: "Primaris", href: "/primaris" }, { label: "Smuggler&apos;s Den" }]} />
           <PixelBanner scene="smugglers-den" title="Smuggler's Den" subtitle="Move illicit cargo for massive payouts." />
           <SmugglerClient motivation={currentMotivation} credits={pilot.credits} />
         </div>

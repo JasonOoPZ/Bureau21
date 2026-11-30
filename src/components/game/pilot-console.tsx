@@ -52,9 +52,9 @@ const COOLDOWN_SECONDS = 2;
 const COOLDOWN_TICK_MS = 100;
 
 const TIER_COLORS: Record<number, string> = {
-  1: "text-slate-300",
+  1: "text-ink-muted",
   2: "text-sky-300",
-  3: "text-amber-300",
+  3: "text-warning",
 };
 const TIER_LABELS: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
 const BONUS_DESC: Record<string, string> = {
@@ -293,13 +293,13 @@ export function PilotConsole() {
   return (
     <section
       aria-labelledby="pilot-console-title"
-      className="rounded-2xl border border-cyan-400/25 bg-slate-950/75 p-4 shadow-[0_0_35px_rgba(8,145,178,0.16)] sm:p-6"
+      className="rounded-panel border border-accent/25 bg-surface-sunken/75 p-4 shadow-[0_0_35px_rgba(8,145,178,0.16)] sm:p-6"
     >
       {/* Header */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-cyan-300/80">Live Operations</p>
-          <h2 id="pilot-console-title" className="font-display mt-1 text-2xl uppercase text-slate-100">Pilot Console</h2>
+          <p className="text-xs uppercase tracking-[0.3em] text-accent/80">Live Operations</p>
+          <h2 id="pilot-console-title" className="font-display mt-1 text-2xl uppercase text-ink">Pilot Console</h2>
         </div>
         <div className="flex flex-wrap gap-2">
           <ConsoleTabs
@@ -315,7 +315,7 @@ export function PilotConsole() {
             type="button"
             onClick={refreshState}
             disabled={busy}
-            className="min-h-[44px] rounded-lg border border-slate-700 px-3 py-1.5 text-xs uppercase tracking-[0.2em] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-200 disabled:opacity-50 sm:min-h-0"
+            className="min-h-[44px] rounded-control border border-edge-strong px-3 py-1.5 text-xs uppercase tracking-[0.2em] text-ink-muted transition hover:border-accent/50 hover:text-accent disabled:opacity-50 sm:min-h-0"
           >
             Sync
           </button>
@@ -325,12 +325,12 @@ export function PilotConsole() {
       {loadStatus === "loading" && !state && <ConsoleSkeleton />}
 
       {loadStatus === "error" && !state && (
-        <div role="alert" className="rounded-xl border border-red-900/50 bg-red-950/20 p-4 text-center">
-          <p className="text-sm text-red-200">Couldn&apos;t reach your pilot records.</p>
+        <div role="alert" className="rounded-panel border border-danger/40 bg-danger/10 p-4 text-center">
+          <p className="text-sm text-danger">Couldn&apos;t reach your pilot records.</p>
           <button
             type="button"
             onClick={refreshState}
-            className="mt-3 min-h-[44px] rounded-lg border border-red-700/60 px-4 text-xs font-semibold uppercase tracking-[0.2em] text-red-200 transition hover:border-red-500 hover:text-white"
+            className="mt-3 min-h-[44px] rounded-control border border-danger/40 px-4 text-xs font-semibold uppercase tracking-[0.2em] text-danger transition hover:border-danger/60 hover:text-ink"
           >
             Retry
           </button>
@@ -342,13 +342,13 @@ export function PilotConsole() {
           {/* ── OPS TAB ─────────────────────────────────────────────────────── */}
           <div role="tabpanel" id="console-panel-ops" aria-labelledby="console-tab-ops" hidden={tab !== "ops"}>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Stat label="Callsign"  value={state.callsign}        accent="text-cyan-300" />
-              <Stat label="Sector"    value={state.currentSector}   accent="text-slate-100" />
-              <Stat label="Level"     value={String(state.level)}   accent="text-amber-300" />
-              <Stat key={bumpKey("xp")} bump={bumped.stats.has("xp")} label="XP" value={`${state.xp}/${state.level * 100}`} accent="text-emerald-300" />
-              <Stat key={bumpKey("credits")} bump={bumped.stats.has("credits")} label="Credits" value={String(state.credits)} accent="text-cyan-200" />
+              <Stat label="Callsign"  value={state.callsign}        accent="text-accent" />
+              <Stat label="Sector"    value={state.currentSector}   accent="text-ink" />
+              <Stat label="Level"     value={String(state.level)}   accent="text-warning" />
+              <Stat key={bumpKey("xp")} bump={bumped.stats.has("xp")} label="XP" value={`${state.xp}/${state.level * 100}`} accent="text-success" />
+              <Stat key={bumpKey("credits")} bump={bumped.stats.has("credits")} label="Credits" value={String(state.credits)} accent="text-accent" />
               <Stat key={bumpKey("fuel")} bump={bumped.stats.has("fuel")} label="Fuel" value={String(state.fuel)} accent="text-sky-300" />
-              <Stat key={bumpKey("hull")} bump={bumped.stats.has("hull")} label="Hull" value={`${state.hull}%`} accent={state.hull < 30 ? "text-red-300" : "text-emerald-300"} />
+              <Stat key={bumpKey("hull")} bump={bumped.stats.has("hull")} label="Hull" value={`${state.hull}%`} accent={state.hull < 30 ? "text-danger" : "text-success"} />
               <Stat
                 label="Recharge"
                 value={cooldownRemaining > 0 ? `${cooldownRemaining.toFixed(1)}s` : "Ready"}
@@ -360,7 +360,7 @@ export function PilotConsole() {
             {equippedItems.length > 0 && (
               <ul aria-label="Equipped gear" className="mt-3 flex flex-wrap gap-2">
                 {equippedItems.map((item) => (
-                  <li key={item.id} className={`rounded-full border border-slate-700 px-2 py-0.5 text-[11px] uppercase tracking-[0.15em] ${TIER_COLORS[item.tier]}`}>
+                  <li key={item.id} className={`rounded-full border border-edge-strong px-2 py-0.5 text-[11px] uppercase tracking-[0.15em] ${TIER_COLORS[item.tier]}`}>
                     <span aria-hidden="true">⚙ </span>{item.name}
                   </li>
                 ))}
@@ -374,10 +374,10 @@ export function PilotConsole() {
                   type="button"
                   disabled={!canAct}
                   onClick={() => executeAction(action.id)}
-                  className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-cyan-500/50 hover:bg-slate-900 disabled:opacity-55"
+                  className="min-h-[44px] rounded-panel border border-edge-strong bg-surface-sunken/80 p-3 text-left transition hover:border-accent/50 hover:bg-surface-sunken disabled:opacity-55"
                 >
-                  <p className="text-sm font-medium text-slate-100">{action.label}</p>
-                  <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-slate-400">{action.hint}</p>
+                  <p className="text-sm font-medium text-ink">{action.label}</p>
+                  <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-ink-muted">{action.hint}</p>
                 </button>
               ))}
             </div>
@@ -386,23 +386,23 @@ export function PilotConsole() {
           {/* ── INVENTORY TAB ───────────────────────────────────────────────── */}
           <div role="tabpanel" id="console-panel-inventory" aria-labelledby="console-tab-inventory" hidden={tab !== "inventory"} className="space-y-2">
             {state.inventory.length === 0 ? (
-              <p className="py-4 text-center text-sm text-slate-400">No gear acquired yet. Complete actions to find drops.</p>
+              <p className="py-4 text-center text-sm text-ink-muted">No gear acquired yet. Complete actions to find drops.</p>
             ) : (
               <>
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {state.inventory.map((item) => (
                     <li
                       key={item.id}
-                      className={`rounded-xl border p-3 transition ${
+                      className={`rounded-panel border p-3 transition ${
                         item.equipped
-                          ? "border-cyan-500/50 bg-slate-900"
-                          : "border-slate-800 bg-slate-900/60"
+                          ? "border-accent/50 bg-surface-sunken"
+                          : "border-edge bg-surface-sunken/60"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <p className={`truncate text-sm font-medium ${TIER_COLORS[item.tier]}`}>{item.name}</p>
-                          <p className="mt-0.5 text-[11px] uppercase tracking-[0.15em] text-slate-400">
+                          <p className="mt-0.5 text-[11px] uppercase tracking-[0.15em] text-ink-muted">
                             {TIER_LABELS[item.tier]} {item.type} &nbsp;·&nbsp; +{item.bonusAmt}{BONUS_DESC[item.bonusType]}
                           </p>
                         </div>
@@ -419,7 +419,7 @@ export function PilotConsole() {
                     </li>
                   ))}
                 </ul>
-                <p className="pt-1 text-center text-[11px] text-slate-400">
+                <p className="pt-1 text-center text-[11px] text-ink-muted">
                   {state.inventory.length}/20 slots &nbsp;·&nbsp; One weapon, armor & engine can be equipped at once
                 </p>
               </>
@@ -430,17 +430,17 @@ export function PilotConsole() {
           <div role="tabpanel" id="console-panel-contracts" aria-labelledby="console-tab-contracts" hidden={tab !== "contracts"} className="space-y-3">
             <DailyContracts contracts={dailyContracts} busy={busy} onClaim={claimContract} />
             {missions.length === 0 ? (
-              <p className="py-4 text-center text-sm text-slate-400">No contracts available.</p>
+              <p className="py-4 text-center text-sm text-ink-muted">No contracts available.</p>
             ) : (
               missions.map((mission) => (
-                <div key={mission.id} className="rounded-xl border border-slate-800/50 bg-slate-900/60 p-4">
+                <div key={mission.id} className="rounded-panel border border-edge/50 bg-surface-sunken/60 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-slate-100">{mission.title}</p>
-                      <p className="mt-1 text-xs text-slate-400">{mission.description}</p>
+                      <p className="text-sm font-medium text-ink">{mission.title}</p>
+                      <p className="mt-1 text-xs text-ink-muted">{mission.description}</p>
                     </div>
                     {mission.completed && (
-                      <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-emerald-300">
+                      <span className="shrink-0 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-success">
                         Done
                       </span>
                     )}
@@ -452,18 +452,18 @@ export function PilotConsole() {
                       aria-valuemin={0}
                       aria-valuemax={mission.targetCount}
                       aria-valuenow={mission.currentCount}
-                      className="flex-1 rounded-full bg-slate-900/50 p-[3px]"
+                      className="flex-1 rounded-full bg-surface-sunken/50 p-[3px]"
                     >
                       <div
                         className="h-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all"
                         style={{ width: `${Math.min(100, (mission.currentCount / mission.targetCount) * 100)}%` }}
                       />
                     </div>
-                    <span className="text-xs text-slate-300">
+                    <span className="text-xs text-ink-muted">
                       {mission.currentCount}/{mission.targetCount}
                     </span>
                   </div>
-                  <p className="mt-2 text-[11px] text-slate-400">
+                  <p className="mt-2 text-[11px] text-ink-muted">
                     Rewards: +{mission.rewardXp} XP · +{mission.rewardCredits} credits
                   </p>
                 </div>
@@ -474,7 +474,7 @@ export function PilotConsole() {
       )}
 
       {/* Message log */}
-      <p aria-live="polite" className="mt-5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-cyan-200/90">
+      <p aria-live="polite" className="mt-5 rounded-panel border border-edge bg-surface-sunken/60 px-3 py-2 text-sm text-accent/90">
         {message}
       </p>
     </section>
@@ -521,10 +521,10 @@ function ConsoleTabs({ tab, onChange, labels }: ConsoleTabsProps) {
             aria-controls={`console-panel-${t}`}
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(t)}
-            className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs uppercase tracking-[0.2em] transition sm:min-h-0 ${
+            className={`min-h-[44px] rounded-control px-3 py-1.5 text-xs uppercase tracking-[0.2em] transition sm:min-h-0 ${
               selected
-                ? "border border-cyan-500/60 bg-slate-900 text-cyan-200"
-                : "border border-slate-700 text-slate-400 hover:text-slate-200"
+                ? "border border-accent/60 bg-surface-sunken text-accent"
+                : "border border-edge-strong text-ink-muted hover:text-ink"
             }`}
           >
             {labels[t]}
@@ -546,19 +546,19 @@ interface GearActionsProps {
 }
 
 const GEAR_BUTTON =
-  "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-2 text-[11px] uppercase tracking-[0.15em] transition disabled:opacity-50";
+  "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control border px-2 text-[11px] uppercase tracking-[0.15em] transition disabled:opacity-50";
 
 function GearActions({ item, busy, confirming, onToggleEquip, onAskDiscard, onCancelDiscard, onConfirmDiscard }: GearActionsProps) {
   if (confirming) {
     return (
       <div role="group" aria-label={`Confirm discarding ${item.name}`} className="flex shrink-0 items-center gap-1.5">
-        <span className="text-[11px] text-red-300">Discard?</span>
+        <span className="text-[11px] text-danger">Discard?</span>
         <button
           type="button"
           disabled={busy}
           onClick={onConfirmDiscard}
           aria-label={`Yes, discard ${item.name}`}
-          className={`${GEAR_BUTTON} border-red-700/60 text-red-300 hover:border-red-500 hover:text-red-200`}
+          className={`${GEAR_BUTTON} border-danger/40 text-danger hover:border-danger/60 hover:text-danger`}
         >
           Yes
         </button>
@@ -566,7 +566,7 @@ function GearActions({ item, busy, confirming, onToggleEquip, onAskDiscard, onCa
           type="button"
           onClick={onCancelDiscard}
           aria-label={`Keep ${item.name}`}
-          className={`${GEAR_BUTTON} border-slate-700 text-slate-300 hover:text-white`}
+          className={`${GEAR_BUTTON} border-edge-strong text-ink-muted hover:text-ink`}
         >
           Keep
         </button>
@@ -582,8 +582,8 @@ function GearActions({ item, busy, confirming, onToggleEquip, onAskDiscard, onCa
         onClick={onToggleEquip}
         className={`${GEAR_BUTTON} ${
           item.equipped
-            ? "border-cyan-600/50 text-cyan-300 hover:border-red-500/50 hover:text-red-300"
-            : "border-slate-700 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200"
+            ? "border-accent/50 text-accent hover:border-danger/50 hover:text-danger"
+            : "border-edge-strong text-ink-muted hover:border-accent/50 hover:text-accent"
         }`}
       >
         {item.equipped ? "Unequip" : "Equip"}
@@ -594,7 +594,7 @@ function GearActions({ item, busy, confirming, onToggleEquip, onAskDiscard, onCa
           disabled={busy}
           onClick={onAskDiscard}
           aria-label={`Discard ${item.name}`}
-          className={`${GEAR_BUTTON} border-slate-700 text-slate-400 hover:border-red-800/50 hover:text-red-400`}
+          className={`${GEAR_BUTTON} border-edge-strong text-ink-muted hover:border-danger/40 hover:text-danger`}
         >
           <span aria-hidden="true">✕</span>
         </button>
@@ -608,12 +608,12 @@ function ConsoleSkeleton() {
     <div aria-busy="true" aria-label="Loading pilot records" className="space-y-3">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-[66px] rounded-xl border border-slate-800 bg-slate-900/60 motion-safe:animate-pulse" />
+          <div key={i} className="h-[66px] rounded-panel border border-edge bg-surface-sunken/60 motion-safe:animate-pulse" />
         ))}
       </div>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {Array.from({ length: 5 }, (_, i) => (
-          <div key={i} className="h-[62px] rounded-xl border border-slate-800 bg-slate-900/60 motion-safe:animate-pulse" />
+          <div key={i} className="h-[62px] rounded-panel border border-edge bg-surface-sunken/60 motion-safe:animate-pulse" />
         ))}
       </div>
     </div>
@@ -629,8 +629,8 @@ interface StatProps {
 
 function Stat({ label, value, accent, bump = false }: StatProps) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-      <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">{label}</p>
+    <div className="rounded-panel border border-edge bg-surface-sunken/60 p-3">
+      <p className="text-[11px] uppercase tracking-[0.2em] text-ink-muted">{label}</p>
       <p className={`mt-1 truncate text-base font-semibold ${accent}`}>
         <span className={`inline-block origin-left ${bump ? "animate-credits-bump" : ""}`}>{value}</span>
       </p>
@@ -647,18 +647,18 @@ interface DailyContractsProps {
 function DailyContracts({ contracts, busy, onClaim }: DailyContractsProps) {
   if (contracts.length === 0) return null;
   return (
-    <section aria-labelledby="daily-contracts-heading" className="rounded-xl border border-amber-500/30 bg-amber-950/10 p-3">
+    <section aria-labelledby="daily-contracts-heading" className="rounded-panel border border-warning/30 bg-warning/10 p-3">
       <div className="mb-2 flex items-baseline justify-between">
-        <h3 id="daily-contracts-heading" className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">Daily Contracts</h3>
-        <p className="text-[11px] text-slate-400">Reset at midnight HKT</p>
+        <h3 id="daily-contracts-heading" className="text-xs font-semibold uppercase tracking-[0.18em] text-warning">Daily Contracts</h3>
+        <p className="text-[11px] text-ink-muted">Reset at midnight HKT</p>
       </div>
       <ul className="space-y-2">
         {contracts.map((contract) => (
-          <li key={contract.id} className="rounded-lg border border-slate-800/60 bg-slate-900/60 p-3">
+          <li key={contract.id} className="rounded-control border border-edge/60 bg-surface-sunken/60 p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1">
-                <p className="text-sm font-medium text-slate-100">{contract.name}</p>
-                <p className="mt-0.5 text-xs text-slate-400">{contract.description}</p>
+                <p className="text-sm font-medium text-ink">{contract.name}</p>
+                <p className="mt-0.5 text-xs text-ink-muted">{contract.description}</p>
               </div>
               {contract.status === "ready" && (
                 <button
@@ -666,20 +666,20 @@ function DailyContracts({ contracts, busy, onClaim }: DailyContractsProps) {
                   onClick={() => onClaim(contract)}
                   disabled={busy}
                   aria-label={`Claim ${contract.name}`}
-                  className="min-h-[44px] shrink-0 rounded-full border border-amber-400/60 bg-amber-500/20 px-4 text-[11px] font-semibold uppercase tracking-[0.15em] text-amber-200 transition hover:bg-amber-500/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-50"
+                  className="min-h-[44px] shrink-0 rounded-full border border-warning/60 bg-warning/20 px-4 text-[11px] font-semibold uppercase tracking-[0.15em] text-warning transition hover:bg-warning/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-50"
                 >
                   Claim
                 </button>
               )}
               {contract.status === "claimed" && (
-                <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-emerald-300">
+                <span className="shrink-0 rounded-full border border-success/30 bg-success/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-success">
                   Paid
                 </span>
               )}
             </div>
             <div className="mt-2 flex items-center gap-2">
               <div
-                className="flex-1 rounded-full bg-slate-900/50 p-[3px]"
+                className="flex-1 rounded-full bg-surface-sunken/50 p-[3px]"
                 role="progressbar"
                 aria-label={`${contract.name} progress`}
                 aria-valuemin={0}
@@ -691,11 +691,11 @@ function DailyContracts({ contracts, busy, onClaim }: DailyContractsProps) {
                   style={{ width: `${Math.min(100, (contract.currentCount / contract.targetCount) * 100)}%` }}
                 />
               </div>
-              <span className="text-xs text-slate-300">
+              <span className="text-xs text-ink-muted">
                 {contract.currentCount}/{contract.targetCount}
               </span>
             </div>
-            <p className="mt-1.5 text-[11px] text-slate-400">
+            <p className="mt-1.5 text-[11px] text-ink-muted">
               Rewards: +{contract.rewardXp} XP · +{contract.rewardCredits} credits
             </p>
           </li>

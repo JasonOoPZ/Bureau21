@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 interface PilotPreview {
   callsign: string;
@@ -24,11 +25,38 @@ interface Props {
 const cache = new Map<string, { data: PilotPreview; ts: number }>();
 const CACHE_TTL = 30_000;
 
+const CARD_WIDTH = 256;
+const CARD_GAP = 6;
+const VIEWPORT_MARGIN = 8;
+/** Room the card needs below the trigger before it flips above. */
+const FLIP_THRESHOLD = 200;
+
+interface CardPosition {
+  left: number;
+  top?: number;
+  bottom?: number;
+}
+
+/**
+ * Where to put the card, in viewport coordinates. The card is portalled to
+ * <body> with position: fixed, so scrolling or overflow-hidden ancestors can
+ * no longer clip it. It flips above the trigger near the bottom edge and is
+ * clamped inside the viewport horizontally.
+ */
+function placeCard(trigger: DOMRect): CardPosition {
+  const maxLeft = window.innerWidth - CARD_WIDTH - VIEWPORT_MARGIN;
+  const left = Math.max(VIEWPORT_MARGIN, Math.min(trigger.left, maxLeft));
+  if (trigger.bottom + FLIP_THRESHOLD > window.innerHeight) {
+    return { left, bottom: window.innerHeight - trigger.top + CARD_GAP };
+  }
+  return { left, top: trigger.bottom + CARD_GAP };
+}
+
 export function PilotHoverCard({ userId, children, className }: Props) {
   const [preview, setPreview] = useState<PilotPreview | null>(null);
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [pos, setPos] = useState<"below" | "above">("below");
+  const [pos, setPos] = useState<CardPosition | null>(null);
   const triggerRef = useRef<HTMLAnchorElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
@@ -54,11 +82,6 @@ export function PilotHoverCard({ userId, children, className }: Props) {
   const handleEnter = () => {
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
-      // Decide if card should appear above or below
-      if (triggerRef.current) {
-        const rect = triggerRef.current.getBoundingClientRect();
-        setPos(rect.bottom + 200 > window.innerHeight ? "above" : "below");
-      }
       setShow(true);
       fetchPreview();
     }, 300);
@@ -71,40 +94,57 @@ export function PilotHoverCard({ userId, children, className }: Props) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
+  // Track the trigger while the card is open: scrolling a panel or resizing
+  // moves the trigger, and the fixed-position card follows it.
+  useLayoutEffect(() => {
+    if (!show) return;
+    const update = () => {
+      if (triggerRef.current) setPos(placeCard(triggerRef.current.getBoundingClientRect()));
+    };
+    update();
+    window.addEventListener("scroll", update, true);
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update, true);
+      window.removeEventListener("resize", update);
+    };
+  }, [show]);
+
   return (
     <span className="relative inline-block">
       <Link
         ref={triggerRef}
         href={`/pilot/${userId}`}
-        className={className ?? "text-cyan-500 hover:text-cyan-300 hover:underline"}
+        className={className ?? "text-accent hover:text-accent hover:underline"}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
+        onFocus={handleEnter}
+        onBlur={handleLeave}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
       </Link>
 
-      {show && (
+      {show && pos && createPortal(
         <div
           ref={cardRef}
           onMouseEnter={() => clearTimeout(timerRef.current)}
           onMouseLeave={handleLeave}
-          className={`absolute z-50 w-64 rounded-xl border border-slate-700/60 bg-[#0c0f14] shadow-2xl shadow-black/60 p-3 space-y-2 animate-in fade-in duration-150 ${
-            pos === "below" ? "top-full mt-1.5 left-0" : "bottom-full mb-1.5 left-0"
-          }`}
+          style={{ position: "fixed", left: pos.left, top: pos.top, bottom: pos.bottom, width: CARD_WIDTH }}
+          className="ui-panel ui-panel--raised ui-pop z-[70] space-y-2 p-3"
         >
           {loading && !preview ? (
-            <div className="py-4 text-center text-xs text-slate-500">Loading...</div>
+            <div className="py-4 text-center text-xs text-ink-faint">Loading...</div>
           ) : preview ? (
             <>
               {/* Header */}
               <div className="flex items-center gap-2">
                 <div className="relative">
-                  <div className={`w-2 h-2 rounded-full ${preview.isOnline ? "bg-green-500" : "bg-slate-600"}`} />
+                  <div className={`w-2 h-2 rounded-full ${preview.isOnline ? "bg-success" : "bg-edge-strong"}`} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-black text-slate-100 truncate">{preview.callsign}</div>
-                  <div className="text-[11px] uppercase tracking-widest text-slate-500">
+                  <div className="text-sm font-black text-ink truncate">{preview.callsign}</div>
+                  <div className="text-[11px] uppercase tracking-widest text-ink-faint">
                     Lvl {preview.level}
                   </div>
                 </div>
@@ -112,36 +152,37 @@ export function PilotHoverCard({ userId, children, className }: Props) {
 
               {/* Stats grid */}
               <div className="grid grid-cols-2 gap-1.5">
-                <div className="rounded-md bg-black/40 border border-slate-800/40 p-1.5 text-center">
-                  <div className="text-[10px] uppercase text-slate-500">XP</div>
-                  <div className="text-[11px] font-bold text-emerald-400 font-mono">{preview.xp.toLocaleString("en-US")}</div>
+                <div className="ui-tile p-1.5 text-center">
+                  <div className="text-[10px] uppercase text-ink-faint">XP</div>
+                  <div className="text-[11px] font-bold text-success font-mono">{preview.xp.toLocaleString("en-US")}</div>
                 </div>
-                <div className="rounded-md bg-black/40 border border-slate-800/40 p-1.5 text-center">
-                  <div className="text-[10px] uppercase text-slate-500">Kills</div>
-                  <div className="text-[11px] font-bold text-red-400 font-mono">{preview.kills}</div>
+                <div className="ui-tile p-1.5 text-center">
+                  <div className="text-[10px] uppercase text-ink-faint">Kills</div>
+                  <div className="text-[11px] font-bold text-danger font-mono">{preview.kills}</div>
                 </div>
               </div>
 
               {/* Extra info */}
               <div className="flex items-center justify-between text-[10px]">
-                <span className="text-slate-500">📍 {preview.sector}</span>
+                <span className="text-ink-faint">📍 {preview.sector}</span>
                 {preview.bounty > 0 && (
-                  <span className="text-red-400 font-bold">🎯 {preview.bounty.toLocaleString("en-US")} ₡</span>
+                  <span className="text-danger font-bold">🎯 {preview.bounty.toLocaleString("en-US")} ₡</span>
                 )}
               </div>
 
               {/* View profile link */}
               <Link
                 href={`/pilot/${userId}`}
-                className="block w-full text-center rounded-lg bg-cyan-950/30 border border-cyan-900/30 py-1.5 text-[10px] text-cyan-400 font-bold uppercase tracking-wider hover:bg-cyan-900/30 transition"
+                className="block w-full rounded-control border border-accent/40 bg-accent/10 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-accent transition-colors hover:bg-accent/15"
               >
                 View Full Profile →
               </Link>
             </>
           ) : (
-            <div className="py-4 text-center text-xs text-red-400">Pilot not found</div>
+            <div className="py-4 text-center text-xs text-danger">Pilot not found</div>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </span>
   );

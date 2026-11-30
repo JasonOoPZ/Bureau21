@@ -17,7 +17,7 @@ function CoinFace({ side }: { side: "heads" | "tails" }) {
     }`}>
       <span className="text-5xl">{isHeads ? "👑" : "💀"}</span>
       <span className={`font-black uppercase tracking-wider text-[10px] mt-1 ${
-        isHeads ? "text-amber-900" : "text-slate-700"
+        isHeads ? "text-amber-900" : "text-ink-faint"
       }`}>
         {side}
       </span>
@@ -96,17 +96,17 @@ export function CoinFlipGame({ initialCredits }: { initialCredits: number }) {
   };
 
   return (
-    <div className="min-h-screen bg-black text-slate-100 px-3 py-4">
+    <div className="min-h-screen t-main-bg text-ink px-3 py-4">
       <div className="mx-auto max-w-xl space-y-4">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/primaris/casino" className="hover:text-red-300">← Casino</Link>
+        <div className="flex items-center gap-2 text-xs text-ink-faint">
+          <Link href="/primaris/casino" className="hover:text-danger">← Casino</Link>
           <span>/</span>
-          <span className="text-slate-300">Coin Flip</span>
+          <span className="text-ink-muted">Coin Flip</span>
         </div>
 
-        <div className="bg-[#0b0f14] border border-slate-700 rounded-xl p-6 text-center">
-          <h1 className="text-xl font-bold text-slate-200 mb-1">🪙 Coin Flip</h1>
-          <p className="text-slate-500 text-xs mb-6">Double or nothing. Pick a side.</p>
+        <div className="ui-panel p-6 text-center">
+          <h1 className="text-xl font-bold text-ink mb-1">🪙 Coin Flip</h1>
+          <p className="text-ink-faint text-xs mb-6">Double or nothing. Pick a side.</p>
 
           <div className="my-8 flex justify-center">
             <div className={`transition-transform ${
@@ -123,14 +123,14 @@ export function CoinFlipGame({ initialCredits }: { initialCredits: number }) {
 
           {/* Result label below coin */}
           {coin && !flipping && (
-            <div className="text-lg font-bold text-slate-300 uppercase tracking-wide animate-coin-land">{coin}</div>
+            <div className="text-lg font-bold text-ink-muted uppercase tracking-wide animate-coin-land">{coin}</div>
           )}
 
           {result && (
-            <div className={`mt-4 rounded-lg p-3 text-sm ${
+            <div className={`mt-4 rounded-control p-3 text-sm ${
               result.payout > 0
-                ? "bg-green-900/20 border border-green-800 text-green-300 animate-win-glow"
-                : "bg-red-900/20 border border-red-800 text-red-300 animate-loss-shake"
+                ? "bg-success/15 border border-success/40 text-success animate-win-glow"
+                : "bg-danger/15 border border-danger/40 text-danger animate-loss-shake"
             }`}>
               {result.label}
               {result.payout !== 0 && (
@@ -140,20 +140,20 @@ export function CoinFlipGame({ initialCredits }: { initialCredits: number }) {
           )}
         </div>
 
-        <div className="bg-[#0a0d11] border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="ui-panel p-4 space-y-3">
           <CreditsBar credits={credits} bump={creditsBump} />
           <BetControls bet={bet} onBetChange={setBet} accent="slate" disabled={flipping} />
           <div className="grid grid-cols-2 gap-3">
             <button onClick={() => flip("heads")} disabled={flipping || bet > credits}
-              className="py-3 rounded-lg bg-amber-700 hover:bg-amber-600 font-bold text-white disabled:opacity-40 transition">
+              className="py-3 rounded-control bg-amber-700 hover:bg-amber-600 font-bold text-white disabled:opacity-40 transition">
               👑 Heads
             </button>
             <button onClick={() => flip("tails")} disabled={flipping || bet > credits}
-              className="py-3 rounded-lg bg-indigo-700 hover:bg-indigo-600 font-bold text-white disabled:opacity-40 transition">
+              className="py-3 rounded-control bg-indigo-700 hover:bg-indigo-600 font-bold text-white disabled:opacity-40 transition">
               💀 Tails
             </button>
           </div>
-          <p className="text-center text-xs text-slate-400">Win = {CASINO_PAYOUTS.COINFLIP}x your bet</p>
+          <p className="text-center text-xs text-ink-muted">Win = {CASINO_PAYOUTS.COINFLIP}x your bet</p>
         </div>
       </div>
     </div>
