@@ -1,6 +1,7 @@
-import { authOptions } from "@/auth";
+import { EconomyError, economyErrorResponse, economyTx, type Db } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { requireUser } from "@/lib/require-user";
+import type { InventoryItem } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -9,12 +10,34 @@ const schema = z.object({
   equip: z.boolean(),
 });
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
+/**
+ * Equip or unequip one item. The pilot row is locked first, so parallel
+ * requests run one after another: each one unequips everything else of the
+ * item's type and then equips the item, and only one item per type can end
+ * up equipped.
+ */
+async function setEquipped(tx: Db, userId: string, itemId: string, equip: boolean): Promise<InventoryItem> {
+  const locked = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "PilotState" WHERE "userId" = ${userId} FOR UPDATE`;
+  const pilotId = locked[0]?.id;
+  if (!pilotId) throw new EconomyError("Pilot not found.", 404);
 
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const item = await tx.inventoryItem.findFirst({ where: { id: itemId, pilotId } });
+  if (!item) throw new EconomyError("Item not found.", 404);
+
+  if (equip) {
+    await tx.inventoryItem.updateMany({
+      where: { pilotId, type: item.type, equipped: true, id: { not: item.id } },
+      data: { equipped: false },
+    });
   }
+
+  return tx.inventoryItem.update({ where: { id: item.id }, data: { equipped: equip } });
+}
+
+export async function POST(request: Request) {
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -25,33 +48,15 @@ export async function POST(request: Request) {
 
   const { itemId, equip } = parsed.data;
 
-  // Verify this item belongs to the requesting pilot
-  const pilot = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
-  if (!pilot) return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
-
-  const item = await prisma.inventoryItem.findFirst({
-    where: { id: itemId, pilotId: pilot.id },
-  });
-
-  if (!item) {
-    return NextResponse.json({ error: "Item not found." }, { status: 404 });
+  let updated: InventoryItem;
+  try {
+    updated = await economyTx((tx) => setEquipped(tx, auth.userId, itemId, equip));
+  } catch (error) {
+    return economyErrorResponse(error);
   }
-
-  if (equip) {
-    // Unequip any other item of the same type first (one equipped per slot)
-    await prisma.inventoryItem.updateMany({
-      where: { pilotId: pilot.id, type: item.type, equipped: true },
-      data: { equipped: false },
-    });
-  }
-
-  const updated = await prisma.inventoryItem.update({
-    where: { id: itemId },
-    data: { equipped: equip },
-  });
 
   const inventory = await prisma.inventoryItem.findMany({
-    where: { pilotId: pilot.id },
+    where: { pilotId: updated.pilotId },
     orderBy: { createdAt: "desc" },
   });
 
