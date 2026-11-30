@@ -85,16 +85,20 @@ export function Toaster() {
   const items = useSyncExternalStore(subscribe, () => toasts, () => EMPTY);
 
   return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="toaster pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4 lg:inset-x-auto lg:right-4"
-    >
-      <ul className="flex w-full max-w-sm flex-col gap-2">
+    <>
+      {/* Announce message text only, so the Dismiss buttons are not read out. */}
+      <div role="status" aria-live="polite" className="sr-only">
         {items.map((item) => (
-          <ToastItem key={item.id} item={item} />
+          <p key={item.id}>{item.message}</p>
         ))}
-      </ul>
-    </div>
+      </div>
+      <div className="toaster pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4 lg:inset-x-auto lg:right-4">
+        <ul className="flex w-full max-w-sm flex-col gap-2">
+          {items.map((item) => (
+            <ToastItem key={item.id} item={item} />
+          ))}
+        </ul>
+      </div>
+    </>
   );
 }

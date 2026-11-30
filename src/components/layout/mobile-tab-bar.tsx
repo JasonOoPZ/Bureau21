@@ -59,6 +59,17 @@ export function MobileTabBar({ isAdmin, quicklinks }: MobileTabBarProps) {
     sheetRef.current?.close();
   }, [pathname]);
 
+  // The tab bar disappears at lg; don't leave an open modal behind if the
+  // viewport grows past it (rotation, resize).
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) sheetRef.current?.close();
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+
   const moreLinks = isAdmin ? [...mobileMoreLinks, { href: "/admin", label: "Admin" }] : mobileMoreLinks;
   const moreActive = moreLinks.some((link) => isActivePath(pathname, link.href)) &&
     !mobileTabLinks.some((tab) => isActivePath(pathname, tab.href));
@@ -121,7 +132,7 @@ export function MobileTabBar({ isAdmin, quicklinks }: MobileTabBarProps) {
           // A click on the backdrop lands on the <dialog> element itself.
           if (event.target === event.currentTarget) closeSheet();
         }}
-        className="mobile-sheet m-0 mt-auto max-h-[80vh] w-full max-w-none overflow-y-auto rounded-t-2xl border border-b-0 border-slate-700 bg-[#0a0d11] p-0 text-slate-200 backdrop:bg-black/70"
+        className="m-0 mt-auto max-h-[80dvh] overscroll-contain w-full max-w-none overflow-y-auto rounded-t-2xl border border-b-0 border-slate-700 bg-[#0a0d11] p-0 text-slate-200 backdrop:bg-black/70"
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-slate-800 bg-[#0a0d11] px-4 py-2">
           <h2 id="mobile-more-title" className="font-display text-sm uppercase tracking-[0.2em] text-cyan-300">

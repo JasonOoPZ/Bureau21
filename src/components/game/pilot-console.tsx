@@ -234,7 +234,12 @@ export function PilotConsole() {
         timer = null;
       }
     };
-    timer = setInterval(tick, COOLDOWN_TICK_MS);
+    // Tick once right away so the buttons lock the moment a new action lands,
+    // instead of staying enabled for the first interval.
+    tick();
+    if (Date.now() - lastActionMs < COOLDOWN_SECONDS * 1000) {
+      timer = setInterval(tick, COOLDOWN_TICK_MS);
+    }
     return () => {
       if (timer !== null) clearInterval(timer);
     };
