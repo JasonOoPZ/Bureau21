@@ -2,6 +2,7 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { isUniqueViolation } from "@/lib/prisma-errors";
 import { requireUser } from "@/lib/require-user";
+import { recordSyndicateAction, syndicateLimitResponse } from "@/lib/syndicate-limits";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -10,6 +11,9 @@ const joinSchema = z.object({ tag: z.string().min(2).max(6) });
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
+
+  const limited = await syndicateLimitResponse("join", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = joinSchema.safeParse(body);
@@ -43,5 +47,6 @@ export async function POST(request: Request) {
     throw error;
   }
 
+  await recordSyndicateAction("join", auth.userId);
   return NextResponse.json({ success: true, syndicate });
 }

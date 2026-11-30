@@ -1,11 +1,15 @@
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/require-user";
+import { recordSyndicateAction, syndicateLimitResponse } from "@/lib/syndicate-limits";
 import { NextResponse } from "next/server";
 
 export async function POST() {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
+
+  const limited = await syndicateLimitResponse("leave", auth.userId);
+  if (limited) return limited;
 
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
@@ -29,6 +33,7 @@ export async function POST() {
   }
 
   await prisma.syndicateMember.delete({ where: { pilotId: pilot.id } });
+  await recordSyndicateAction("leave", auth.userId);
 
   // Disband if last member
   if (memberCount === 1) {

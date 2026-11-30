@@ -1,12 +1,15 @@
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
 import { isUniqueViolation } from "@/lib/prisma-errors";
+import { SYNDICATE_CREATION_COST } from "@/lib/syndicate";
+import { recordSyndicateAction, syndicateLimitResponse } from "@/lib/syndicate-limits";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const createSchema = z.object({
-  name: z.string().min(3).max(40),
+  name: z.string().trim().min(3).max(40),
   tag: z
     .string()
     .min(2)
@@ -46,10 +49,13 @@ export async function GET() {
   });
 }
 
-// POST — create a new syndicate
+// POST — found a new syndicate (costs SYNDICATE_CREATION_COST credits)
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
+
+  const limited = await syndicateLimitResponse("create", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = createSchema.safeParse(body);
@@ -59,14 +65,19 @@ export async function POST(request: Request) {
   }
 
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const insufficientCredits = `Founding a syndicate costs ${SYNDICATE_CREATION_COST.toLocaleString()} credits.`;
 
-  // Already in a syndicate?
+  // Friendly early exits; the guarded debit and the unique constraints on
+  // name, tag and membership below are the real guards.
+  if (pilot.credits < SYNDICATE_CREATION_COST) {
+    return NextResponse.json({ error: insufficientCredits }, { status: 400 });
+  }
+
   const existing = await prisma.syndicateMember.findUnique({ where: { pilotId: pilot.id } });
   if (existing) {
     return NextResponse.json({ error: "Leave your current syndicate first." }, { status: 400 });
   }
 
-  // Name / tag uniqueness
   const { name, tag, description } = parsed.data;
   const conflict = await prisma.syndicate.findFirst({
     where: { OR: [{ name }, { tag }] },
@@ -75,21 +86,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "That name or tag is already taken." }, { status: 400 });
   }
 
-  // The checks above are friendly early exits; the unique constraints on
-  // name, tag and membership are the real guard against a parallel request.
   try {
-    const syndicate = await prisma.syndicate.create({
-      data: {
-        name,
-        tag: tag.toUpperCase(),
-        description: description ?? "",
-        leaderId: pilot.id,
-        members: { create: { pilotId: pilot.id, role: "leader" } },
-      },
-      include: { members: true },
+    // Debit and create in one transaction: a unique violation (name, tag or
+    // membership taken by a parallel request) rolls the debit back too.
+    const syndicate = await economyTx(async (tx) => {
+      const paid = await guardedPilotUpdate(
+        tx,
+        auth.userId,
+        { credits: { gte: SYNDICATE_CREATION_COST } },
+        { credits: { decrement: SYNDICATE_CREATION_COST } }
+      );
+      if (!paid) throw new EconomyError(insufficientCredits);
+
+      return tx.syndicate.create({
+        data: {
+          name,
+          tag: tag.toUpperCase(),
+          description: description ?? "",
+          leaderId: pilot.id,
+          members: { create: { pilotId: pilot.id, role: "leader" } },
+        },
+        include: { members: true },
+      });
     });
 
-    return NextResponse.json({ syndicate });
+    await recordSyndicateAction("create", auth.userId);
+    return NextResponse.json({ syndicate, creditsSpent: SYNDICATE_CREATION_COST });
   } catch (error) {
     if (isUniqueViolation(error)) {
       return NextResponse.json(
@@ -97,6 +119,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    throw error;
+    return economyErrorResponse(error);
   }
 }
