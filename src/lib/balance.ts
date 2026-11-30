@@ -45,6 +45,12 @@ export const SIMULATOR_BALANCE = {
 
 /* ── 3. Casino payouts (src/lib/casino.ts, casino-crash.ts, underbelly) ─ */
 
+/**
+ * Multipliers are the total return (stake included) and must have at most
+ * 2 decimals (payouts are computed in integer hundredths). Blackjack keeps
+ * its standard Vegas rules and 3:2 payout; its edge depends on play (~0.6%
+ * with perfect basic strategy), so it is the one game outside the band.
+ */
 export const CASINO_PAYOUTS = {
   /** Dice over 7 / under 7 (15 of 36 rolls win). EV 0.9583, edge 4.17%. */
   DICE_OVER_UNDER: 2.3,

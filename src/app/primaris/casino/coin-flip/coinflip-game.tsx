@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { CASINO_PAYOUTS } from "@/lib/balance";
 
 const QUICK_BETS = [100, 500, 1000, 10000, 25000];
 
@@ -165,7 +166,7 @@ export function CoinFlipGame({ initialCredits }: { initialCredits: number }) {
               💀 Tails
             </button>
           </div>
-          <p className="text-center text-xs text-slate-600">Win = 1.95x your bet</p>
+          <p className="text-center text-xs text-slate-600">Win = {CASINO_PAYOUTS.COINFLIP}x your bet</p>
         </div>
       </div>
     </div>

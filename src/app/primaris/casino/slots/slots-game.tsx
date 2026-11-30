@@ -2,6 +2,9 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { CASINO_PAYOUTS } from "@/lib/balance";
+
+const T = CASINO_PAYOUTS.SLOTS_TRIPLE;
 
 const QUICK_BETS = [100, 500, 1000, 10000, 25000];
 
@@ -148,8 +151,8 @@ export function SlotsGame({ initialCredits }: { initialCredits: number }) {
         </div>
 
         <div className="text-xs text-slate-600 text-center space-y-0.5">
-          <p>Triple 🎰 = 50x | Triple 💎 = 20x | Triple ⚡ = 10x</p>
-          <p>Triple 🔥 = 5x | Triple 💀 = 3x | Triple 🪙 = 2x | Pair = 1.2x</p>
+          <p>Triple 🎰 = {T["🎰"]}x | Triple 💎 = {T["💎"]}x | Triple ⚡ = {T["⚡"]}x</p>
+          <p>Triple 🔥 = {T["🔥"]}x | Triple 💀 = {T["💀"]}x | Triple 🪙 = {T["🪙"]}x | Pair = {CASINO_PAYOUTS.SLOTS_PAIR}x</p>
         </div>
       </div>
     </div>
