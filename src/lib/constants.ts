@@ -42,6 +42,9 @@ export const GAME_CONSTANTS = {
   PVP_UNDERDOG_MAX_MULTIPLIER: 2,
   XP_PER_LEVEL: 100,
   ATK_DEF_SPLIT_DEFAULT: 50,
+  /** Share of strength (percent) a pilot may put into ATK; the rest is DEF. */
+  ATK_SPLIT_MIN: 10,
+  ATK_SPLIT_MAX: 90,
   BOT_XP_MULTIPLIER: 1.5,
   BOT_BATTLE_GAUGE_SECONDS: 30,
   STARTING_CREDITS: 300,
@@ -100,22 +103,44 @@ export function getConfidenceCap(characterSlug?: string | null): number {
     : GAME_CONSTANTS.CONFIDENCE_CAP;
 }
 
+/**
+ * Clamp an ATK/DEF split to the allowed 10-90 band. Stored values are clamped
+ * on read too: older settings routes accepted 0-100.
+ */
+export function clampAtkSplit(atkSplit: number): number {
+  if (!Number.isFinite(atkSplit)) return GAME_CONSTANTS.ATK_DEF_SPLIT_DEFAULT;
+  return Math.min(GAME_CONSTANTS.ATK_SPLIT_MAX, Math.max(GAME_CONSTANTS.ATK_SPLIT_MIN, Math.round(atkSplit)));
+}
+
 export function calculateATK(strength: number, atkDefSplit: number, weaponBonus: number): number {
-  return Math.floor((strength * atkDefSplit) / 100) + weaponBonus;
+  return Math.floor((strength * clampAtkSplit(atkDefSplit)) / 100) + weaponBonus;
 }
 
 export function calculateDEF(strength: number, atkDefSplit: number, armorBonus: number): number {
-  return Math.floor((strength * (100 - atkDefSplit)) / 100) + armorBonus;
+  return Math.floor((strength * (100 - clampAtkSplit(atkDefSplit))) / 100) + armorBonus;
 }
 
-/** Compute combat ATK/DEF bonuses from equipped inventory items */
+/**
+ * Equipped items, at most one per type (the first one found). The equip
+ * route enforces one per slot; this keeps combat sane even if a past race
+ * left two items of a type equipped.
+ */
+export function oneEquippedPerType<T extends { type: string; equipped: boolean }>(inventory: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return inventory.filter((item) => {
+    if (!item.equipped || seen.has(item.type)) return false;
+    seen.add(item.type);
+    return true;
+  });
+}
+
+/** Compute combat ATK/DEF bonuses from equipped inventory items (one per type). */
 export function getCombatBonuses(
   inventory: { type: string; bonusType: string; bonusAmt: number; equipped: boolean }[]
 ): { weaponBonus: number; armorBonus: number } {
   let weaponBonus = 0;
   let armorBonus = 0;
-  for (const item of inventory) {
-    if (!item.equipped) continue;
+  for (const item of oneEquippedPerType(inventory)) {
     if (item.bonusType === "atk") weaponBonus += item.bonusAmt;
     else if (item.bonusType === "def") armorBonus += item.bonusAmt;
     else if (item.type === "weapon" && item.bonusType === "credits")
@@ -137,6 +162,14 @@ export function getCurrentSeason(now: Date = new Date()): string {
 
 export function isNewbieProtected(ageDays: number, level: number): boolean {
   return ageDays < GAME_CONSTANTS.NEWBIE_PROTECTION_DAYS && level < GAME_CONSTANTS.NEWBIE_PROTECTION_LEVEL;
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/** Newbie protection for a pilot row, measured from when the pilot was created. */
+export function isPilotNewbieProtected(pilot: { createdAt: Date; level: number }, now: Date = new Date()): boolean {
+  const ageDays = (now.getTime() - pilot.createdAt.getTime()) / MS_PER_DAY;
+  return isNewbieProtected(ageDays, pilot.level);
 }
 
 export function calculateMotivationRegen(lastCheckTime: Date, currentMotivation: number, maxMotivation: number): number {

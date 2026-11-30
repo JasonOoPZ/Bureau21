@@ -2,6 +2,7 @@ import { authOptions } from "@/auth";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -16,7 +17,12 @@ const updateSchema = z.object({
     .max(GAME_CONSTANTS.BATTLE_GAUGE_MAX_MINUTES)
     .optional(),
   combatStimUse: z.enum(["never", "attack_only", "defend_only", "attack_or_defend"]).optional(),
-  atkSplit: z.number().int().min(0).max(100).optional(),
+  atkSplit: z
+    .number()
+    .int()
+    .min(GAME_CONSTANTS.ATK_SPLIT_MIN)
+    .max(GAME_CONSTANTS.ATK_SPLIT_MAX)
+    .optional(),
 });
 
 export async function GET() {
@@ -40,12 +46,18 @@ export async function PUT(request: Request) {
 
   const body = await request.json().catch(() => null);
   const parsed = updateSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid settings." }, { status: 400 });
+  if (!parsed.success) {
+    return NextResponse.json(
+      {
+        error: `Invalid settings. ATK split must be ${GAME_CONSTANTS.ATK_SPLIT_MIN}-${GAME_CONSTANTS.ATK_SPLIT_MAX}.`,
+      },
+      { status: 400 }
+    );
+  }
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const data: any = {};
+  const data: Prisma.PilotStateUpdateInput = {};
   if (parsed.data.autoHerbs !== undefined) data.autoHerbs = parsed.data.autoHerbs;
   if (parsed.data.hideBattleLogs !== undefined) data.hideBattleLogs = parsed.data.hideBattleLogs;
   if (parsed.data.battleCooldown !== undefined) data.battleCooldown = parsed.data.battleCooldown;

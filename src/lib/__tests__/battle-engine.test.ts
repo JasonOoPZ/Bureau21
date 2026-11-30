@@ -24,9 +24,9 @@ function pilot(overrides: Partial<PvpPilotInput> = {}): PvpPilotInput {
   };
 }
 
-/** ATK 40, DEF 0: one-shots a level 1 pilot (15 LF) through DEF 10. */
+/** ATK 40, DEF 4 (max 90% split): one-shots a level 1 pilot (15 LF) through DEF 10. */
 function glassCannon(overrides: Partial<PvpPilotInput> = {}): PvpPilotInput {
-  return pilot({ callsign: "Cannon", strength: 40, atkSplit: 100, ...overrides });
+  return pilot({ callsign: "Cannon", strength: 45, atkSplit: 90, ...overrides });
 }
 
 function heroBonuses(overrides: Partial<HeroBonuses> = {}): HeroBonuses {
