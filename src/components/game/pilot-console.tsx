@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { toast } from "@/components/ui/toaster";
+import { diffPilotStats, formatStatDelta, type TrackedStat } from "@/lib/ui-stat-deltas";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 type InventoryItem = {
   id: string;
@@ -62,6 +64,9 @@ const BONUS_DESC: Record<string, string> = {
 };
 
 type Tab = "ops" | "inventory" | "contracts";
+const TABS: Tab[] = ["ops", "inventory", "contracts"];
+
+type LoadStatus = "loading" | "ready" | "error";
 
 interface PilotSnapshot {
   state: PilotState;
@@ -79,71 +84,120 @@ async function fetchPilotSnapshot(): Promise<PilotSnapshot | null> {
   }
 }
 
+/** Toasts what an action changed and returns the stats whose tiles should bump. */
+function announceStatChanges(before: PilotState, after: PilotState): Set<TrackedStat> {
+  const { deltas, levelUpTo } = diffPilotStats(before, after);
+  if (deltas.length > 0) {
+    const gained = deltas.some((d) => d.amount > 0 && d.stat !== "fuel");
+    toast(deltas.map(formatStatDelta).join(" · "), gained ? "gain" : "loss");
+  }
+  if (levelUpTo !== null) toast(`Level up! You reached level ${levelUpTo}`, "levelup");
+  return new Set(deltas.map((d) => d.stat));
+}
+
 export function PilotConsole() {
   const [state, setState] = useState<PilotState | null>(null);
   const [missions, setMissions] = useState<Mission[]>([]);
+  const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [message, setMessage] = useState("Booting command console...");
   const [busy, setBusy] = useState(false);
   const [cooldownRemaining, setCooldownRemaining] = useState(0);
   const [tab, setTab] = useState<Tab>("ops");
+  const [bumped, setBumped] = useState<{ stats: Set<TrackedStat>; tick: number }>({ stats: new Set(), tick: 0 });
+  const [confirmDiscardId, setConfirmDiscardId] = useState<string | null>(null);
 
   function applySnapshot(snapshot: PilotSnapshot | null) {
-    if (!snapshot) { setMessage("Unable to load pilot state."); return; }
+    if (!snapshot) {
+      setLoadStatus((current) => (current === "ready" ? current : "error"));
+      setMessage("Unable to load pilot state.");
+      return;
+    }
     setState(snapshot.state);
     setMissions(snapshot.missions);
+    setLoadStatus("ready");
     setMessage("Command console synchronized.");
   }
 
   async function refreshState() {
+    if (loadStatus === "error") setLoadStatus("loading");
     applySnapshot(await fetchPilotSnapshot());
   }
 
-
   async function executeAction(action: (typeof actions)[number]["id"]) {
     setBusy(true);
-    const response = await fetch("/api/game/action", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    const payload = (await response.json().catch(() => null)) as
-      | { state?: PilotState; missions?: Mission[]; message?: string; error?: string }
-      | null;
+    try {
+      const response = await fetch("/api/game/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { state?: PilotState; missions?: Mission[]; message?: string; error?: string }
+        | null;
 
-    if (!response.ok) { setMessage(payload?.error ?? "Action failed."); setBusy(false); return; }
-    if (payload?.state) setState(payload.state);
-    if (payload?.missions) setMissions(payload.missions);
-    setMessage(payload?.message ?? "Action complete.");
-    setBusy(false);
+      if (!response.ok) {
+        setMessage(payload?.error ?? "Action failed.");
+        return;
+      }
+      if (payload?.state) {
+        if (state) {
+          const stats = announceStatChanges(state, payload.state);
+          setBumped((prev) => ({ stats, tick: prev.tick + 1 }));
+        }
+        setState(payload.state);
+      }
+      if (payload?.missions) setMissions(payload.missions);
+      setMessage(payload?.message ?? "Action complete.");
+    } catch {
+      setMessage("Connection lost. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function toggleEquip(item: InventoryItem) {
     setBusy(true);
-    const response = await fetch("/api/game/inventory/equip", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemId: item.id, equip: !item.equipped }),
-    });
-    const payload = (await response.json().catch(() => null)) as
-      | { inventory?: InventoryItem[]; error?: string }
-      | null;
+    try {
+      const response = await fetch("/api/game/inventory/equip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId: item.id, equip: !item.equipped }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { inventory?: InventoryItem[]; error?: string }
+        | null;
 
-    if (!response.ok) { setMessage(payload?.error ?? "Equip failed."); setBusy(false); return; }
-    if (payload?.inventory && state) {
-      setState({ ...state, inventory: payload.inventory });
+      if (!response.ok) {
+        setMessage(payload?.error ?? "Equip failed.");
+        return;
+      }
+      if (payload?.inventory) {
+        const inventory = payload.inventory;
+        setState((prev) => (prev ? { ...prev, inventory } : prev));
+      }
+      setMessage(item.equipped ? `${item.name} unequipped.` : `${item.name} equipped.`);
+    } catch {
+      setMessage("Connection lost. Try again.");
+    } finally {
+      setBusy(false);
     }
-    setMessage(item.equipped ? `${item.name} unequipped.` : `${item.name} equipped.`);
-    setBusy(false);
   }
 
   async function discardItem(item: InventoryItem) {
+    setConfirmDiscardId(null);
     if (item.equipped) { setMessage("Unequip before discarding."); return; }
     setBusy(true);
-    const response = await fetch(`/api/game/inventory/${item.id}`, { method: "DELETE" });
-    if (!response.ok) { setMessage("Discard failed."); setBusy(false); return; }
-    if (state) setState({ ...state, inventory: state.inventory.filter((i) => i.id !== item.id) });
-    setMessage(`${item.name} discarded.`);
-    setBusy(false);
+    try {
+      const response = await fetch(`/api/game/inventory/${item.id}`, { method: "DELETE" });
+      if (!response.ok) { setMessage("Discard failed."); return; }
+      setState((prev) => (prev ? { ...prev, inventory: prev.inventory.filter((i) => i.id !== item.id) } : prev));
+      setMessage(`${item.name} discarded.`);
+      toast(`${item.name} discarded`, "info");
+    } catch {
+      setMessage("Connection lost. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   // Initial load. `active` drops the response if the console unmounts first.
@@ -151,9 +205,14 @@ export function PilotConsole() {
     let active = true;
     fetchPilotSnapshot().then((snapshot) => {
       if (!active) return;
-      if (!snapshot) { setMessage("Unable to load pilot state."); return; }
+      if (!snapshot) {
+        setLoadStatus("error");
+        setMessage("Unable to load pilot state.");
+        return;
+      }
       setState(snapshot.state);
       setMissions(snapshot.missions);
+      setLoadStatus("ready");
       setMessage("Command console synchronized.");
     });
     return () => { active = false; };
@@ -182,208 +241,352 @@ export function PilotConsole() {
   }, [lastActionAt]);
 
   const canAct = cooldownRemaining === 0 && !busy;
-
-  const tabBtn = (t: Tab, label: string) => (
-    <button
-      type="button"
-      onClick={() => setTab(t)}
-      className={`rounded-lg px-3 py-1.5 text-xs uppercase tracking-[0.2em] transition ${
-        tab === t
-          ? "border border-cyan-500/60 text-cyan-200 bg-slate-900"
-          : "border border-slate-700 text-slate-400 hover:text-slate-200"
-      }`}
-    >
-      {label}
-    </button>
-  );
+  const bumpKey = (stat: TrackedStat) => (bumped.stats.has(stat) ? `${stat}-${bumped.tick}` : stat);
+  const equippedItems = state?.inventory.filter((i) => i.equipped) ?? [];
 
   return (
-    <section className="rounded-2xl border border-cyan-400/25 bg-slate-950/75 p-6 shadow-[0_0_35px_rgba(8,145,178,0.16)]">
+    <section
+      aria-labelledby="pilot-console-title"
+      className="rounded-2xl border border-cyan-400/25 bg-slate-950/75 p-4 shadow-[0_0_35px_rgba(8,145,178,0.16)] sm:p-6"
+    >
       {/* Header */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-[0.3em] text-cyan-300/80">Live Operations</p>
-          <h2 className="font-display mt-1 text-2xl uppercase text-slate-100">Pilot Console</h2>
+          <h2 id="pilot-console-title" className="font-display mt-1 text-2xl uppercase text-slate-100">Pilot Console</h2>
         </div>
         <div className="flex flex-wrap gap-2">
-          {tabBtn("ops", "Ops")}
-          {tabBtn("inventory", `Gear (${state?.inventory.length ?? 0})`)}
-          {tabBtn("contracts", "Contracts")}
+          <ConsoleTabs
+            tab={tab}
+            onChange={setTab}
+            labels={{
+              ops: "Ops",
+              inventory: `Gear (${state?.inventory.length ?? 0})`,
+              contracts: "Contracts",
+            }}
+          />
           <button
             type="button"
             onClick={refreshState}
             disabled={busy}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs uppercase tracking-[0.2em] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-200 disabled:opacity-50"
+            className="min-h-[44px] rounded-lg border border-slate-700 px-3 py-1.5 text-xs uppercase tracking-[0.2em] text-slate-300 transition hover:border-cyan-500/50 hover:text-cyan-200 disabled:opacity-50 sm:min-h-0"
           >
             Sync
           </button>
         </div>
       </div>
 
-      {state ? (
+      {loadStatus === "loading" && !state && <ConsoleSkeleton />}
+
+      {loadStatus === "error" && !state && (
+        <div role="alert" className="rounded-xl border border-red-900/50 bg-red-950/20 p-4 text-center">
+          <p className="text-sm text-red-200">Couldn&apos;t reach your pilot records.</p>
+          <button
+            type="button"
+            onClick={refreshState}
+            className="mt-3 min-h-[44px] rounded-lg border border-red-700/60 px-4 text-xs font-semibold uppercase tracking-[0.2em] text-red-200 transition hover:border-red-500 hover:text-white"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      {state && (
         <>
           {/* ── OPS TAB ─────────────────────────────────────────────────────── */}
-          {tab === "ops" && (
-            <>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <Stat label="Callsign"  value={state.callsign}        accent="text-cyan-300" />
-                <Stat label="Sector"    value={state.currentSector}   accent="text-slate-100" />
-                <Stat label="Level"     value={String(state.level)}   accent="text-amber-300" />
-                <Stat label="XP"        value={`${state.xp}/${state.level * 100}`} accent="text-emerald-300" />
-                <Stat label="Credits"   value={String(state.credits)} accent="text-cyan-200" />
-                <Stat label="Fuel"      value={String(state.fuel)}    accent="text-sky-300" />
-                <Stat label="Hull"      value={`${state.hull}%`}      accent={state.hull < 30 ? "text-red-300" : "text-emerald-300"} />
-                <Stat
-                  label="Recharge"
-                  value={cooldownRemaining > 0 ? `${cooldownRemaining.toFixed(1)}s` : "Ready"}
-                  accent={cooldownRemaining > 0 ? "text-orange-300" : "text-lime-300"}
-                />
-              </div>
+          <div role="tabpanel" id="console-panel-ops" aria-labelledby="console-tab-ops" hidden={tab !== "ops"}>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <Stat label="Callsign"  value={state.callsign}        accent="text-cyan-300" />
+              <Stat label="Sector"    value={state.currentSector}   accent="text-slate-100" />
+              <Stat label="Level"     value={String(state.level)}   accent="text-amber-300" />
+              <Stat key={bumpKey("xp")} bump={bumped.stats.has("xp")} label="XP" value={`${state.xp}/${state.level * 100}`} accent="text-emerald-300" />
+              <Stat key={bumpKey("credits")} bump={bumped.stats.has("credits")} label="Credits" value={String(state.credits)} accent="text-cyan-200" />
+              <Stat key={bumpKey("fuel")} bump={bumped.stats.has("fuel")} label="Fuel" value={String(state.fuel)} accent="text-sky-300" />
+              <Stat key={bumpKey("hull")} bump={bumped.stats.has("hull")} label="Hull" value={`${state.hull}%`} accent={state.hull < 30 ? "text-red-300" : "text-emerald-300"} />
+              <Stat
+                label="Recharge"
+                value={cooldownRemaining > 0 ? `${cooldownRemaining.toFixed(1)}s` : "Ready"}
+                accent={cooldownRemaining > 0 ? "text-orange-300" : "text-lime-300"}
+              />
+            </div>
 
-              {/* Equipped gear strip */}
-              {state.inventory.filter((i) => i.equipped).length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {state.inventory.filter((i) => i.equipped).map((item) => (
-                    <span key={item.id} className={`rounded-full border border-slate-700 px-2 py-0.5 text-[10px] uppercase tracking-[0.15em] ${TIER_COLORS[item.tier]}`}>
-                      ⚙ {item.name}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-                {actions.map((action) => (
-                  <button
-                    key={action.id}
-                    type="button"
-                    disabled={!canAct}
-                    onClick={() => executeAction(action.id)}
-                    className="rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-cyan-500/50 hover:bg-slate-900 disabled:opacity-55"
-                  >
-                    <p className="text-sm font-medium text-slate-100">{action.label}</p>
-                    <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-slate-500">{action.hint}</p>
-                  </button>
+            {/* Equipped gear strip */}
+            {equippedItems.length > 0 && (
+              <ul aria-label="Equipped gear" className="mt-3 flex flex-wrap gap-2">
+                {equippedItems.map((item) => (
+                  <li key={item.id} className={`rounded-full border border-slate-700 px-2 py-0.5 text-[11px] uppercase tracking-[0.15em] ${TIER_COLORS[item.tier]}`}>
+                    <span aria-hidden="true">⚙ </span>{item.name}
+                  </li>
                 ))}
-              </div>
-            </>
-          )}
+              </ul>
+            )}
+
+            <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              {actions.map((action) => (
+                <button
+                  key={action.id}
+                  type="button"
+                  disabled={!canAct}
+                  onClick={() => executeAction(action.id)}
+                  className="min-h-[44px] rounded-xl border border-slate-700 bg-slate-900/80 p-3 text-left transition hover:border-cyan-500/50 hover:bg-slate-900 disabled:opacity-55"
+                >
+                  <p className="text-sm font-medium text-slate-100">{action.label}</p>
+                  <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-slate-400">{action.hint}</p>
+                </button>
+              ))}
+            </div>
+          </div>
 
           {/* ── INVENTORY TAB ───────────────────────────────────────────────── */}
-          {tab === "inventory" && (
-            <div className="space-y-2">
-              {state.inventory.length === 0 ? (
-                <p className="py-4 text-center text-sm text-slate-400">No gear acquired yet. Complete actions to find drops.</p>
-              ) : (
-                <>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {state.inventory.map((item) => (
-                      <div
-                        key={item.id}
-                        className={`rounded-xl border p-3 transition ${
-                          item.equipped
-                            ? "border-cyan-500/50 bg-slate-900"
-                            : "border-slate-800 bg-slate-900/60"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
-                            <p className={`truncate text-sm font-medium ${TIER_COLORS[item.tier]}`}>{item.name}</p>
-                            <p className="mt-0.5 text-[10px] uppercase tracking-[0.15em] text-slate-500">
-                              {TIER_LABELS[item.tier]} {item.type} &nbsp;·&nbsp; +{item.bonusAmt}{BONUS_DESC[item.bonusType]}
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 gap-1.5">
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => toggleEquip(item)}
-                              className={`rounded-lg border px-2 py-1 text-[10px] uppercase tracking-[0.15em] transition disabled:opacity-50 ${
-                                item.equipped
-                                  ? "border-cyan-600/50 text-cyan-300 hover:border-red-500/50 hover:text-red-300"
-                                  : "border-slate-700 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200"
-                              }`}
-                            >
-                              {item.equipped ? "Unequip" : "Equip"}
-                            </button>
-                            {!item.equipped && (
-                              <button
-                                type="button"
-                                disabled={busy}
-                                onClick={() => discardItem(item)}
-                                className="rounded-lg border border-slate-800 px-2 py-1 text-[10px] uppercase tracking-[0.15em] text-slate-600 transition hover:border-red-800/50 hover:text-red-400 disabled:opacity-50"
-                              >
-                                ✕
-                              </button>
-                            )}
-                          </div>
+          <div role="tabpanel" id="console-panel-inventory" aria-labelledby="console-tab-inventory" hidden={tab !== "inventory"} className="space-y-2">
+            {state.inventory.length === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-400">No gear acquired yet. Complete actions to find drops.</p>
+            ) : (
+              <>
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {state.inventory.map((item) => (
+                    <li
+                      key={item.id}
+                      className={`rounded-xl border p-3 transition ${
+                        item.equipped
+                          ? "border-cyan-500/50 bg-slate-900"
+                          : "border-slate-800 bg-slate-900/60"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className={`truncate text-sm font-medium ${TIER_COLORS[item.tier]}`}>{item.name}</p>
+                          <p className="mt-0.5 text-[11px] uppercase tracking-[0.15em] text-slate-400">
+                            {TIER_LABELS[item.tier]} {item.type} &nbsp;·&nbsp; +{item.bonusAmt}{BONUS_DESC[item.bonusType]}
+                          </p>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                  <p className="pt-1 text-center text-[10px] text-slate-600">
-                    {state.inventory.length}/20 slots &nbsp;·&nbsp; One weapon, armor & engine can be equipped at once
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* ── CONTRACTS TAB ───────────────────────────────────────────────── */}
-          {tab === "contracts" && (
-            <div className="space-y-3">
-              {missions.length === 0 ? (
-                <p className="py-4 text-center text-sm text-slate-400">No contracts available.</p>
-              ) : (
-                missions.map((mission) => (
-                  <div key={mission.id} className="rounded-xl border border-slate-800/50 bg-slate-900/60 p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex-1">
-                        <p className="text-sm font-medium text-slate-100">{mission.title}</p>
-                        <p className="mt-1 text-xs text-slate-400">{mission.description}</p>
-                      </div>
-                      {mission.completed && (
-                        <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-300">
-                          Done
-                        </span>
-                      )}
-                    </div>
-                    <div className="mt-3 flex items-center gap-2">
-                      <div className="flex-1 rounded-full bg-slate-900/50 p-[3px]">
-                        <div
-                          className="h-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all"
-                          style={{ width: `${Math.min(100, (mission.currentCount / mission.targetCount) * 100)}%` }}
+                        <GearActions
+                          item={item}
+                          busy={busy}
+                          confirming={confirmDiscardId === item.id}
+                          onToggleEquip={() => toggleEquip(item)}
+                          onAskDiscard={() => setConfirmDiscardId(item.id)}
+                          onCancelDiscard={() => setConfirmDiscardId(null)}
+                          onConfirmDiscard={() => discardItem(item)}
                         />
                       </div>
-                      <span className="text-xs text-slate-300">
-                        {mission.currentCount}/{mission.targetCount}
-                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="pt-1 text-center text-[11px] text-slate-400">
+                  {state.inventory.length}/20 slots &nbsp;·&nbsp; One weapon, armor & engine can be equipped at once
+                </p>
+              </>
+            )}
+          </div>
+
+          {/* ── CONTRACTS TAB ───────────────────────────────────────────────── */}
+          <div role="tabpanel" id="console-panel-contracts" aria-labelledby="console-tab-contracts" hidden={tab !== "contracts"} className="space-y-3">
+            {missions.length === 0 ? (
+              <p className="py-4 text-center text-sm text-slate-400">No contracts available.</p>
+            ) : (
+              missions.map((mission) => (
+                <div key={mission.id} className="rounded-xl border border-slate-800/50 bg-slate-900/60 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-slate-100">{mission.title}</p>
+                      <p className="mt-1 text-xs text-slate-400">{mission.description}</p>
                     </div>
-                    <p className="mt-2 text-[10px] text-slate-500">
-                      Rewards: +{mission.rewardXp} XP · +{mission.rewardCredits} credits
-                    </p>
+                    {mission.completed && (
+                      <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-emerald-300">
+                        Done
+                      </span>
+                    )}
                   </div>
-                ))
-              )}
-            </div>
-          )}
+                  <div className="mt-3 flex items-center gap-2">
+                    <div
+                      role="progressbar"
+                      aria-label={`${mission.title} progress`}
+                      aria-valuemin={0}
+                      aria-valuemax={mission.targetCount}
+                      aria-valuenow={mission.currentCount}
+                      className="flex-1 rounded-full bg-slate-900/50 p-[3px]"
+                    >
+                      <div
+                        className="h-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all"
+                        style={{ width: `${Math.min(100, (mission.currentCount / mission.targetCount) * 100)}%` }}
+                      />
+                    </div>
+                    <span className="text-xs text-slate-300">
+                      {mission.currentCount}/{mission.targetCount}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[11px] text-slate-400">
+                    Rewards: +{mission.rewardXp} XP · +{mission.rewardCredits} credits
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
         </>
-      ) : (
-        <p className="py-4 text-center text-sm text-slate-400">Initializing pilot records...</p>
       )}
 
       {/* Message log */}
-      <p className="mt-5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-cyan-200/90">
+      <p aria-live="polite" className="mt-5 rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-sm text-cyan-200/90">
         {message}
       </p>
     </section>
   );
 }
 
-function Stat({ label, value, accent }: { label: string; value: string; accent: string }) {
+interface ConsoleTabsProps {
+  tab: Tab;
+  onChange: (tab: Tab) => void;
+  labels: Record<Tab, string>;
+}
+
+/** WAI-ARIA tabs: arrow keys, Home and End move between tabs (automatic activation). */
+function ConsoleTabs({ tab, onChange, labels }: ConsoleTabsProps) {
+  const refs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const index = TABS.indexOf(tab);
+    const nextIndex =
+      event.key === "ArrowRight" ? (index + 1) % TABS.length
+      : event.key === "ArrowLeft" ? (index - 1 + TABS.length) % TABS.length
+      : event.key === "Home" ? 0
+      : event.key === "End" ? TABS.length - 1
+      : null;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const next = TABS[nextIndex];
+    onChange(next);
+    refs.current[next]?.focus();
+  }
+
+  return (
+    <div role="tablist" aria-label="Pilot console sections" onKeyDown={handleKeyDown} className="flex flex-wrap gap-2">
+      {TABS.map((t) => {
+        const selected = tab === t;
+        return (
+          <button
+            key={t}
+            ref={(el) => { refs.current[t] = el; }}
+            type="button"
+            role="tab"
+            id={`console-tab-${t}`}
+            aria-selected={selected}
+            aria-controls={`console-panel-${t}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(t)}
+            className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs uppercase tracking-[0.2em] transition sm:min-h-0 ${
+              selected
+                ? "border border-cyan-500/60 bg-slate-900 text-cyan-200"
+                : "border border-slate-700 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            {labels[t]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+interface GearActionsProps {
+  item: InventoryItem;
+  busy: boolean;
+  confirming: boolean;
+  onToggleEquip: () => void;
+  onAskDiscard: () => void;
+  onCancelDiscard: () => void;
+  onConfirmDiscard: () => void;
+}
+
+const GEAR_BUTTON =
+  "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border px-2 text-[11px] uppercase tracking-[0.15em] transition disabled:opacity-50";
+
+function GearActions({ item, busy, confirming, onToggleEquip, onAskDiscard, onCancelDiscard, onConfirmDiscard }: GearActionsProps) {
+  if (confirming) {
+    return (
+      <div role="group" aria-label={`Confirm discarding ${item.name}`} className="flex shrink-0 items-center gap-1.5">
+        <span className="text-[11px] text-red-300">Discard?</span>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onConfirmDiscard}
+          aria-label={`Yes, discard ${item.name}`}
+          className={`${GEAR_BUTTON} border-red-700/60 text-red-300 hover:border-red-500 hover:text-red-200`}
+        >
+          Yes
+        </button>
+        <button
+          type="button"
+          onClick={onCancelDiscard}
+          aria-label={`Keep ${item.name}`}
+          className={`${GEAR_BUTTON} border-slate-700 text-slate-300 hover:text-white`}
+        >
+          Keep
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex shrink-0 gap-1.5">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onToggleEquip}
+        className={`${GEAR_BUTTON} ${
+          item.equipped
+            ? "border-cyan-600/50 text-cyan-300 hover:border-red-500/50 hover:text-red-300"
+            : "border-slate-700 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200"
+        }`}
+      >
+        {item.equipped ? "Unequip" : "Equip"}
+      </button>
+      {!item.equipped && (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onAskDiscard}
+          aria-label={`Discard ${item.name}`}
+          className={`${GEAR_BUTTON} border-slate-700 text-slate-400 hover:border-red-800/50 hover:text-red-400`}
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ConsoleSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading pilot records" className="space-y-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className="h-[66px] rounded-xl border border-slate-800 bg-slate-900/60 motion-safe:animate-pulse" />
+        ))}
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        {Array.from({ length: 5 }, (_, i) => (
+          <div key={i} className="h-[62px] rounded-xl border border-slate-800 bg-slate-900/60 motion-safe:animate-pulse" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface StatProps {
+  label: string;
+  value: string;
+  accent: string;
+  bump?: boolean;
+}
+
+function Stat({ label, value, accent, bump = false }: StatProps) {
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-      <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">{label}</p>
-      <p className={`mt-1 text-base font-semibold ${accent}`}>{value}</p>
+      <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">{label}</p>
+      <p className={`mt-1 truncate text-base font-semibold ${accent}`}>
+        <span className={`inline-block origin-left ${bump ? "animate-credits-bump" : ""}`}>{value}</span>
+      </p>
     </div>
   );
 }

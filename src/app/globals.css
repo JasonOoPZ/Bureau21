@@ -515,3 +515,8 @@ body::before {
   to   { opacity: 1; transform: translateY(0); }
 }
 .toast-enter { animation: toast-in 0.2s ease-out both; }
+/* Toasts float above the mobile tab bar, and in the corner on desktop. */
+.toaster { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) {
+  .toaster { bottom: 1rem; }
+}

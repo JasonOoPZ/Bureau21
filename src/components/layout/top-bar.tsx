@@ -1,4 +1,5 @@
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
+import { Toaster } from "@/components/ui/toaster";
 import { lobbyLink, topNavLinks } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Session } from "next-auth";
@@ -85,6 +86,7 @@ export async function TopBar({ session }: TopBarProps) {
       </div>
     </header>
     <MobileTabBar isAdmin={isAdmin} quicklinks={customQuicklinks} />
+    <Toaster />
     </>
   );
 }
