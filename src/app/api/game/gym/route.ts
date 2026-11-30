@@ -7,6 +7,7 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { throttleUser } from "@/lib/rate-limit";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -119,6 +120,8 @@ export async function POST(request: Request) {
       energyCost: option.cost,
     },
   });
+  // Only after the session was paid for (never throws).
+  await recordContractProgress(pilot.id, "gym");
 
   const gainLabel =
     training === "panic_control"

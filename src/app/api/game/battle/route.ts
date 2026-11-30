@@ -22,6 +22,8 @@ import {
   resolveDailyConfidence,
 } from "@/lib/vitals";
 import type { InventoryItem, PilotState, PlayerHero } from "@prisma/client";
+import { battleContractAction } from "@/lib/daily-contracts";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -357,6 +359,10 @@ export async function POST(request: Request) {
     where: { userId: attackerUserId },
     include: { inventory: true, missions: true },
   });
+
+  // After the battle transaction committed (never throws).
+  const contractAction = battleContractAction(outcome.winner);
+  if (contractAction && finalState) await recordContractProgress(finalState.id, contractAction);
 
   return NextResponse.json({ outcome, state: finalState });
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DAILY_CONTRACT_POOL,
+  battleContractAction,
   DAILY_CONTRACTS_PER_DAY,
   contractStatus,
   dailyContractTitle,
@@ -66,6 +67,34 @@ describe("daily contract pool", () => {
 
   it("uses keys without the title separator", () => {
     for (const template of DAILY_CONTRACT_POOL) expect(template.key).not.toContain(":");
+  });
+
+  it("includes gym training and PvP win contracts", () => {
+    const gym = DAILY_CONTRACT_POOL.find((t) => t.action === "gym");
+    const pvp = DAILY_CONTRACT_POOL.find((t) => t.action === "pvp_win");
+    expect(gym).toBeDefined();
+    expect(pvp).toBeDefined();
+    // Three strength/speed sessions (8 energy each) fit the base 25 energy.
+    expect(gym!.target * 8).toBeLessThanOrEqual(25);
+    expect(pvp!.target).toBe(1);
+  });
+
+  it("deals the gym and PvP contracts to some pilots on some day", () => {
+    const dealt = new Set<string>();
+    for (let day = 1; day <= 28; day++) {
+      const dateKey = `2026-12-${String(day).padStart(2, "0")}`;
+      for (const t of pickDailyContracts(`pilot-${day}`, dateKey)) dealt.add(t.action);
+    }
+    expect(dealt.has("gym")).toBe(true);
+    expect(dealt.has("pvp_win")).toBe(true);
+  });
+});
+
+describe("battleContractAction", () => {
+  it("credits the attacker's win only", () => {
+    expect(battleContractAction("attacker")).toBe("pvp_win");
+    expect(battleContractAction("defender")).toBeNull();
+    expect(battleContractAction("draw")).toBeNull();
   });
 });
 
