@@ -10,6 +10,7 @@ import {
   type DailyContractView,
 } from "@/lib/daily-contracts";
 import { EconomyError, economyTx, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
+import { INT32_MAX } from "@/lib/casino-crash";
 import { hktDateKey } from "@/lib/hkt";
 import { prisma } from "@/lib/prisma";
 
@@ -131,12 +132,16 @@ export async function claimDailyContract(
     });
     if (claimed.count !== 1) throw new EconomyError("Contract already claimed.", 409);
 
-    const paid = await guardedPilotUpdate(
-      tx,
-      userId,
-      { id: pilotId },
-      { credits: { increment: row.rewardCredits }, xp: { increment: row.rewardXp } }
-    );
+    // Credits are an Int32 column: a reward that would pass the limit saturates
+    // at INT32_MAX instead of failing the claim (same rule as the casino).
+    const xp = { increment: row.rewardXp };
+    const paid =
+      (await guardedPilotUpdate(
+        tx,
+        userId,
+        { id: pilotId, credits: { lte: INT32_MAX - row.rewardCredits } },
+        { credits: { increment: row.rewardCredits }, xp }
+      )) ?? (await guardedPilotUpdate(tx, userId, { id: pilotId }, { credits: INT32_MAX, xp }));
     if (!paid) throw new EconomyError("Pilot not found.", 404);
 
     const view = dailyContractViews([row], pickDailyContracts(pilotId, dateKey), dateKey)[0];
