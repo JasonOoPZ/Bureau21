@@ -84,6 +84,9 @@ export const GAME_CONSTANTS = {
   POINT_CONF_GAIN: 1,
 } as const;
 
+/** Most items a pilot can hold. */
+export const INVENTORY_CAP = 20;
+
 /** HP gained per allocation point. Fixed 1:1 ratio. */
 export function hpPerPoint(_level: number): number {
   return 1;

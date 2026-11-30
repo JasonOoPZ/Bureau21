@@ -1,5 +1,6 @@
 import { Prisma, type PilotState } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { INVENTORY_CAP } from "@/lib/constants";
 import { applyLevelProgression } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 
@@ -111,7 +112,7 @@ export async function settleLevelProgression(
   return db.pilotState.findUnique({ where: { userId }, select: { xp: true, level: true } });
 }
 
-export const INVENTORY_CAP = 20;
+export { INVENTORY_CAP };
 
 type NewInventoryItem = Omit<Prisma.InventoryItemUncheckedCreateInput, "pilotId">;
 
