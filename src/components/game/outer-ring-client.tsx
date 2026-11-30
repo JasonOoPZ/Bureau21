@@ -169,7 +169,7 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
           <div>
             <p className="text-sm font-semibold text-red-300">Extreme Danger Zone</p>
             <p className="text-xs text-slate-400 mt-1">
-              Outer Ring enemies are significantly stronger than anything inside the station. One loss can drain your Life Force to critical levels. Ensure your equipment is equipped and your LF is above 50%.
+              Outer Ring enemies are significantly stronger than anything inside the station. One loss can drain your Life Force to critical levels. Ensure your equipment is equipped and your Life Force is above 50%.
             </p>
           </div>
         </div>

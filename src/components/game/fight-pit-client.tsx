@@ -77,7 +77,7 @@ export function FightPitClient({ motivation: initMot, lifeForce: initLF, credits
           <div className="mt-2 grid grid-cols-3 gap-2 text-center text-[10px]">
             <div><span className="text-slate-500">Credits</span><br/><span className={result.won ? "text-emerald-400" : "text-red-400"}>{result.won ? `+${result.creditsReward - result.entryFee}` : `-${result.entryFee}`}</span></div>
             <div><span className="text-slate-500">XP</span><br/><span className="text-cyan-400">+{result.xpReward}</span></div>
-            <div><span className="text-slate-500">LF Lost</span><br/><span className="text-red-400">-{result.lfLost}</span></div>
+            <div><span className="text-slate-500">Life Force Lost</span><br/><span className="text-red-400">-{result.lfLost}</span></div>
           </div>
           <div className="mt-3 max-h-36 overflow-y-auto rounded border border-slate-800 bg-black/50 p-2">
             {result.rounds.map((r, i) => (
