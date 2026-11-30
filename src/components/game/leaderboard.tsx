@@ -97,7 +97,7 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
         <div className="overflow-x-auto">
           <table className={compact ? "w-full text-xs" : "w-full text-sm"}>
             <thead>
-              <tr className={`border-b border-slate-800 uppercase text-slate-500 ${compact ? "text-[9px] tracking-[0.08em]" : "text-[10px] tracking-[0.2em]"}`}>
+              <tr className={`border-b border-slate-800 uppercase text-slate-500 ${compact ? "text-[10px] tracking-[0.08em]" : "text-[10px] tracking-[0.2em]"}`}>
                 <th className="pb-2 pr-3 text-left">#</th>
                 <th className="pb-2 pr-3 text-left">Callsign</th>
                 <th className="pb-2 pr-3 text-right">Lvl</th>
@@ -134,7 +134,7 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
                       {entry.callsign}
                     </PilotHoverCard>
                     {entry.isYou && (
-                      <span className="ml-1.5 rounded border border-cyan-500/40 px-1 py-0.5 text-[9px] uppercase tracking-[0.1em] text-cyan-400">
+                      <span className="ml-1.5 rounded border border-cyan-500/40 px-1 py-0.5 text-[10px] uppercase tracking-[0.1em] text-cyan-400">
                         You
                       </span>
                     )}
