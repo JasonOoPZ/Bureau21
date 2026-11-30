@@ -89,7 +89,7 @@ export async function POST(request: Request) {
   }
 
   const action = parsed.data.action;
-  const loaded = await getOrCreatePilotState(userId, session.user.name);
+  const loaded = await getOrCreatePilotState(userId, session.user.name, { inventory: true });
 
   // Check cooldown
   if (!checkCooldown(loaded.lastActionAt, COOLDOWN_SECONDS)) {

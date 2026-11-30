@@ -12,7 +12,7 @@ export default async function AcademyPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(session.user.id, session.user.name, { inventory: true });
 
   const { weaponBonus, armorBonus } = getCombatBonuses(pilot.inventory);
 

@@ -79,7 +79,7 @@ export default async function HousePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  const pilot = await loadPilotForPlay(session.user.id, session.user.name, { inventory: true });
   const character = getStarterCharacter(pilot.characterSlug);
 
   const equipped = pilot.inventory.filter((i) => i.equipped);

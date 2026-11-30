@@ -16,7 +16,7 @@ export default async function ArmoryPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(session.user.id, session.user.name, { inventory: true });
   const godCard = await pilotBypassesEquipRequirements(session.user.id);
 
   const catalog = ITEM_TEMPLATES.map((t) => ({

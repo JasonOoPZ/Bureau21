@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { guardedPilotUpdate, type Db } from "@/lib/economy";
-import { getOrCreatePilotState } from "@/lib/game-state";
+import { getOrCreatePilotState, type PilotInclude, type PilotWith } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import {
   applyPassiveRegeneration,
@@ -56,7 +56,11 @@ export async function syncVitals<T extends VitalsRow>(
 }
 
 /** The pilot (created on first use) with passive regeneration applied. */
-export async function loadPilotForPlay(userId: string, displayName?: string | null) {
-  const pilot = await getOrCreatePilotState(userId, displayName);
+export async function loadPilotForPlay<I extends PilotInclude = Record<never, never>>(
+  userId: string,
+  displayName?: string | null,
+  include?: I
+): Promise<PilotWith<I>> {
+  const pilot = await getOrCreatePilotState(userId, displayName, include);
   return syncVitals(prisma, pilot);
 }
