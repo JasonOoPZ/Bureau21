@@ -1,4 +1,3 @@
-﻿import { authOptions } from "@/auth";
 import {
   CRASH_MAX_BET,
   CRASH_MIN_BET,
@@ -10,8 +9,10 @@ import {
 } from "@/lib/casino-crash";
 import { prisma } from "@/lib/prisma";
 import { Prisma, type CrashRun } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 /**
  * Void Runner (formerly Crash) -- server-authoritative bet tracking.
@@ -204,10 +205,22 @@ async function sweepStaleRuns(now: Date): Promise<void> {
   }
 }
 
-async function requirePilotId(): Promise<{ pilotId: string } | { response: NextResponse }> {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+/**
+ * requireUser (401, or 403 for a suspended flag) plus the pilot id. Pass a
+ * throttle scope on state-changing methods (in-memory per-user cap; every
+ * balance write here is already guarded, this only caps request floods).
+ */
+async function requirePilotId(
+  throttleScope?: string,
+  maxPerMinute?: number
+): Promise<{ pilotId: string } | { response: NextResponse | Response }> {
+  const auth = await requireUser();
+  if (!auth.ok) return { response: auth.response };
+  const userId = auth.userId;
+  if (throttleScope) {
+    const limited = throttleUser(throttleScope, userId, maxPerMinute);
+    if (limited) return { response: limited };
+  }
 
   const pilot = await prisma.pilotState.findUnique({ where: { userId }, select: { id: true } });
   if (!pilot) return { response: NextResponse.json({ error: "Pilot not found." }, { status: 404 }) };
@@ -239,16 +252,18 @@ function isUniqueViolation(error: unknown): boolean {
 class InsufficientCreditsError extends Error {}
 
 // POST -- place a bet
+const betSchema = z.object({ bet: z.number().int().min(CRASH_MIN_BET).max(CRASH_MAX_BET) });
+
 export async function POST(request: Request) {
-  const auth = await requirePilotId();
+  const auth = await requirePilotId("crash");
   if ("response" in auth) return auth.response;
   const { pilotId } = auth;
 
-  const body = (await request.json().catch(() => null)) as { bet?: unknown } | null;
-  const bet = body?.bet;
-  if (typeof bet !== "number" || !Number.isInteger(bet) || bet < CRASH_MIN_BET || bet > CRASH_MAX_BET) {
+  const parsed = betSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) {
     return NextResponse.json({ error: "Invalid bet (10-1,000,000)." }, { status: 400 });
   }
+  const { bet } = parsed.data;
 
   const now = new Date();
   await sweepStaleRuns(now);
@@ -294,7 +309,7 @@ export async function POST(request: Request) {
 
 // PUT -- cash out
 export async function PUT() {
-  const auth = await requirePilotId();
+  const auth = await requirePilotId("crash");
   if ("response" in auth) return auth.response;
 
   const run = await findOpenRun(auth.pilotId);
@@ -307,7 +322,7 @@ export async function PUT() {
 
 // DELETE -- player died (hit wall)
 export async function DELETE() {
-  const auth = await requirePilotId();
+  const auth = await requirePilotId("crash");
   if ("response" in auth) return auth.response;
 
   const run = await findOpenRun(auth.pilotId);

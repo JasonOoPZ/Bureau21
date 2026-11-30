@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import {
   BLACKJACK_MAX_BET,
   BLACKJACK_MIN_BET,
@@ -17,7 +16,8 @@ import {
 import { INT32_MAX } from "@/lib/casino-crash";
 import { prisma } from "@/lib/prisma";
 import { Prisma, type BlackjackHand } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -161,10 +161,22 @@ function findActiveHand(db: Prisma.TransactionClient, pilotId: string): Promise<
 
 /* ── Request plumbing ──────────────────────────────────────────────────── */
 
-async function requirePilotId(): Promise<{ pilotId: string } | { response: NextResponse }> {
-  const session = await getServerSession(authOptions);
-  const userId = session?.user?.id;
-  if (!userId) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+/**
+ * requireUser (401, or 403 for a suspended flag) plus the pilot id. Pass a
+ * throttle scope on state-changing methods (in-memory per-user cap; every
+ * balance write here is already guarded, this only caps request floods).
+ */
+async function requirePilotId(
+  throttleScope?: string,
+  maxPerMinute?: number
+): Promise<{ pilotId: string } | { response: NextResponse | Response }> {
+  const auth = await requireUser();
+  if (!auth.ok) return { response: auth.response };
+  const userId = auth.userId;
+  if (throttleScope) {
+    const limited = throttleUser(throttleScope, userId, maxPerMinute);
+    if (limited) return { response: limited };
+  }
 
   const pilot = await prisma.pilotState.findUnique({ where: { userId }, select: { id: true } });
   if (!pilot) return { response: NextResponse.json({ error: "Pilot not found." }, { status: 404 }) };
@@ -280,8 +292,11 @@ const PLAY_ACTIONS: Record<string, (choice: unknown) => Step> = {
   split: () => (state) => applySplit(state),
 };
 
+/** A hand is several requests (deal, hits, stand), so allow more than the default 30/min. */
+const BLACKJACK_MAX_PER_MINUTE = 90;
+
 export async function POST(request: Request) {
-  const auth = await requirePilotId();
+  const auth = await requirePilotId("blackjack", BLACKJACK_MAX_PER_MINUTE);
   if ("response" in auth) return auth.response;
 
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
