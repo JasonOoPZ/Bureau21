@@ -1,5 +1,7 @@
 import { calculateATK, calculateDEF, GAME_CONSTANTS, getCombatBonuses, getConfidenceCap } from "@/lib/constants";
+import { PANIC_BALANCE, PVP_COMBAT } from "@/lib/balance";
 import type { HeroBonuses } from "@/lib/hero-data";
+import type { Rng } from "@/lib/secure-random";
 import { applyBattleConfidence, displayMaxLifeForce, maxLifeForce } from "@/lib/vitals";
 
 /* ═══════════════════════════════════════════════
@@ -23,6 +25,8 @@ export interface BattleRoundLog {
   defender: string;
   damage: number;
   crit: boolean;
+  /** True when the strike missed because the target dodged (damage 0). */
+  dodged?: boolean;
   defenderLfAfter: number;
 }
 
@@ -62,6 +66,8 @@ export interface PvpPilotInput {
   strength: number;
   speed: number;
   confidence: number;
+  /** Raises the chance of taking a critical hit (see panicCritChance). Defaults to 0. */
+  panic?: number;
   atkSplit: number;
   characterSlug?: string;
   /** Credits on hand. When given, the loser never pays more than this. */
@@ -71,12 +77,75 @@ export interface PvpPilotInput {
   inventory: { type: string; bonusType: string; bonusAmt: number; equipped: boolean }[];
 }
 
-function rollDamage(atk: number, def: number, critBonus = 0): { damage: number; crit: boolean } {
-  const variance = Math.floor(Math.random() * 5) - 2;
-  const crit = Math.random() < (0.07 + critBonus);
-  let damage = Math.max(1, atk - def + variance);
-  if (crit) damage = Math.floor(damage * 2);
-  return { damage, crit };
+/** Default randomness: Math.random, looked up at call time so tests can spy on it. */
+const defaultRng: Rng = () => Math.random();
+
+/**
+ * Mean damage before variance and crits: ATK x K / (K + DEF) with K = ATK,
+ * times DAMAGE_SCALE. Scale-free, so evenly matched pilots take the same
+ * number of hits to knock out at level 5 or level 50.
+ */
+export function baseDamage(atk: number, def: number): number {
+  const safeAtk = Math.max(0, atk);
+  const safeDef = Math.max(0, def);
+  if (safeAtk + safeDef === 0) return 0;
+  return (PVP_COMBAT.DAMAGE_SCALE * safeAtk * safeAtk) / (safeAtk + safeDef);
+}
+
+/** Chance the target dodges a strike: grows with target speed / striker speed, capped. */
+export function dodgeChance(strikerSpeed: number, targetSpeed: number): number {
+  const striker = Math.max(1, strikerSpeed);
+  const target = Math.max(0, targetSpeed);
+  return Math.min(PVP_COMBAT.DODGE_MAX, PVP_COMBAT.DODGE_PER_SPEED_RATIO * (target / striker));
+}
+
+/** Extra chance of TAKING a critical hit from the target's panic, capped. */
+export function panicCritChance(panic: number): number {
+  const effective = Math.min(PANIC_BALANCE.MAX, Math.max(0, panic));
+  return Math.min(PVP_COMBAT.PANIC_CRIT_MAX, effective * PVP_COMBAT.PANIC_CRIT_PER_POINT);
+}
+
+/**
+ * Panic to add after losing a fight: PER_LOSS, never past the cap, never
+ * negative. Written as an increment; a rare concurrent overshoot is harmless
+ * because panicCritChance clamps at the cap.
+ */
+export function panicGainOnLoss(panic: number): number {
+  return Math.max(0, Math.min(PANIC_BALANCE.PER_LOSS, PANIC_BALANCE.MAX - panic));
+}
+
+interface StrikeResult {
+  damage: number;
+  crit: boolean;
+  dodged: boolean;
+}
+
+/**
+ * One strike. Draws three rolls, in order: dodge, variance, crit.
+ * A roll of 0.5 is neutral (no dodge, x1.0 variance, no crit).
+ */
+function rollStrike(
+  striker: BattleFighter,
+  target: BattleFighter,
+  strikerCritBonus: number,
+  targetPanic: number,
+  rng: Rng
+): StrikeResult {
+  const dodged = rng() < dodgeChance(striker.speed, target.speed);
+  const varianceRoll = rng();
+  const critRoll = rng();
+  if (dodged) return { damage: 0, crit: false, dodged: true };
+
+  const variance = 1 + (varianceRoll * 2 - 1) * PVP_COMBAT.DAMAGE_VARIANCE;
+  const crit = critRoll < PVP_COMBAT.BASE_CRIT_CHANCE + strikerCritBonus + panicCritChance(targetPanic);
+  let damage = Math.max(PVP_COMBAT.MIN_DAMAGE, Math.round(baseDamage(striker.atk, target.def) * variance));
+  if (crit) damage = Math.floor(damage * PVP_COMBAT.CRIT_MULTIPLIER);
+  return { damage, crit, dodged: false };
+}
+
+/** Share of starting LF left, for deciding a fight that hits the round cap. */
+function lfShare(lf: number, startLf: number): number {
+  return startLf > 0 ? Math.max(0, lf) / startLf : 0;
 }
 
 function buildPvpFighter(
@@ -93,7 +162,7 @@ function buildPvpFighter(
 
   const confCap = getConfidenceCap(pilot.characterSlug);
   const appliedConfidence = Math.min(confCap, pilot.confidence + heroConf);
-  const critBonus = (appliedConfidence / confCap) * 0.08;
+  const critBonus = (appliedConfidence / confCap) * PVP_COMBAT.CONFIDENCE_CRIT_MAX;
 
   const playerATK = Math.max(1, Math.floor(calculateATK(pilot.strength, pilot.atkSplit, weaponBonus) * heroAtkMult));
   const playerDEF = Math.max(0, Math.floor(calculateDEF(pilot.strength, pilot.atkSplit, defBonus) * heroDefMult));
@@ -124,7 +193,8 @@ export function resolvePvpBattle(
   attackerInput: PvpPilotInput,
   defenderInput: PvpPilotInput,
   attackerHeroBonuses?: HeroBonuses,
-  defenderHeroBonuses?: HeroBonuses
+  defenderHeroBonuses?: HeroBonuses,
+  rng: Rng = defaultRng
 ): BattleOutcome {
   const { fighter: attacker, critBonus: atkCrit } = buildPvpFighter(attackerInput, attackerHeroBonuses);
   const { fighter: defender, critBonus: defCrit } = buildPvpFighter(defenderInput, defenderHeroBonuses);
@@ -133,45 +203,39 @@ export function resolvePvpBattle(
   let atkLf = attacker.lf;
   let defLf = defender.lf;
 
-  const attackerFirst = attacker.speed >= defender.speed;
+  // The faster pilot strikes first (an exact tie is a coin flip, drawn before
+  // any strike). Speed also drives dodging (see dodgeChance).
+  const attackerFirst =
+    attacker.speed === defender.speed ? rng() >= 0.5 : attacker.speed > defender.speed;
+  const order = attackerFirst ? [true, false] : [false, true];
 
-  for (let round = 1; round <= 20; round++) {
+  roundLoop: for (let round = 1; round <= PVP_COMBAT.MAX_ROUNDS; round++) {
     if (atkLf <= 0 || defLf <= 0) break;
 
-    const first = attackerFirst ? { f: attacker, crit: atkCrit, isAtk: true } : { f: defender, crit: defCrit, isAtk: false };
-    const second = attackerFirst ? { f: defender, crit: defCrit, isAtk: false } : { f: attacker, crit: atkCrit, isAtk: true };
-
-    // First combatant strikes
-    {
-      const target = first.isAtk ? defender : attacker;
-      const { damage, crit } = rollDamage(first.f.atk, target.def, first.crit);
-      if (first.isAtk) {
-        defLf = Math.max(0, defLf - damage);
-        rounds.push({ round, attacker: attacker.name, defender: defender.name, damage, crit, defenderLfAfter: defLf });
-      } else {
-        atkLf = Math.max(0, atkLf - damage);
-        rounds.push({ round, attacker: defender.name, defender: attacker.name, damage, crit, defenderLfAfter: atkLf });
-      }
-      if (atkLf <= 0 || defLf <= 0) break;
-    }
-
-    // Second combatant strikes
-    {
-      const target = second.isAtk ? defender : attacker;
-      const { damage, crit } = rollDamage(second.f.atk, target.def, second.crit);
-      if (second.isAtk) {
-        defLf = Math.max(0, defLf - damage);
-        rounds.push({ round, attacker: attacker.name, defender: defender.name, damage, crit, defenderLfAfter: defLf });
-      } else {
-        atkLf = Math.max(0, atkLf - damage);
-        rounds.push({ round, attacker: defender.name, defender: attacker.name, damage, crit, defenderLfAfter: atkLf });
-      }
+    for (const isAtk of order) {
+      const striker = isAtk ? attacker : defender;
+      const target = isAtk ? defender : attacker;
+      const targetPanic = (isAtk ? defenderInput.panic : attackerInput.panic) ?? 0;
+      const { damage, crit, dodged } = rollStrike(striker, target, isAtk ? atkCrit : defCrit, targetPanic, rng);
+      if (isAtk) defLf = Math.max(0, defLf - damage);
+      else atkLf = Math.max(0, atkLf - damage);
+      rounds.push({
+        round,
+        attacker: striker.name,
+        defender: target.name,
+        damage,
+        crit,
+        ...(dodged ? { dodged } : {}),
+        defenderLfAfter: isAtk ? defLf : atkLf,
+      });
+      if (atkLf <= 0 || defLf <= 0) break roundLoop;
     }
   }
 
-  // A knockout decides it. If both are still standing after the last round the
-  // attacker must be strictly ahead: a dead-even stalemate goes to the defender.
-  const attackerWon = defLf <= 0 || (atkLf > 0 && atkLf > defLf);
+  // A knockout decides it. If both are still standing after the last round,
+  // the larger share of starting LF wins; an exact tie goes to the defender.
+  const attackerWon =
+    defLf <= 0 || (atkLf > 0 && lfShare(atkLf, attacker.lf) > lfShare(defLf, defender.lf));
 
   // XP: only the winner earns it, scaled by the loser's level. Paying the
   // loser made throwing fights a free XP source.
@@ -234,6 +298,10 @@ export function resolvePvpBattle(
   heroSummary(defenderInput.callsign, defenderHeroBonuses);
 
   rounds.forEach((r) => {
+    if (r.dodged) {
+      logLines.push(`Round ${r.round} — ${r.defender} dodges ${r.attacker}'s strike. ${r.defender} LF: ${r.defenderLfAfter}`);
+      return;
+    }
     const critTag = r.crit ? " [CRIT]" : "";
     logLines.push(`Round ${r.round} — ${r.attacker} hits ${r.defender} for ${r.damage} dmg${critTag}. ${r.defender} LF: ${r.defenderLfAfter}`);
   });
@@ -284,7 +352,8 @@ export function simulateWinChance(
   defender: PvpPilotInput,
   attackerHeroBonuses?: HeroBonuses,
   defenderHeroBonuses?: HeroBonuses,
-  iterations = 100
+  iterations = 100,
+  rng: Rng = defaultRng
 ): { winPct: number; avgRounds: number; avgLfRemaining: number } {
   let wins = 0;
   let totalRounds = 0;
@@ -296,7 +365,8 @@ export function simulateWinChance(
       { ...attacker, lifeForce: displayMaxLifeForce(attacker) },
       { ...defender, lifeForce: displayMaxLifeForce(defender) },
       attackerHeroBonuses,
-      defenderHeroBonuses
+      defenderHeroBonuses,
+      rng
     );
     if (result.winner === "attacker") {
       wins++;
