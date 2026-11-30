@@ -9,6 +9,8 @@ const RESET_WINDOW_MS = 15 * 60_000;
 const RESET_MAX_PER_IP = 10;
 const RESET_MAX_PER_IP_EMAIL = 5;
 
+class InvalidResetTokenError extends Error {}
+
 const schema = z.object({
   email: z.string().trim().email().max(254),
   token: z.string().min(1),
@@ -43,31 +45,36 @@ export async function POST(request: Request) {
 
     const tokenHash = createHash("sha256").update(token).digest("hex");
 
-    const record = await prisma.passwordResetToken.findUnique({
-      where: { tokenHash },
+    // Hash before opening the transaction: bcrypt is slow and must not hold
+    // a database transaction open.
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    // Consuming the token IS the check: deleting it by hash (matching email,
+    // unexpired) inside the transaction means only one request can use a
+    // link, even when several arrive at once. A loser rolls back untouched.
+    const consumed = await prisma.$transaction(async (tx) => {
+      const used = await tx.passwordResetToken.deleteMany({
+        where: { tokenHash, email, expires: { gt: new Date() } },
+      });
+      if (used.count !== 1) throw new InvalidResetTokenError();
+
+      // Changing hashedPassword also signs out every existing session: the
+      // JWT carries a fingerprint of the old hash (see the jwt callback in
+      // auth.ts). All other outstanding links for the account die too.
+      await tx.user.update({ where: { email }, data: { hashedPassword } });
+      await tx.passwordResetToken.deleteMany({ where: { email } });
+      return true;
+    }).catch((error: unknown) => {
+      if (error instanceof InvalidResetTokenError) return false;
+      throw error;
     });
 
-    if (!record || record.email !== email || record.expires < new Date()) {
+    if (!consumed) {
       return NextResponse.json(
         { error: "Invalid or expired reset link. Please request a new one." },
         { status: 400 }
       );
     }
-
-    const hashedPassword = await bcrypt.hash(password, 12);
-
-    // Changing hashedPassword also signs out every existing session: the JWT
-    // carries a fingerprint of the old hash (see the jwt callback in auth.ts).
-    // All outstanding links for the account die with the one that was used.
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { email },
-        data: { hashedPassword },
-      }),
-      prisma.passwordResetToken.deleteMany({
-        where: { email },
-      }),
-    ]);
 
     return NextResponse.json({ ok: true });
   } catch (error) {
