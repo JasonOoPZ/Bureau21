@@ -1,3 +1,4 @@
+import { recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
@@ -44,6 +45,7 @@ export async function POST() {
     return NextResponse.json({ error: `Outpost supplies replenish in ${hoursLeft}h.` }, { status: 400 });
   }
 
+  await recordSeasonGainAfterCommit(updated.id, { xpEarned: xpGain, creditsEarned: income }, now);
   await settleLevelProgression(prisma, auth.userId);
 
   return NextResponse.json({

@@ -27,6 +27,8 @@ import { battleContractAction } from "@/lib/daily-contracts";
 import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { hasVerifiedEmail, PVP_UNVERIFIED_MESSAGE } from "@/lib/email-verification-server";
 import { requireUser } from "@/lib/require-user";
+import { recordSeasonGain } from "@/lib/season-stats";
+import { seasonGainForSide } from "@/lib/seasons";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -278,6 +280,11 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
     credits: outcome.defenderCredits,
     lifeForceAfter: outcome.defenderLfAfter,
   }, now, true);
+
+  // Season standings, in the battle's transaction so a rolled-back fight is
+  // never counted. Only this route counts PvP wins and losses.
+  await recordSeasonGain(tx, attacker.id, seasonGainForSide(attackerWon, outcome.attackerXp, outcome.attackerCredits), now);
+  await recordSeasonGain(tx, defender.id, seasonGainForSide(!attackerWon, outcome.defenderXp, outcome.defenderCredits), now);
 
   const attackerLevel = (await settleLevelProgression(tx, attackerUserId))?.level ?? attacker.level;
   await settleLevelProgression(tx, defenderUserId);

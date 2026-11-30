@@ -4,8 +4,8 @@ Read-only SQL for finding value that was created by the exploits fixed in the
 audit PRs, and for checking the data before the `schema_hardening` migration.
 
 Every `.sql` file in this folder is **SELECT only** and safe to run against
-production. The one exception lives in `fixes/` and says so in capitals at the
-top; it ships as a dry run.
+production. The exceptions live in `fixes/` and say so in capitals at the
+top; they ship as dry runs (they end in `ROLLBACK`).
 
 Run one with psql:
 
@@ -26,6 +26,12 @@ the account before acting on it.
 |---|---|---|---|
 | `10_duplicate_callsigns.sql` | Pilots sharing a callsign, ignoring case and extra spaces. | No rows. | The migration refuses to run. Rename all but one holder of each name: by hand, or with `fixes/rename_duplicate_callsigns.sql` (oldest pilot keeps the name, the others get `-xxxx` appended; run it once as shipped to see the plan, then change its last line to `COMMIT`). Expect several accounts called `Rookie Pilot`: that was the default name for accounts without one. |
 | `04_negative_balances.sql` | Pilots with any balance below zero, and negative treasuries. | No rows. | The migration refuses to run. Decide per row what the balance should be (normally 0) and correct it. A negative balance is itself evidence of a raced debit, so check the same pilot in `01`. |
+
+## Before the `seasons_and_equip_slot` migration (blocking)
+
+| File | Finds | Normal result | If it returns rows |
+|---|---|---|---|
+| `11_multiple_equipped_per_slot.sql` | Pilots with two or more items equipped in the same slot (`InventoryItem.type`), which item stays and which goes, plus a count. | No rows (summary `0 / 0`). | The migration refuses to run. Run `fixes/unequip_extra_per_slot.sql` once as shipped (dry run: it prints what it would unequip), then change its last line to `COMMIT` and run it again. It keeps the newest equipped item per slot and unequips the rest; nothing is deleted. Re-run `11` and expect no rows. |
 
 ## Before the migration (informational)
 

@@ -1,3 +1,4 @@
+import { recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { MINING_BALANCE, pickWeighted } from "@/lib/balance";
 import { mineOreYield } from "@/lib/course-effects";
 import { getCoursePoints } from "@/lib/course-progress";
@@ -55,6 +56,7 @@ export async function POST() {
     );
   }
 
+  await recordSeasonGainAfterCommit(updated.id, { creditsEarned: contractCredits });
   await recordContractProgress(pilot.id, "dig");
 
   return NextResponse.json({

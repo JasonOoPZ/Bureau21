@@ -15,6 +15,7 @@ import { PATROL_HULL_BALANCE, SCAN_BALANCE } from "@/lib/balance";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { syncVitals } from "@/lib/pilot-sync";
 import { prisma } from "@/lib/prisma";
+import { recordSeasonGain, recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { secureRandom } from "@/lib/secure-random";
 import { isHullTooLowToPatrol, patrolRewardMultiplier, scanFuelCost } from "@/lib/station-actions";
 import { HULL_CAP, maxLifeForce } from "@/lib/vitals";
@@ -82,6 +83,10 @@ async function progressMission(userId: string, mission: Mission): Promise<boolea
         xp: { increment: mission.rewardXp },
         credits: { increment: mission.rewardCredits },
       },
+    });
+    await recordSeasonGain(tx, mission.pilotId, {
+      xpEarned: mission.rewardXp,
+      creditsEarned: mission.rewardCredits,
     });
     return true;
   });
@@ -234,6 +239,8 @@ export async function POST(request: Request) {
   if (!applied) {
     return NextResponse.json({ error: RECHARGING_ERROR }, { status: 429 });
   }
+  // A warp's fuel/credit cost is negative and counts as 0.
+  await recordSeasonGainAfterCommit(applied.id, { xpEarned: xpGain, creditsEarned: creditsDelta });
 
   // Try item drop (only for the request that actually claimed the action)
   const drop = await tryDropItem(current.id, action);
