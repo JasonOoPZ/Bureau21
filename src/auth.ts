@@ -205,8 +205,9 @@ export const authOptions: NextAuthOptions = {
               where: { id: user.id },
               data: { walletAddress },
             });
-          } catch {
-            // Wallet generation is non-critical; don't block sign-in
+          } catch (error) {
+            // Wallet generation is non-critical; don't block sign-in.
+            console.error("[auth] wallet backfill failed at sign-in", { userId: user.id, error });
           }
         }
       }

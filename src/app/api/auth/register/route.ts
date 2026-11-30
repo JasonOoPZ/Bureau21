@@ -78,8 +78,13 @@ export async function POST(request: Request) {
     let walletAddress: string | undefined;
     try {
       walletAddress = await generateWalletAddress();
-    } catch {
-      // Wallet generation is non-critical
+    } catch (error) {
+      // Non-critical: signIn backfills a missing wallet on the next sign-in.
+      // Logged (without the email, which is PII) so a broken generator shows up.
+      console.error("[register] wallet generation failed; account created without a wallet", {
+        pilotName,
+        error,
+      });
     }
 
     await economyTx(async (tx) => {
