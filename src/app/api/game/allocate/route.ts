@@ -8,8 +8,15 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+/**
+ * Stats that stat points can raise. Panic is not one: it is a weakness
+ * (raises crits taken), gained from losses and trained down at the gym.
+ * Panic already allocated stays where it is.
+ */
+const ALLOCATABLE_STATS = ["hp", "strength", "speed", "endurance", "confidence"] as const;
+
 const schema = z.object({
-  stat: z.enum(["hp", "strength", "speed", "endurance", "panic", "confidence"]),
+  stat: z.enum(ALLOCATABLE_STATS),
   points: z.number().int().min(1).max(100),
 });
 
@@ -20,7 +27,6 @@ const STAT_LABELS: Record<Stat, string> = {
   strength: "Strength",
   speed: "Speed",
   endurance: "Endurance",
-  panic: "Panic",
   confidence: "Confidence",
 };
 
@@ -35,8 +41,6 @@ function statIncrement(stat: Stat, amount: number): Prisma.PilotStateUpdateManyM
       return { speed: { increment: amount } };
     case "endurance":
       return { endurance: { increment: amount } };
-    case "panic":
-      return { panic: { increment: amount } };
     case "confidence":
       return { confidence: { increment: amount } };
   }
@@ -49,6 +53,12 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
+  if ((body as { stat?: unknown } | null)?.stat === "panic") {
+    return NextResponse.json(
+      { error: "Panic cannot be raised with stat points. Train Panic Control at the gym to lower it." },
+      { status: 400 }
+    );
+  }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });

@@ -1,23 +1,14 @@
 import { authOptions } from "@/auth";
+import { FIGHT_PIT_BALANCE } from "@/lib/balance";
+import { panicGainOnLoss, resolvePvpBattle, simulateWinChance, type PvpPilotInput } from "@/lib/battle-engine";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
-import { calculateATK, calculateDEF, getCombatBonuses } from "@/lib/constants";
+import { pickPitOpponentLevel, pitEntryFee, pitOpponent, pitPurse } from "@/lib/fight-pit";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
+import { secureRandom } from "@/lib/secure-random";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
-
-// NPC fighters for the pit
-const PIT_FIGHTERS = [
-  { name: "Scrapyard Berserker", level: 3, str: 8, spd: 6, end: 0.5, panic: 5, conf: 15, lf: 30, split: 60 },
-  { name: "Sewer Rat", level: 5, str: 12, spd: 9, end: 0.8, panic: 10, conf: 20, lf: 50, split: 50 },
-  { name: "Dock Bruiser", level: 8, str: 20, spd: 14, end: 1.0, panic: 8, conf: 25, lf: 80, split: 55 },
-  { name: "Pit Veteran", level: 12, str: 35, spd: 22, end: 1.5, panic: 5, conf: 35, lf: 120, split: 50 },
-  { name: "Iron Jaw", level: 16, str: 55, spd: 30, end: 2.0, panic: 3, conf: 40, lf: 160, split: 45 },
-  { name: "The Reaper", level: 20, str: 80, spd: 45, end: 2.5, panic: 1, conf: 50, lf: 200, split: 50 },
-];
-
-const MOTIVATION_COST = 15;
 
 export async function POST() {
   const session = await getServerSession(authOptions);
@@ -27,56 +18,52 @@ export async function POST() {
 
   // Regenerated Life Force is persisted first, so the fight uses current LF.
   const pilot = await loadPilotForPlay(session.user.id, session.user.name, { inventory: true });
-  const spend = planMotivationSpend(pilot, MOTIVATION_COST);
+  const spend = planMotivationSpend(pilot, FIGHT_PIT_BALANCE.MOTIVATION_COST);
 
-  if (spend.available < MOTIVATION_COST) {
-    return NextResponse.json({ error: "Need 15 motivation to enter the pit." }, { status: 400 });
+  if (spend.available < FIGHT_PIT_BALANCE.MOTIVATION_COST) {
+    return NextResponse.json(
+      { error: `Need ${FIGHT_PIT_BALANCE.MOTIVATION_COST} motivation to enter the pit.` },
+      { status: 400 }
+    );
   }
 
-  if (pilot.lifeForce < 5) {
+  if (pilot.lifeForce < FIGHT_PIT_BALANCE.MIN_LIFE_FORCE) {
     return NextResponse.json({ error: "Too injured to fight. Recover life force first." }, { status: 400 });
   }
 
-  const entryFee = 100;
+  const entryFee = pitEntryFee(pilot.level);
   if (pilot.credits < entryFee) {
     return NextResponse.json({ error: `Need ${entryFee} credits entry fee.` }, { status: 400 });
   }
 
-  // Match pilot against appropriate NPC
-  const eligible = PIT_FIGHTERS.filter((f) => f.level <= pilot.level + 5);
-  const opponent = eligible.length > 0 ? eligible[Math.floor(Math.random() * eligible.length)] : PIT_FIGHTERS[0];
+  // An opponent within two levels of the pilot, fought with the PvP engine.
+  const opponentLevel = pickPitOpponentLevel(pilot.level, secureRandom);
+  const opponent = pitOpponent(opponentLevel);
+  const fighter: PvpPilotInput = {
+    callsign: pilot.callsign,
+    level: pilot.level,
+    lifeForce: pilot.lifeForce,
+    strength: pilot.strength,
+    speed: pilot.speed,
+    confidence: pilot.confidence,
+    panic: pilot.panic,
+    atkSplit: pilot.atkSplit,
+    characterSlug: pilot.characterSlug,
+    inventory: pilot.inventory,
+  };
 
-  // Simple combat simulation
-  const { weaponBonus, armorBonus } = getCombatBonuses(pilot.inventory);
-  const pilotAtk = calculateATK(pilot.strength, pilot.atkSplit, weaponBonus);
-  const pilotDef = calculateDEF(pilot.strength, pilot.atkSplit, armorBonus);
-  const oppAtk = calculateATK(opponent.str, opponent.split, 0);
-  const oppDef = calculateDEF(opponent.str, opponent.split, 0);
+  const odds = simulateWinChance(fighter, opponent, undefined, undefined, FIGHT_PIT_BALANCE.ODDS_SIMULATIONS, secureRandom);
+  const outcome = resolvePvpBattle(fighter, opponent, undefined, undefined, secureRandom);
+  const won = outcome.winner === "attacker";
 
-  let pilotHP = pilot.lifeForce;
-  let oppHP = opponent.lf;
-  const rounds: string[] = [];
-  let round = 0;
-
-  while (pilotHP > 0 && oppHP > 0 && round < 20) {
-    round++;
-    // Pilot attacks
-    const pilotDmg = Math.max(1, Math.floor(pilotAtk * (1 + pilot.speed / 100) - oppDef * 0.3 + (Math.random() * 4 - 2)));
-    oppHP -= pilotDmg;
-    rounds.push(`R${round}: You hit ${opponent.name} for ${pilotDmg} damage.`);
-
-    if (oppHP <= 0) break;
-
-    // Opponent attacks
-    const oppDmg = Math.max(1, Math.floor(oppAtk * (1 + opponent.spd / 100) - pilotDef * 0.3 + (Math.random() * 4 - 2)));
-    pilotHP -= oppDmg;
-    rounds.push(`R${round}: ${opponent.name} hits you for ${oppDmg} damage.`);
-  }
-
-  const won = oppHP <= 0;
-  const creditsReward = won ? opponent.level * 25 : 0;
-  const xpReward = won ? opponent.level * 15 : Math.floor(opponent.level * 3);
-  const lfLost = Math.max(0, pilot.lifeForce - Math.max(0, pilotHP));
+  // The engine's credit purse is PvP-only; the pit pays its own purse.
+  const purse = won ? pitPurse(opponentLevel) : 0;
+  const creditsDelta = purse + (won ? 0 : -entryFee);
+  const xpReward = won
+    ? opponentLevel * FIGHT_PIT_BALANCE.WIN_XP_PER_LEVEL
+    : opponentLevel * FIGHT_PIT_BALANCE.LOSS_XP_PER_LEVEL;
+  // The engine never leaves a fighter below 1 LF.
+  const lfLost = Math.max(0, pilot.lifeForce - outcome.attackerLfAfter);
 
   // One guarded write. The motivation snapshot and the Life Force the fight
   // was simulated with must both be unchanged (compare-and-swap), and the entry
@@ -88,9 +75,10 @@ export async function POST() {
     { ...spend.guard, lifeForce: pilot.lifeForce, credits: { gte: entryFee } },
     {
       ...spend.data,
-      credits: { increment: creditsReward - entryFee },
+      credits: { increment: creditsDelta },
       xp: { increment: xpReward },
       lifeForce: { decrement: lfLost },
+      panic: { increment: won ? 0 : panicGainOnLoss(pilot.panic) },
     }
   );
   if (!updated) {
@@ -104,15 +92,23 @@ export async function POST() {
 
   return NextResponse.json({
     won,
-    opponent: opponent.name,
-    opponentLevel: opponent.level,
-    rounds,
-    creditsReward: won ? creditsReward : 0,
+    opponent: opponent.callsign,
+    opponentLevel,
+    /** Estimated win chance against this opponent (both at full LF), in percent. */
+    winChance: odds.winPct,
+    rounds: outcome.rounds.map((r) =>
+      r.dodged
+        ? `R${r.round}: ${r.defender} dodges ${r.attacker}.`
+        : `R${r.round}: ${r.attacker} hits ${r.defender} for ${r.damage} damage${r.crit ? " [CRIT]" : ""}.`
+    ),
+    // Gross credits returned on a win: the fee back plus the purse.
+    creditsReward: won ? entryFee + purse : 0,
     entryFee,
-    netCredits: creditsReward - entryFee,
+    netCredits: creditsDelta,
     xpReward,
     lfLost,
     lfRemaining: updated.lifeForce,
+    credits: updated.credits,
     motivationLeft: updated.motivation,
   });
 }

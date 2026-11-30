@@ -10,9 +10,12 @@ import {
   describeLootDrop,
   tryDropItem,
 } from "@/lib/game-state";
+import { PATROL_HULL_BALANCE, SCAN_BALANCE } from "@/lib/balance";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { syncVitals } from "@/lib/pilot-sync";
 import { prisma } from "@/lib/prisma";
+import { secureRandom } from "@/lib/secure-random";
+import { isHullTooLowToPatrol, patrolRewardMultiplier, scanFuelCost } from "@/lib/station-actions";
 import { HULL_CAP, maxLifeForce } from "@/lib/vitals";
 import type { Mission } from "@prisma/client";
 import { getServerSession } from "next-auth";
@@ -34,6 +37,7 @@ const BASE_ACTIONS: Record<
   Exclude<Action, "repair" | "use_herb">,
   { credits: number; xp: number; hullDamage: number; fuelCost: number }
 > = {
+  // Scan fuel is rolled per scan (scanFuelCost): 1 fuel 40% of the time.
   scan: { credits: 8, xp: 12, hullDamage: 0, fuelCost: 0 },
   mine: { credits: 24, xp: 18, hullDamage: 0, fuelCost: 1 },
   patrol: { credits: 16, xp: 30, hullDamage: 6, fuelCost: 2 },
@@ -154,24 +158,44 @@ export async function POST(request: Request) {
     xpGain = 6;
     message = "Dockside repair complete: hull integrity restored.";
   } else {
-    const base = BASE_ACTIONS[action];
-    if (current.fuel < base.fuelCost) {
+    const base =
+      action === "scan"
+        ? { ...BASE_ACTIONS.scan, fuelCost: scanFuelCost(secureRandom) }
+        : BASE_ACTIONS[action];
+    const fuelNeeded = action === "scan" ? SCAN_BALANCE.MIN_FUEL : base.fuelCost;
+    if (current.fuel < fuelNeeded) {
       return NextResponse.json({ error: "Not enough fuel." }, { status: 400 });
+    }
+    if (action === "patrol" && isHullTooLowToPatrol(current.hull)) {
+      return NextResponse.json(
+        {
+          error: `Hull integrity ${current.hull}% is too low to patrol (minimum ${PATROL_HULL_BALANCE.MIN_HULL}%). Repair first.`,
+        },
+        { status: 400 }
+      );
     }
     if (action === "jump") {
       const nextIndex = (SECTORS.indexOf(currentSector) + 1) % SECTORS.length;
       currentSector = SECTORS[nextIndex] ?? "Fringe Expanse";
     }
 
-    const bonused = applyEquipmentBonuses(current.inventory, base);
+    const equipped = applyEquipmentBonuses(current.inventory, base);
+    // A damaged hull earns less on patrol, so repairs pay for themselves.
+    const hullMult = action === "patrol" ? patrolRewardMultiplier(current.hull) : 1;
+    const bonused = {
+      ...equipped,
+      credits: Math.round(equipped.credits * hullMult),
+      xp: Math.round(equipped.xp * hullMult),
+    };
     creditsDelta = bonused.credits;
     xpGain = bonused.xp;
     fuelCost = Math.min(current.fuel, bonused.fuelCost);
     hullDelta = Math.max(1, current.hull - bonused.hullDamage) - current.hull;
 
-    if (action === "scan") message = `Long-range scan: +${bonused.credits} credits, +${bonused.xp} xp.`;
+    if (action === "scan") message = `Long-range scan: +${bonused.credits} credits, +${bonused.xp} xp${fuelCost > 0 ? `, -${fuelCost} fuel` : ""}.`;
     else if (action === "mine") message = `Asteroid harvest: +${bonused.credits} credits, -${bonused.fuelCost} fuel.`;
-    else if (action === "patrol") message = `Patrol run: +${bonused.credits} credits, hull took ${bonused.hullDamage} damage.`;
+    else if (action === "patrol")
+      message = `Patrol run: +${bonused.credits} credits, hull took ${bonused.hullDamage} damage.${hullMult < 1 ? ` Damaged hull: ${Math.round(hullMult * 100)}% pay.` : ""}`;
     else message = `Warp jump: arrived at ${currentSector}.`;
   }
 

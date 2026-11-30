@@ -14,6 +14,7 @@ import {
   isPilotNewbieProtected,
   oneEquippedPerType,
   lfFromAP,
+  levelGambleMinXp,
   xpForLevel,
 } from "@/lib/constants";
 
@@ -231,5 +232,13 @@ describe("getCurrentSeason", () => {
     vi.useFakeTimers({ now: new Date(2026, 2, 15, 12) });
 
     expect(getCurrentSeason()).toBe("2026-03");
+  });
+});
+
+describe("levelGambleMinXp", () => {
+  it("requires half of the current level's XP requirement, rounded up", () => {
+    expect(levelGambleMinXp(1)).toBe(50);
+    expect(levelGambleMinXp(10)).toBe(500);
+    expect(levelGambleMinXp(3)).toBe(150);
   });
 });

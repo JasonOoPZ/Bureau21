@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BetControls, CreditsBar } from "@/components/game/casino/bet-controls";
 import { useCreditsBump } from "@/components/game/casino/use-credits-bump";
 import { useManagedTimers } from "@/components/game/casino/use-managed-timers";
+import { CASINO_PAYOUTS } from "@/lib/balance";
 
 function CoinFace({ side }: { side: "heads" | "tails" }) {
   const isHeads = side === "heads";
@@ -152,7 +153,7 @@ export function CoinFlipGame({ initialCredits }: { initialCredits: number }) {
               💀 Tails
             </button>
           </div>
-          <p className="text-center text-xs text-slate-600">Win = 1.95x your bet</p>
+          <p className="text-center text-xs text-slate-600">Win = {CASINO_PAYOUTS.COINFLIP}x your bet</p>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { GYM_TRAINING } from "@/lib/balance";
 import { GAME_CONSTANTS, computeGymEnergy, getConfidenceCap } from "@/lib/constants";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { hoursUntilGymReset, resolveGymEnergy } from "@/lib/gym";
@@ -10,12 +11,8 @@ import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-const TRAINING_OPTIONS = {
-  strength:      { cost: 8,  field: "strength",  gain: 0.3,   label: "Strength" },
-  speed:         { cost: 8,  field: "speed",     gain: 0.3,   label: "Speed" },
-  endurance:     { cost: 5,  field: "endurance",  gain: 0.02,  label: "Endurance" },
-  panic_control: { cost: 10, field: "panic",      gain: -0.05, label: "Panic Control" },
-} as const;
+/** Costs and gains live in GYM_TRAINING (src/lib/balance.ts). */
+const TRAINING_OPTIONS = GYM_TRAINING;
 
 const MAX_GYM_STREAK_DAYS = 30;
 
@@ -81,7 +78,13 @@ export async function POST(request: Request) {
   } else if (training === "endurance") {
     statGain = { endurance: { increment: effectiveGain } };
   } else {
-    statGain = pilot.panic + effectiveGain >= 0 ? { panic: { increment: effectiveGain } } : { panic: 0 };
+    // Relative, never an absolute 0: a fight loss landing between our read and
+    // write only ever raises panic, so decrementing by at most the panic we read
+    // can't go below zero and can't erase that loss.
+    statGain =
+      effectiveGain >= 0
+        ? { panic: { increment: effectiveGain } }
+        : { panic: { decrement: Math.min(pilot.panic, -effectiveGain) } };
   }
 
   // Energy (with its daily reset) is derived from (gymEnergy, lastGymEnergyAt).

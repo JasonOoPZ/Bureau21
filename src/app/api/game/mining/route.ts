@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { MINING_BALANCE, pickWeighted } from "@/lib/balance";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
@@ -6,7 +7,12 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
-const MOTIVATION_COST = 15;
+const MOTIVATION_COST = MINING_BALANCE.MOTIVATION_COST;
+
+/** Uniform integer in [min, max]. */
+function rollBetween(min: number, max: number): number {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
 
 export async function POST() {
   const session = await getServerSession(authOptions);
@@ -19,31 +25,22 @@ export async function POST() {
   const spend = planMotivationSpend(pilot, MOTIVATION_COST);
 
   if (spend.available < MOTIVATION_COST) {
-    return NextResponse.json({ error: "Need 15 motivation to mine." }, { status: 400 });
+    return NextResponse.json({ error: `Need ${MOTIVATION_COST} motivation to mine.` }, { status: 400 });
   }
 
-  const baseYield = Math.floor(Math.random() * 5) + 1;
-  const roll = Math.random();
-  let bonus = 0;
-  let find = "";
-
-  if (roll < 0.02) {
-    bonus = 50; find = "Struck a rare vein! +50 ore bonus!";
-  } else if (roll < 0.10) {
-    bonus = 10; find = "Rich deposit! +10 ore bonus.";
-  } else if (roll < 0.20) {
-    find = "Found some crystalline fragments.";
-  } else {
-    find = "Standard extraction.";
-  }
-
-  const totalOre = baseYield + bonus;
+  const found = pickWeighted(MINING_BALANCE.FINDS, Math.random());
+  const totalOre = rollBetween(MINING_BALANCE.ORE_MIN, MINING_BALANCE.ORE_MAX) + found.ore;
+  const contractCredits =
+    rollBetween(MINING_BALANCE.CONTRACT_CREDITS_MIN, MINING_BALANCE.CONTRACT_CREDITS_MAX) + found.credits;
+  const find =
+    found.ore > 0 ? `${found.text} +${found.ore} ore and +${found.credits} credits bonus.` : found.text;
 
   // Compare-and-swap on the motivation snapshot: N parallel digs computed
   // from the same snapshot pay for, and yield, exactly one.
   const updated = await guardedPilotUpdate(prisma, session.user.id, spend.guard, {
     ...spend.data,
     ore: { increment: totalOre },
+    credits: { increment: contractCredits },
   });
   if (!updated) {
     return NextResponse.json(
@@ -54,6 +51,8 @@ export async function POST() {
 
   return NextResponse.json({
     oreGained: totalOre,
+    creditsGained: contractCredits,
+    credits: updated.credits,
     find,
     totalOre: updated.ore,
     motivationLeft: updated.motivation,

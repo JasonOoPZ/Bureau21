@@ -54,10 +54,10 @@ describe("creditsHeadroom", () => {
 });
 
 describe("casino games with an injected rng", () => {
-  it("slots: three of the rarest symbol is the 50x jackpot", () => {
+  it("slots: three of the rarest symbol is the 75x jackpot", () => {
     const result = playSlots(100, () => 0);
     expect(result.reels).toEqual(["🎰", "🎰", "🎰"]);
-    expect(result.payout).toBe(5_000);
+    expect(result.payout).toBe(7_500);
   });
 
   it("dice: the shown dice are the dice that decided the bet", () => {
@@ -65,11 +65,11 @@ describe("casino games with an injected rng", () => {
     const result = playDice(100, "over", seq(0.5, 0.5));
     expect(result.dice).toEqual([4, 4]);
     expect(result.total).toBe(8);
-    expect(result.payout).toBe(190);
+    expect(result.payout).toBe(230);
   });
 
-  it("coinflip: pays 1.95x on a matching call", () => {
-    expect(playCoinFlip(100, "heads", () => 0.1).payout).toBe(195);
+  it("coinflip: pays 1.92x on a matching call", () => {
+    expect(playCoinFlip(100, "heads", () => 0.1).payout).toBe(192);
     expect(playCoinFlip(100, "heads", () => 0.9).payout).toBe(0);
   });
 });

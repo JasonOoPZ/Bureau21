@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { SIMULATOR_BALANCE } from "@/lib/balance";
+import { levelGambleMinXp } from "@/lib/constants";
 
 interface Props {
   initial: {
@@ -51,8 +53,8 @@ export function SimulatorClient({ initial }: Props) {
       setLevel(data.level);
       setXp(data.xp);
       setCredits(data.credits);
-      setCreditReward(Math.floor(data.level * 405));
-      setXpReward(Math.floor(data.level * 6));
+      setCreditReward(Math.floor(data.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER));
+      setXpReward(Math.floor(data.level * SIMULATOR_BALANCE.XP_MULTIPLIER));
 
       if (type === "level" && data.leveledUp) {
         setMessageType("success");
@@ -157,10 +159,11 @@ export function SimulatorClient({ initial }: Props) {
         <p className="mt-1 text-[11px] text-slate-400 leading-relaxed">
           Throwing caution to the void, there are those who know what they want and are willing to get it no matter
           what the cost. 1:{initial.levelChance} chance of gaining a level and losing any XP you currently have.
+          Needs at least {levelGambleMinXp(level)} XP banked.
         </p>
         <button
           onClick={() => train("level")}
-          disabled={loading || trainsRemaining <= 0}
+          disabled={loading || trainsRemaining <= 0 || xp < levelGambleMinXp(level)}
           className="mt-2 rounded border border-red-800 bg-red-950/40 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 transition hover:bg-red-900/40 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? "Training..." : "Train for Level"}
