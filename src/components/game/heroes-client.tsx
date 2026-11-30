@@ -162,12 +162,23 @@ function PackReveal({ result, onDismiss }: { result: PackResult; onDismiss: () =
   const rd = RARITY_DISPLAY[result.template.rarity];
   const bonusStr = formatBonus(result.template, 1);
 
+  // Escape closes; Confirm is the only control, so Tab stays on it.
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onDismiss();
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <motion.div
         role="dialog"
         aria-modal="true"
         aria-labelledby="pack-reveal-title"
+        onKeyDown={handleKeyDown}
         initial={reduceMotion ? false : { opacity: 0, scale: 0.92, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={reduceMotion ? { duration: 0 } : springs.gentle}

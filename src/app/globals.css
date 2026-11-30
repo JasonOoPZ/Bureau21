@@ -209,7 +209,7 @@
   --t-ink-faint: 71 85 105;
   --t-accent: 79 70 229;
   --t-accent-ink: 255 255 255;
-  --t-glow: 99 102 241;
+  --t-glow: 79 70 229;
   --t-danger: 185 28 28;
   --t-success: 4 120 87;
   --t-warning: 180 83 9;
@@ -409,6 +409,10 @@ body::before {
 }
 
 /* ───────── UI primitives (src/components/ui) ───────── */
+/* In the components layer so Tailwind utilities passed through className
+   (px-2, rounded-*, sticky, bg-*) still win over these defaults. Class names
+   used here must appear as literals in source so Tailwind keeps them. */
+@layer components {
 /* Glass surface with a soft tone wash and an optional lit top edge.
    --panel-tone picks the variant colour; every value comes from tokens. */
 .ui-panel {
@@ -513,6 +517,7 @@ body::before {
 }
 @media (prefers-reduced-motion: no-preference) {
   .ui-btn:not(:disabled):active { transform: translateY(1px) scale(0.99); }
+}
 }
 
 /* Rarity tones for mechas. Daylight swaps in darker inks for contrast on white. */

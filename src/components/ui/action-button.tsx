@@ -1,7 +1,14 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import { cx } from "./cx";
 
 export type ActionVariant = "primary" | "secondary" | "danger";
+
+// Literal class names so Tailwind keeps the layered .ui-btn rules.
+const VARIANT_CLASS: Record<ActionVariant, string> = {
+  primary: "ui-btn--primary",
+  secondary: "ui-btn--secondary",
+  danger: "ui-btn--danger",
+};
 
 interface ActionClassOptions {
   variant?: ActionVariant;
@@ -17,7 +24,7 @@ export function actionButtonClass({
   block = false,
   className,
 }: ActionClassOptions = {}): string {
-  return cx("ui-btn", `ui-btn--${variant}`, size === "sm" && "ui-btn--sm", block && "ui-btn--block", className);
+  return cx("ui-btn", VARIANT_CLASS[variant], size === "sm" && "ui-btn--sm", block && "ui-btn--block", className);
 }
 
 interface ActionButtonProps
@@ -29,7 +36,13 @@ interface ActionButtonProps
   children: ReactNode;
 }
 
-/** Button with a 44px minimum target and a busy state that blocks repeat presses. */
+/**
+ * Button with a 44px minimum target. While loading it stays focusable
+ * (aria-disabled rather than disabled, so keyboard focus is not dropped) but
+ * ignores presses, including form submission. It attaches a click handler,
+ * so render it from client components; server components use
+ * actionButtonClass() on a Link instead.
+ */
 export function ActionButton({
   variant = "secondary",
   size = "md",
@@ -39,14 +52,25 @@ export function ActionButton({
   disabled,
   className,
   type = "button",
+  onClick,
   children,
   ...rest
 }: ActionButtonProps) {
+  function handleClick(event: MouseEvent<HTMLButtonElement>) {
+    if (loading) {
+      event.preventDefault();
+      return;
+    }
+    onClick?.(event);
+  }
+
   return (
     <button
       type={type}
-      disabled={disabled || loading}
+      disabled={disabled}
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
+      onClick={handleClick}
       className={actionButtonClass({ variant, size, block, className })}
       {...rest}
     >

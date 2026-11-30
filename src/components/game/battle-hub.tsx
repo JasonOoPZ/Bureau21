@@ -84,7 +84,7 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
       <div className="grid gap-3 sm:grid-cols-2">
         {/* ── Watchlist ── */}
         <Panel>
-          <SectionHeader level={3} tone="danger" title="Watchlist" />
+          <SectionHeader level={2} tone="danger" title="Watchlist" />
           <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
             Your watchlist is used to keep an eye on other pilots that you&apos;d like to engage
             regularly, or anyone you want to keep in mind as a hostile.
@@ -102,7 +102,7 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
 
         {/* ── Pilot Scanner ── */}
         <Panel>
-          <SectionHeader level={3} tone="danger" title="Pilot Scanner" />
+          <SectionHeader level={2} tone="danger" title="Pilot Scanner" />
           <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
             Use the Scanner to search for other pilots using various criteria. Clicking{" "}
             <span className="font-semibold text-ink">Cached</span> repeats your most recent scan.
@@ -163,11 +163,16 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
         )}
       </Panel>
 
+      {/* Stays mounted so the result is announced when it arrives. */}
+      <p role="status" className="sr-only">
+        {outcome ? (won ? "Victory" : "Defeated") : ""}
+      </p>
+
       {/* ── Battle Outcome ── */}
       {outcome && (
         <Panel variant={won ? "success" : "danger"} glow className="space-y-3">
           <p
-            role="status"
+            aria-hidden="true"
             className={`font-display text-lg uppercase tracking-[0.2em] ${won ? "text-success" : "text-danger"}`}
           >
             {won ? "Victory" : "Defeated"}
@@ -198,7 +203,7 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
       {/* ── Recent Battles ── */}
       {logs.length > 0 && (
         <Panel padding="sm">
-          <SectionHeader level={3} title="Recent Engagements" className="mb-2" />
+          <SectionHeader level={2} title="Recent Engagements" className="mb-2" />
           <ul className="max-h-56 space-y-1 overflow-y-auto">
             {logs.map((log) => {
               const isWin = log.result === "win";
