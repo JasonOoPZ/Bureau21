@@ -35,7 +35,7 @@ export default async function HeroesPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-[#0a0d11] text-white">
         <div className="max-w-3xl mx-auto px-4 py-8 space-y-2">
           <PixelBanner scene="heroes" title="Battle Support Corps" subtitle="AI souls bonded to combat hulls. Active mechas boost your stats every time you fight." />

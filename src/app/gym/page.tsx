@@ -45,7 +45,7 @@ export default async function GymPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           <PixelBanner scene="gym" title="Galaxy Gym" subtitle="Burn energy to train your stats." />
