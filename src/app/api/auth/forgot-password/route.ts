@@ -3,7 +3,8 @@ import { createHash, randomBytes } from "crypto";
 import { Resend } from "resend";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { clientIp, durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/client-ip";
+import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const FORGOT_WINDOW_MS = 15 * 60_000;
 const FORGOT_MAX_PER_IP = 5;
@@ -43,15 +44,22 @@ async function sendPasswordResetEmail(email: string, resetUrl: string) {
 }
 
 export async function POST(request: Request) {
-  // Keyed on IP only: the answer must not depend on whether the email exists.
-  const limit = await durableRateLimit(`forgot:ip:${clientIp(request.headers)}`, FORGOT_MAX_PER_IP, FORGOT_WINDOW_MS);
+  const body = await request.json().catch(() => null);
+  const parsed = schema.safeParse(body);
+
+  // Keyed on IP (never on whether the email exists). With no trustworthy IP
+  // the submitted address is the key instead, so unidentified callers are
+  // not pooled into one bucket that a single client could exhaust.
+  const ip = clientIp(request.headers);
+  const limitKey = ip
+    ? `forgot:ip:${ip}`
+    : `forgot:email:${parsed.success ? parsed.data.email.toLowerCase() : "invalid"}`;
+  const limit = await durableRateLimit(limitKey, FORGOT_MAX_PER_IP, FORGOT_WINDOW_MS);
   if (limit.limited) {
     return tooManyRequests("Too many reset requests. Try again later.", limit.retryAfterMs);
   }
 
   try {
-    const body = await request.json().catch(() => null);
-    const parsed = schema.safeParse(body);
 
     // Return ok regardless to prevent email enumeration
     if (!parsed.success) {

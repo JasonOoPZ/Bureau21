@@ -14,7 +14,7 @@ import {
 const NOW = 1_800_000_000_000;
 
 function snapshot(checkedAt: number, overrides: Partial<StandingSnapshot> = {}): StandingSnapshot {
-  return { name: "Ace", role: "player", blocked: false, fingerprint: "abc", checkedAt, ...overrides };
+  return { name: "Ace", role: "player", blocked: false, fingerprint: "abc", emailVerified: true, checkedAt, ...overrides };
 }
 
 afterEach(() => {

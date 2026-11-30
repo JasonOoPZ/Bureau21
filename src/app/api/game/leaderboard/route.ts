@@ -1,7 +1,6 @@
-import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { requireUser } from "@/lib/require-user";
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 
@@ -61,12 +60,9 @@ const getTopPilots = unstable_cache(
 );
 
 export async function GET(request: Request) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  const viewerId = session.user.id;
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const viewerId = auth.userId;
 
   const { searchParams } = new URL(request.url);
   const requested = searchParams.get("category");

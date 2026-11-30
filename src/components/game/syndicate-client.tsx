@@ -1,5 +1,6 @@
 "use client";
 
+import { SYNDICATE_CREATION_COST } from "@/lib/syndicate";
 import { useState } from "react";
 
 interface SyndicateInfo {
@@ -213,6 +214,9 @@ export function SyndicateClient({
             <p className="text-[10px] text-slate-500">
               Create your own faction to recruit pilots, pool resources, and dominate the fringe.
             </p>
+            <p className="mt-1 text-[11px] text-amber-300">
+              Founding fee: {SYNDICATE_CREATION_COST.toLocaleString()} credits, refunded if the name or tag is taken.
+            </p>
           </div>
 
           {/* Name input */}
@@ -289,7 +293,7 @@ export function SyndicateClient({
             disabled={busy || createName.length < 3 || createTag.length < 2}
             className="w-full rounded border border-purple-700 bg-purple-900/40 px-4 py-2.5 text-[12px] font-semibold text-purple-200 hover:bg-purple-900/60 disabled:opacity-50 disabled:cursor-not-allowed transition"
           >
-            {busy ? "🔄 Founding Syndicate..." : "🎖️ Found Syndicate"}
+            {busy ? "🔄 Founding Syndicate..." : `🎖️ Found Syndicate (${SYNDICATE_CREATION_COST.toLocaleString()} credits)`}
           </button>
         </div>
       )}

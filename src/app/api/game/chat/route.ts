@@ -1,7 +1,6 @@
-import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { claimOnce, releaseClaim, tooManyRequests } from "@/lib/rate-limit";
-import { getServerSession } from "next-auth";
+import { releaseClaim, tooManyRequests, tryClaim } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -14,10 +13,8 @@ const messageSchema = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
   const body = await request.json().catch(() => null);
   const parsed = messageSchema.safeParse(body);
@@ -27,23 +24,25 @@ export async function POST(request: Request) {
 
   // One message per 3 seconds. claimOnce is an atomic insert on a unique
   // token, so parallel requests cannot all pass a read-then-write check.
-  if (!(await claimOnce(`chat:${session.user.id}`, CHAT_COOLDOWN_MS))) {
-    return tooManyRequests("Slow down — 3s cooldown.", CHAT_COOLDOWN_MS);
+  const claim = await tryClaim(`chat:${auth.userId}`, CHAT_COOLDOWN_MS);
+  if (!claim.claimed) {
+    const waitSeconds = Math.max(1, Math.ceil(claim.retryAfterMs / 1000));
+    return tooManyRequests(`Slow down — wait ${waitSeconds}s.`, claim.retryAfterMs);
   }
 
   let message;
   try {
     message = await prisma.chatMessage.create({
       data: {
-        authorId: session.user.id,
+        authorId: auth.userId,
         body: parsed.data.body.trim(),
       },
       include: { author: { select: { id: true, name: true } } },
     });
   } catch (error) {
     // The message never posted, so don't charge the cooldown for it.
-    await releaseClaim(`chat:${session.user.id}`).catch(() => undefined);
-    console.error("[chat] message insert failed", { userId: session.user.id, error });
+    await releaseClaim(`chat:${auth.userId}`).catch(() => undefined);
+    console.error("[chat] message insert failed", { userId: auth.userId, error });
     return NextResponse.json({ error: "Message failed to send. Try again." }, { status: 500 });
   }
 
@@ -81,10 +80,8 @@ const getOnlineCount = unstable_cache(
  *                     Idle polls return an empty list from one indexed query.
  */
 export async function GET(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
   const afterParam = new URL(request.url).searchParams.get("after");
   const after = afterParam && cursorSchema.safeParse(afterParam).success ? afterParam : null;

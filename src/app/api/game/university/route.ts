@@ -1,10 +1,10 @@
-import { authOptions } from "@/auth";
 import { COURSES, STUDY_COST, MAX_COURSES_FREE } from "@/lib/courses";
 import { economyErrorResponse, EconomyError, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -14,10 +14,10 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("university", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unknown course." }, { status: 400 });
   }
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   // Recalculate motivation with regen
   const totalCost = STUDY_COST * amount;
@@ -81,7 +81,7 @@ export async function POST(request: Request) {
   let motivationLeft: number;
   try {
     motivationLeft = await economyTx(async (tx) => {
-      const charged = await guardedPilotUpdate(tx, session.user.id, spend.guard, spend.data);
+      const charged = await guardedPilotUpdate(tx, auth.userId, spend.guard, spend.data);
       if (!charged) throw new EconomyError("Another action is still resolving. Try again.", 409);
 
       await tx.studyProgress.upsert({

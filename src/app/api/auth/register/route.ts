@@ -1,10 +1,12 @@
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { CallsignTakenError, callsignSchema, claimCallsign } from "@/lib/callsign";
 import { economyTx } from "@/lib/economy";
-import { clientIp, durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { issueEmailVerification } from "@/lib/email-verification-server";
+import { clientIp } from "@/lib/client-ip";
+import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-characters";
 import { generateWalletAddress } from "@/lib/wallet";
 
@@ -37,10 +39,14 @@ function genericFailure() {
 }
 
 export async function POST(request: Request) {
+  // No trustworthy IP: skip the IP-wide limit (the per-email one below still
+  // applies) rather than pool every such caller into one shared bucket.
   const ip = clientIp(request.headers);
-  const ipLimit = await durableRateLimit(`register:ip:${ip}`, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MS);
-  if (ipLimit.limited) {
-    return tooManyRequests("Too many registration attempts. Try again later.", ipLimit.retryAfterMs);
+  if (ip) {
+    const ipLimit = await durableRateLimit(`register:ip:${ip}`, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MS);
+    if (ipLimit.limited) {
+      return tooManyRequests("Too many registration attempts. Try again later.", ipLimit.retryAfterMs);
+    }
   }
 
   const body = await request.json().catch(() => null);
@@ -57,7 +63,7 @@ export async function POST(request: Request) {
   const { pilotName, email, password, starterCharacter } = parsed.data;
 
   const emailLimit = await durableRateLimit(
-    `register:ip-email:${ip}:${email.toLowerCase()}`,
+    `register:ip-email:${ip ?? "no-ip"}:${email.toLowerCase()}`,
     REGISTER_MAX_PER_EMAIL,
     REGISTER_WINDOW_MS
   );
@@ -73,11 +79,16 @@ export async function POST(request: Request) {
     let walletAddress: string | undefined;
     try {
       walletAddress = await generateWalletAddress();
-    } catch {
-      // Wallet generation is non-critical
+    } catch (error) {
+      // Non-critical: signIn backfills a missing wallet on the next sign-in.
+      // Logged (without the email, which is PII) so a broken generator shows up.
+      console.error("[register] wallet generation failed; account created without a wallet", {
+        pilotName,
+        error,
+      });
     }
 
-    await economyTx(async (tx) => {
+    const created = await economyTx(async (tx) => {
       // Callsigns are public, so reporting a clash leaks nothing. Checked
       // before the email so that answer never depends on the email either.
       await claimCallsign(tx, pilotName);
@@ -88,7 +99,8 @@ export async function POST(request: Request) {
       });
       if (existing) throw new EmailInUseError();
 
-      await tx.user.create({
+      return tx.user.create({
+        select: { id: true },
         data: {
           name: pilotName,
           email,
@@ -103,6 +115,18 @@ export async function POST(request: Request) {
           },
         },
       });
+    });
+
+    // Sent after the response: awaiting it here would make a successful
+    // sign-up measurably slower than the "email already registered" answer,
+    // re-opening the enumeration side channel. A mail hiccup never fails
+    // sign-up; the player can resend from the banner.
+    after(async () => {
+      try {
+        await issueEmailVerification(created.id);
+      } catch (error) {
+        console.error("[register] could not issue email verification", { userId: created.id, error });
+      }
     });
 
     return NextResponse.json({ ok: true });

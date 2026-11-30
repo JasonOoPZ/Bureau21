@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
+import { buildCsp, generateNonce } from "@/lib/csp";
 
 const APEX_HOST = "bureau21.io";
 const CANONICAL_HOST = "www.bureau21.io";
@@ -44,7 +45,28 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return withCsp(request);
+}
+
+/**
+ * Per-request nonce CSP (see src/lib/csp.ts). Next 16 reads the nonce from
+ * the CSP header on the REQUEST and stamps it on its own scripts, so the
+ * header goes on both the forwarded request and the response. Every page is
+ * already dynamic (the root layout reads cookies), so there is no static
+ * HTML that would be served without the nonce.
+ */
+function withCsp(request: NextRequest): NextResponse {
+  const nonce = generateNonce();
+  const { enforce, reportOnly } = buildCsp(nonce, process.env.NODE_ENV === "development");
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", enforce);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", enforce);
+  response.headers.set("Content-Security-Policy-Report-Only", reportOnly);
+  return response;
 }
 
 export const config = {
