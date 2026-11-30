@@ -17,6 +17,14 @@ const LOGIN_MAX_FAILURES_PER_IP_EMAIL = 8;
 const LOGIN_MAX_FAILURES_PER_IP = 40;
 const LOGIN_RATE_LIMIT_ERROR = "TooManyAttempts";
 
+/**
+ * A cost-12 bcrypt hash (same cost as real accounts) of a throwaway string.
+ * Unknown emails are compared against it so a failed sign-in takes as long
+ * whether or not the account exists, closing the email-enumeration timing
+ * side channel. Not a credential: nothing can sign in with it.
+ */
+const TIMING_DUMMY_HASH = "$2b$12$G22ZmnPuiIp3faRWKq1lFOdDveNwE1wKzCaUYMJAajcM.DKdOoL.O";
+
 function loginLimitKeys(ip: string, email: string) {
   return [
     { key: `login:ip-email:${ip}:${email}`, max: LOGIN_MAX_FAILURES_PER_IP_EMAIL },
@@ -100,6 +108,7 @@ const providers: Array<ReturnType<typeof Credentials> | ReturnType<typeof Google
       // Only failures count against the limit, so a real user is never
       // throttled by their own successful sign-ins.
       if (!user?.hashedPassword) {
+        await bcrypt.compare(password, TIMING_DUMMY_HASH);
         await recordLoginFailure(ip, limiterEmail);
         return null;
       }
