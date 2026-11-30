@@ -1,10 +1,12 @@
 import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { claimOnce, tooManyRequests } from "@/lib/rate-limit";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const CHAT_HISTORY_SIZE = 60;
+const CHAT_COOLDOWN_MS = 3_000;
 
 const messageSchema = z.object({
   body: z.string().min(1).max(500),
@@ -22,17 +24,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Message too short or too long." }, { status: 400 });
   }
 
-  // Rate limit: max 1 message per 3 seconds (check last message time)
-  const lastMsg = await prisma.chatMessage.findFirst({
-    where: { authorId: session.user.id },
-    orderBy: { createdAt: "desc" },
-  });
-
-  if (lastMsg) {
-    const elapsed = (Date.now() - lastMsg.createdAt.getTime()) / 1000;
-    if (elapsed < 3) {
-      return NextResponse.json({ error: "Slow down — 3s cooldown." }, { status: 429 });
-    }
+  // One message per 3 seconds. claimOnce is an atomic insert on a unique
+  // token, so parallel requests cannot all pass a read-then-write check.
+  if (!(await claimOnce(`chat:${session.user.id}`, CHAT_COOLDOWN_MS))) {
+    return tooManyRequests("Slow down — 3s cooldown.", CHAT_COOLDOWN_MS);
   }
 
   const message = await prisma.chatMessage.create({
