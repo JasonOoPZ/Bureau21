@@ -2,6 +2,7 @@ import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { claimOnce, releaseClaim, tooManyRequests } from "@/lib/rate-limit";
 import { getServerSession } from "next-auth";
+import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -49,25 +50,66 @@ export async function POST(request: Request) {
   return NextResponse.json({ message });
 }
 
-export async function GET() {
+const messageSelect = {
+  id: true,
+  body: true,
+  createdAt: true,
+  author: { select: { id: true, name: true } },
+} as const;
+
+/** Chat ids are cuids; anything else is ignored rather than queried. */
+const cursorSchema = z.string().regex(/^[a-z0-9]{8,40}$/i);
+
+const ONLINE_WINDOW_MS = 5 * 60 * 1000;
+
+/**
+ * Pilots active in the last 5 minutes. The same for every reader, so it is
+ * shared across requests for 30s instead of counted on every 5s poll.
+ */
+const getOnlineCount = unstable_cache(
+  () =>
+    prisma.pilotState.count({
+      where: { lastActionAt: { gte: new Date(Date.now() - ONLINE_WINDOW_MS) } },
+    }),
+  ["chat-online-count-v1"],
+  { revalidate: 30 }
+);
+
+/**
+ * GET                 newest 60 messages, oldest first.
+ * GET ?after=<id>     only messages newer than <id> (oldest first, at most 60).
+ *                     Idle polls return an empty list from one indexed query.
+ */
+export async function GET(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  // Newest 60, returned oldest-first for display.
-  const newest = await prisma.chatMessage.findMany({
-    orderBy: { createdAt: "desc" },
-    take: CHAT_HISTORY_SIZE,
-    include: { author: { select: { id: true, name: true } } },
-  });
-  const messages = newest.reverse();
+  const afterParam = new URL(request.url).searchParams.get("after");
+  const after = afterParam && cursorSchema.safeParse(afterParam).success ? afterParam : null;
 
-  // Count pilots active in the last 5 minutes
-  const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000);
-  const onlineCount = await prisma.pilotState.count({
-    where: { lastActionAt: { gte: fiveMinAgo } },
-  });
+  const [messages, onlineCount] = await Promise.all([
+    after
+      ? prisma.chatMessage.findMany({
+          cursor: { id: after },
+          skip: 1,
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          take: CHAT_HISTORY_SIZE,
+          select: messageSelect,
+        })
+      : prisma.chatMessage
+          .findMany({
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: CHAT_HISTORY_SIZE,
+            select: messageSelect,
+          })
+          .then((newest) => newest.reverse()),
+    getOnlineCount(),
+  ]);
 
-  return NextResponse.json({ messages, onlineCount });
+  return NextResponse.json(
+    { messages, onlineCount },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }

@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
+const CHAT_WINDOW = 60;
+const ACTIVE_POLL_MS = 5_000;
+const IDLE_POLL_MS = 15_000;
+const IDLE_AFTER_MS = 2 * 60_000;
+/** Every Nth poll is a full refetch (about once a minute when active). */
+const FULL_RESYNC_EVERY_POLLS = 12;
+
 interface ChatMsg {
   id: string;
   body: string;
@@ -44,38 +51,91 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
     }
   }, [messages, atBottom]);
 
-  const fetchMessages = useCallback(async () => {
-    try {
-      const res = await fetch("/api/game/chat");
-      if (res.ok) {
-        const data = await res.json();
-        const fetched: ChatMsg[] = data.messages.map(
-          (m: { id: string; body: string; author: { id: string; name: string }; createdAt: string }) => ({
-            id: m.id,
-            body: m.body,
-            authorId: m.author?.id ?? "",
-            authorName: m.author?.name ?? "Unknown",
-            createdAt: m.createdAt,
-          })
-        );
-        setMessages((prev) => {
-          // Count by id: the window is a fixed 60, so its length stops growing.
-          const known = new Set(prev.map((m) => m.id));
-          const newMsgCount = fetched.filter((m) => !known.has(m.id)).length;
-          if (newMsgCount > 0 && !atBottom) {
-            setUnread((u) => u + newMsgCount);
-          }
-          return fetched;
-        });
-        if (data.onlineCount != null) setOnlineCount(data.onlineCount);
-      }
-    } catch { /* ignore */ }
-  }, [atBottom]);
+  // Refs so the polling loop never restarts when these change.
+  const atBottomRef = useRef(atBottom);
+  atBottomRef.current = atBottom;
+  // Newest message id the SERVER has sent us. Locally appended sends do not
+  // move it, so a message posted by someone else just before ours is not skipped.
+  const cursorRef = useRef<string | null>(initialMessages.at(-1)?.id ?? null);
+  const lastInputRef = useRef(Date.now());
+  const pollsSinceFullRef = useRef(0);
 
-  // Poll every 5 seconds
+  const fetchMessages = useCallback(async () => {
+    // Incremental by default; a periodic full fetch re-syncs if the cursor
+    // message was ever deleted (an unknown cursor returns nothing).
+    const full = !cursorRef.current || pollsSinceFullRef.current >= FULL_RESYNC_EVERY_POLLS;
+    const url = full ? "/api/game/chat" : `/api/game/chat?after=${encodeURIComponent(cursorRef.current!)}`;
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      const fetched: ChatMsg[] = data.messages.map(
+        (m: { id: string; body: string; author: { id: string; name: string | null }; createdAt: string }) => ({
+          id: m.id,
+          body: m.body,
+          authorId: m.author?.id ?? "",
+          authorName: m.author?.name ?? "Unknown",
+          createdAt: m.createdAt,
+        })
+      );
+      pollsSinceFullRef.current = full ? 0 : pollsSinceFullRef.current + 1;
+      if (fetched.length > 0) cursorRef.current = fetched[fetched.length - 1].id;
+      else if (full) cursorRef.current = null;
+
+      setMessages((prev) => {
+        const known = new Set(prev.map((m) => m.id));
+        const fresh = fetched.filter((m) => !known.has(m.id));
+        if (fresh.length > 0 && !atBottomRef.current) {
+          setUnread((u) => u + fresh.length);
+        }
+        if (full) return fetched;
+        if (fresh.length === 0) return prev;
+        return [...prev, ...fresh].slice(-CHAT_WINDOW);
+      });
+      if (data.onlineCount != null) setOnlineCount(data.onlineCount);
+    } catch { /* ignore: the next poll retries */ }
+  }, []);
+
+  // Poll every 5s while the user is active, every 15s after 2 minutes with no
+  // input, and not at all while the tab is hidden (catch up on return).
   useEffect(() => {
-    const interval = setInterval(fetchMessages, 5_000);
-    return () => clearInterval(interval);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+
+    const schedule = () => {
+      if (stopped || document.hidden) return;
+      const idle = Date.now() - lastInputRef.current > IDLE_AFTER_MS;
+      timer = setTimeout(tick, idle ? IDLE_POLL_MS : ACTIVE_POLL_MS);
+    };
+    const tick = async () => {
+      await fetchMessages();
+      schedule();
+    };
+    const onVisibility = () => {
+      clearTimeout(timer);
+      if (!document.hidden) void tick();
+    };
+    const onInput = () => {
+      const wasIdle = Date.now() - lastInputRef.current > IDLE_AFTER_MS;
+      lastInputRef.current = Date.now();
+      // Leaving idle: don't make the user wait out a 15s timer.
+      if (wasIdle && !document.hidden) {
+        clearTimeout(timer);
+        void tick();
+      }
+    };
+
+    const inputEvents = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
+    inputEvents.forEach((e) => window.addEventListener(e, onInput, { passive: true }));
+    document.addEventListener("visibilitychange", onVisibility);
+    schedule();
+
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      inputEvents.forEach((e) => window.removeEventListener(e, onInput));
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [fetchMessages]);
 
   async function send() {
@@ -211,7 +271,7 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
             {sending ? "..." : "Send"}
           </button>
         </div>
-        <p className="mt-1 text-[9px] text-slate-700">Auto-refreshes every 5s · 3s cooldown between messages</p>
+        <p className="mt-1 text-[9px] text-slate-700">Auto-refreshes every 5s (15s when idle) · 3s cooldown between messages</p>
       </div>
     </div>
   );
