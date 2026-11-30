@@ -1,23 +1,18 @@
-import { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { findUnique, create } = vi.hoisted(() => ({ findUnique: vi.fn(), create: vi.fn() }));
-vi.mock("@/lib/prisma", () => ({ prisma: { pilotState: { findUnique, create } } }));
+const { findUnique, provisionPilot } = vi.hoisted(() => ({ findUnique: vi.fn(), provisionPilot: vi.fn() }));
+vi.mock("@/lib/prisma", () => ({ prisma: { pilotState: { findUnique } } }));
+// #9: every pilot is created through provisionPilot (unique callsign claim,
+// idempotent under parallel calls); #14's starter gear rides on that insert.
+vi.mock("@/lib/pilot-provision", () => ({ provisionPilot }));
 
 import { getOrCreatePilotState } from "@/lib/game-state";
 
 const PILOT = { id: "p1", userId: "u1", callsign: "Ace" };
 
-function uniqueViolation() {
-  return new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
-    code: "P2002",
-    clientVersion: "test",
-  });
-}
-
 beforeEach(() => {
   findUnique.mockReset();
-  create.mockReset();
+  provisionPilot.mockReset();
 });
 
 describe("getOrCreatePilotState", () => {
@@ -26,7 +21,7 @@ describe("getOrCreatePilotState", () => {
     await expect(getOrCreatePilotState("u1", "Ace")).resolves.toBe(PILOT);
     expect(findUnique).toHaveBeenCalledTimes(1);
     expect(findUnique).toHaveBeenCalledWith({ where: { userId: "u1" }, include: undefined });
-    expect(create).not.toHaveBeenCalled();
+    expect(provisionPilot).not.toHaveBeenCalled();
   });
 
   it("only joins the relations the caller asks for", async () => {
@@ -35,22 +30,29 @@ describe("getOrCreatePilotState", () => {
     expect(findUnique).toHaveBeenCalledWith({ where: { userId: "u1" }, include: { inventory: true } });
   });
 
-  it("creates a missing pilot, then reads it back", async () => {
+  it("provisions a missing pilot, then reads it back with the same include", async () => {
     findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(PILOT);
-    create.mockResolvedValueOnce({ id: "p1" });
-    await expect(getOrCreatePilotState("u1", "  Ace  ")).resolves.toBe(PILOT);
-    expect(create.mock.calls[0][0].data).toMatchObject({ userId: "u1", callsign: "Ace" });
+    provisionPilot.mockResolvedValueOnce(undefined);
+    await expect(getOrCreatePilotState("u1", "  Ace  ", { inventory: true })).resolves.toBe(PILOT);
+    expect(provisionPilot).toHaveBeenCalledWith("u1", "  Ace  ");
+    expect(findUnique).toHaveBeenLastCalledWith({ where: { userId: "u1" }, include: { inventory: true } });
   });
 
-  it("re-reads the winner's row when a parallel request created it first (P2002)", async () => {
+  it("returns the winner's row when a parallel request provisioned first (provision is a no-op)", async () => {
     findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(PILOT);
-    create.mockRejectedValueOnce(uniqueViolation());
+    provisionPilot.mockResolvedValueOnce(undefined);
     await expect(getOrCreatePilotState("u1", "Ace")).resolves.toBe(PILOT);
   });
 
-  it("rethrows errors that are not a unique violation", async () => {
+  it("propagates provisioning errors", async () => {
     findUnique.mockResolvedValueOnce(null);
-    create.mockRejectedValueOnce(new Error("db down"));
+    provisionPilot.mockRejectedValueOnce(new Error("db down"));
     await expect(getOrCreatePilotState("u1", "Ace")).rejects.toThrow("db down");
+  });
+
+  it("throws if the pilot is still missing after provisioning", async () => {
+    findUnique.mockResolvedValue(null);
+    provisionPilot.mockResolvedValueOnce(undefined);
+    await expect(getOrCreatePilotState("u1", "Ace")).rejects.toThrow("could not be created");
   });
 });

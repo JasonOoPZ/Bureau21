@@ -7,7 +7,14 @@ const verificationToken = vi.hoisted(() => ({
   create: vi.fn(),
   deleteMany: vi.fn(),
 }));
-vi.mock("@/lib/prisma", () => ({ prisma: { verificationToken } }));
+// #9: limiter hits live in RateLimitHit; claims (chat cooldown) stay on VerificationToken.
+const rateLimitHit = vi.hoisted(() => ({
+  count: vi.fn(),
+  findFirst: vi.fn(),
+  create: vi.fn(),
+  deleteMany: vi.fn(),
+}));
+vi.mock("@/lib/prisma", () => ({ prisma: { verificationToken, rateLimitHit } }));
 
 import { Prisma } from "@prisma/client";
 import {
@@ -24,8 +31,11 @@ const NOW = new Date("2026-01-01T12:00:00Z");
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW });
   for (const fn of Object.values(verificationToken)) fn.mockReset();
+  for (const fn of Object.values(rateLimitHit)) fn.mockReset();
   verificationToken.deleteMany.mockResolvedValue({ count: 0 });
   verificationToken.create.mockResolvedValue({});
+  rateLimitHit.deleteMany.mockResolvedValue({ count: 0 });
+  rateLimitHit.create.mockResolvedValue({});
   // Never trigger the probabilistic sweep unless a test asks for it.
   vi.spyOn(Math, "random").mockReturnValue(0.99);
 });
@@ -35,76 +45,75 @@ afterEach(() => {
 });
 
 describe("isRateLimited", () => {
-  it("counts only live rows for a hashed identifier (no raw key stored)", async () => {
-    verificationToken.count.mockResolvedValue(1);
+  it("counts only live rows for a hashed key (no raw key stored)", async () => {
+    rateLimitHit.count.mockResolvedValue(1);
     const result = await isRateLimited("login:alice@example.com", 3, 60_000);
 
     expect(result).toEqual({ limited: false, remaining: 2, retryAfterMs: 0 });
-    const where = verificationToken.count.mock.calls[0][0].where;
-    expect(where.identifier).toMatch(/^rl:[0-9a-f]{64}$/);
-    expect(where.identifier).not.toContain("alice");
+    const where = rateLimitHit.count.mock.calls[0][0].where;
+    expect(where.key).toMatch(/^[0-9a-f]{64}$/);
+    expect(where.key).not.toContain("alice");
     expect(where.expires).toEqual({ gt: NOW });
   });
 
   it("is limited at the maximum and retries when the oldest hit expires", async () => {
-    verificationToken.count.mockResolvedValue(3);
-    verificationToken.findFirst.mockResolvedValue({ expires: new Date(NOW.getTime() + 42_000) });
+    rateLimitHit.count.mockResolvedValue(3);
+    rateLimitHit.findFirst.mockResolvedValue({ expires: new Date(NOW.getTime() + 42_000) });
     await expect(isRateLimited("k", 3, 60_000)).resolves.toEqual({ limited: true, remaining: 0, retryAfterMs: 42_000 });
   });
 
   it("falls back to the full window if the oldest row vanished", async () => {
-    verificationToken.count.mockResolvedValue(5);
-    verificationToken.findFirst.mockResolvedValue(null);
+    rateLimitHit.count.mockResolvedValue(5);
+    rateLimitHit.findFirst.mockResolvedValue(null);
     await expect(isRateLimited("k", 3, 60_000)).resolves.toMatchObject({ limited: true, retryAfterMs: 60_000 });
   });
 
-  it("uses the same identifier for the same key and different ones for different keys", async () => {
-    verificationToken.count.mockResolvedValue(0);
+  it("uses the same key hash for the same key and different ones for different keys", async () => {
+    rateLimitHit.count.mockResolvedValue(0);
     await isRateLimited("a", 1, 1_000);
     await isRateLimited("a", 1, 1_000);
     await isRateLimited("b", 1, 1_000);
-    const ids = verificationToken.count.mock.calls.map((c) => c[0].where.identifier);
-    expect(ids[0]).toBe(ids[1]);
-    expect(ids[0]).not.toBe(ids[2]);
+    const keys = rateLimitHit.count.mock.calls.map((c) => c[0].where.key);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[0]).not.toBe(keys[2]);
   });
 });
 
 describe("recordRateLimitHit", () => {
-  it("stores a row that expires after the window", async () => {
+  it("stores a RateLimitHit row that expires after the window, and nothing in VerificationToken", async () => {
     await recordRateLimitHit("k", 60_000);
-    const data = verificationToken.create.mock.calls[0][0].data;
-    expect(data.identifier).toMatch(/^rl:/);
+    const data = rateLimitHit.create.mock.calls[0][0].data;
+    expect(data.key).toMatch(/^[0-9a-f]{64}$/);
     expect(data.expires).toEqual(new Date(NOW.getTime() + 60_000));
-    expect(data.token).toMatch(/^[0-9a-f]{48}$/);
-    expect(verificationToken.deleteMany).not.toHaveBeenCalled();
+    expect(rateLimitHit.deleteMany).not.toHaveBeenCalled();
+    expect(verificationToken.create).not.toHaveBeenCalled();
   });
 
-  it("occasionally sweeps expired limiter rows, scoped to the rl: prefix", async () => {
+  it("occasionally sweeps expired limiter rows", async () => {
     vi.spyOn(Math, "random").mockReturnValue(0);
     await recordRateLimitHit("k", 60_000);
-    expect(verificationToken.deleteMany).toHaveBeenCalledWith({
-      where: { identifier: { startsWith: "rl:" }, expires: { lt: NOW } },
-    });
+    expect(rateLimitHit.deleteMany).toHaveBeenCalledWith({ where: { expires: { lt: NOW } } });
+    expect(verificationToken.deleteMany).not.toHaveBeenCalled();
   });
 });
 
 describe("durableRateLimit", () => {
   it("records a hit when allowed", async () => {
-    verificationToken.count.mockResolvedValue(0);
+    rateLimitHit.count.mockResolvedValue(0);
     await expect(durableRateLimit("k", 2, 60_000)).resolves.toEqual({ limited: false, remaining: 1, retryAfterMs: 0 });
-    expect(verificationToken.create).toHaveBeenCalledTimes(1);
+    expect(rateLimitHit.create).toHaveBeenCalledTimes(1);
   });
 
   it("does not record a hit when limited", async () => {
-    verificationToken.count.mockResolvedValue(2);
-    verificationToken.findFirst.mockResolvedValue({ expires: new Date(NOW.getTime() + 1_000) });
+    rateLimitHit.count.mockResolvedValue(2);
+    rateLimitHit.findFirst.mockResolvedValue({ expires: new Date(NOW.getTime() + 1_000) });
     await expect(durableRateLimit("k", 2, 60_000)).resolves.toMatchObject({ limited: true });
-    expect(verificationToken.create).not.toHaveBeenCalled();
+    expect(rateLimitHit.create).not.toHaveBeenCalled();
   });
 
   it("degrades to the in-memory limiter (not fail-open) when the database is down", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    verificationToken.count.mockRejectedValue(new Error("db down"));
+    rateLimitHit.count.mockRejectedValue(new Error("db down"));
     const key = `outage-${Math.random()}`;
     expect((await durableRateLimit(key, 1, 60_000)).limited).toBe(false);
     expect((await durableRateLimit(key, 1, 60_000)).limited).toBe(true);

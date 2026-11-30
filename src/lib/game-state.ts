@@ -1,12 +1,10 @@
 import type { Mission, Prisma } from "@prisma/client";
-import { isUniqueViolation } from "@/lib/prisma-errors";
 import { GAME_CONSTANTS, INVENTORY_CAP, xpForLevel } from "@/lib/constants";
-import { defaultStarterCharacter } from "@/lib/starter-characters";
 import { rollItemDrop } from "@/lib/item-data";
+import { provisionPilot } from "@/lib/pilot-provision";
 import type { Rng } from "@/lib/secure-random";
 import { prisma } from "@/lib/prisma";
 import { DAILY_CONTRACT_TITLE_PREFIX } from "@/lib/daily-contracts";
-import { starterGearItems } from "@/lib/starter-gear";
 
 export { applyPassiveRegeneration } from "@/lib/vitals";
 
@@ -16,23 +14,15 @@ export type PilotInclude = Pick<Prisma.PilotStateInclude, "inventory" | "mission
 export type PilotWith<I extends PilotInclude> = Prisma.PilotStateGetPayload<{ include: I }>;
 
 /**
- * Create the pilot row for a user. The ONE place a pilot is created lazily, so
- * anything that must happen on creation (starter gear, contracts) hooks here.
- * Throws P2002 when another request created the pilot first.
+ * Create the pilot row for a user. The ONE lazy creation entry point (#17), so
+ * anything that must happen on creation hooks here. It goes through
+ * `provisionPilot` (#9), which claims a unique callsign exactly like
+ * registration and OAuth sign-in, issues the starter gear (#14) in the same
+ * insert, and is idempotent: a pilot that already exists, or that a parallel
+ * request creates first, is left alone.
  */
 export async function createPilotState(userId: string, displayName?: string | null): Promise<void> {
-  const callsign = (displayName?.trim() || "Rookie Pilot").slice(0, 24);
-  await prisma.pilotState.create({
-    data: {
-      userId,
-      callsign,
-      characterSlug: defaultStarterCharacter,
-      appearanceNeedsSetup: true,
-      // Issued at enrollment; only on first creation, so never regranted.
-      inventory: { create: starterGearItems() },
-    },
-    select: { id: true },
-  });
+  await provisionPilot(userId, displayName);
 }
 
 /**
@@ -42,9 +32,6 @@ export async function createPilotState(userId: string, displayName?: string | nu
  * old upsert was a write every call, and it always joined the full inventory
  * and missions. Pass `include` for the relations you actually read, e.g.
  * `getOrCreatePilotState(id, name, { inventory: true })`.
- *
- * Race-safe: two first requests may both miss and both try to create; the
- * loser gets P2002 (unique userId) and re-reads the winner's row.
  */
 export async function getOrCreatePilotState<I extends PilotInclude = Record<never, never>>(
   userId: string,
@@ -57,11 +44,7 @@ export async function getOrCreatePilotState<I extends PilotInclude = Record<neve
   const existing = await find();
   if (existing) return existing;
 
-  try {
-    await createPilotState(userId, displayName);
-  } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
-  }
+  await createPilotState(userId, displayName);
 
   const created = await find();
   if (!created) throw new Error(`Pilot for user ${userId} could not be created.`);
@@ -101,29 +84,6 @@ export function missionAction(title: string): string | null {
   return MISSION_CONFIGS.find((config) => config.title === title)?.action ?? null;
 }
 
-/** Ranks duplicates of one mission: completed first, then most progress, then oldest. */
-function isBetterMission(candidate: Mission, incumbent: Mission): boolean {
-  if (candidate.completed !== incumbent.completed) return candidate.completed;
-  if (candidate.currentCount !== incumbent.currentCount) {
-    return candidate.currentCount > incumbent.currentCount;
-  }
-  return candidate.createdAt.getTime() < incumbent.createdAt.getTime();
-}
-
-/**
- * One mission per title. Rows duplicated by the old check-then-insert race are
- * collapsed to a single canonical row (a completed copy wins, so a mission
- * that already paid out can never be progressed and paid a second time).
- */
-export function canonicalMissions(missions: Mission[]): Mission[] {
-  const byTitle = new Map<string, Mission>();
-  for (const mission of missions) {
-    const incumbent = byTitle.get(mission.title);
-    if (!incumbent || isBetterMission(mission, incumbent)) byTitle.set(mission.title, mission);
-  }
-  return [...byTitle.values()];
-}
-
 /** The one-time missions only; daily contracts share the table (daily-contracts.ts). */
 function permanentMissionsOf(pilotId: string) {
   return { pilotId, NOT: { title: { startsWith: DAILY_CONTRACT_TITLE_PREFIX } } };
@@ -135,35 +95,28 @@ function missingMissionConfigs(missions: Mission[]) {
 }
 
 /**
- * Idempotent mission setup. There is no unique constraint on (pilotId, title),
- * so creation runs in a transaction that first row-locks the pilot: concurrent
- * callers queue on the lock and each re-reads the missions the previous one
- * created, so a mission is inserted at most once.
+ * Idempotent mission setup. `Mission` is unique on (pilotId, title), so the
+ * insert simply skips rows that already exist: concurrent callers cannot
+ * create a mission twice, and no lock or read-time dedupe is needed.
  */
 export async function getOrCreateMissions(pilotId: string): Promise<Mission[]> {
   const existing = await prisma.mission.findMany({ where: permanentMissionsOf(pilotId) });
-  if (missingMissionConfigs(existing).length === 0) return canonicalMissions(existing);
+  const missing = missingMissionConfigs(existing);
+  if (missing.length === 0) return existing;
 
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "PilotState" WHERE "id" = ${pilotId} FOR UPDATE`;
-
-    const current = await tx.mission.findMany({ where: permanentMissionsOf(pilotId) });
-    const missing = missingMissionConfigs(current);
-    if (missing.length === 0) return canonicalMissions(current);
-
-    await tx.mission.createMany({
-      data: missing.map((config) => ({
-        pilotId,
-        title: config.title,
-        description: config.description,
-        targetCount: config.count,
-        rewardXp: config.xp,
-        rewardCredits: config.credits,
-      })),
-    });
-
-    return canonicalMissions(await tx.mission.findMany({ where: permanentMissionsOf(pilotId) }));
+  await prisma.mission.createMany({
+    data: missing.map((config) => ({
+      pilotId,
+      title: config.title,
+      description: config.description,
+      targetCount: config.count,
+      rewardXp: config.xp,
+      rewardCredits: config.credits,
+    })),
+    skipDuplicates: true,
   });
+
+  return prisma.mission.findMany({ where: permanentMissionsOf(pilotId) });
 }
 
 export interface LootDrop {

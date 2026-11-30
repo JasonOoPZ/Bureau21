@@ -44,6 +44,8 @@ export async function POST() {
     callsign: pilot.callsign,
     level: pilot.level,
     lifeForce: pilot.lifeForce,
+    // Allocated HP (#9) is part of the pilot's maximum in the pit too.
+    bonusLifeForce: pilot.bonusLifeForce,
     strength: pilot.strength,
     speed: pilot.speed,
     confidence: pilot.confidence,
