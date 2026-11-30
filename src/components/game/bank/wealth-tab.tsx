@@ -77,7 +77,7 @@ function NewPosition({ tokens, hasLimitlessCard, investments, wealthDays, setWea
           <div className="text-xs font-bold uppercase tracking-wide text-warning">One Position Per Type</div>
           <div className="mt-0.5 text-[12px] text-ink-muted">
             Only <span className="font-bold text-ink">1 investment per tier</span> is allowed. Duplicates are blocked.
-            Greyed-out tiers are already active in your portfolio. Yield accrues daily at <span className="font-bold text-accent">midnight UTC</span>.
+            Greyed-out tiers are already active in your portfolio. Yield accrues once every <span className="font-bold text-accent">24 hours</span> from when you invest.
           </div>
         </div>
       </div>
