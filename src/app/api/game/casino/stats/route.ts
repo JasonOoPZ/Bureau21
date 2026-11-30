@@ -1,15 +1,13 @@
-import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id)
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
   const pilot = await prisma.pilotState.findUnique({
-    where: { userId: session.user.id },
+    where: { userId: auth.userId },
     select: { id: true },
   });
   if (!pilot)

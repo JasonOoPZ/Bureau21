@@ -1,7 +1,7 @@
-import { authOptions } from "@/auth";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -14,10 +14,10 @@ const updateSchema = z.object({
 const removeSchema = z.object({ id: z.string().min(1) });
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const entries = await prisma.watchlist.findMany({
     where: { pilotId: pilot.id },
@@ -41,14 +41,16 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("watchlist", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = addSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const target = await prisma.pilotState.findFirst({
     where: { callsign: { equals: parsed.data.targetCallsign, mode: "insensitive" } },
@@ -86,14 +88,16 @@ export async function POST(request: Request) {
 }
 
 export async function PUT(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("watchlist", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = updateSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const entry = await prisma.watchlist.findFirst({
     where: { id: parsed.data.id, pilotId: pilot.id },
@@ -112,14 +116,16 @@ export async function PUT(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("watchlist", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = removeSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const entry = await prisma.watchlist.findFirst({
     where: { id: parsed.data.id, pilotId: pilot.id },

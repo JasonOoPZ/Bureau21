@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { FIGHT_PIT_BALANCE } from "@/lib/balance";
 import { panicGainOnLoss, resolvePvpBattle, simulateWinChance, type PvpPilotInput } from "@/lib/battle-engine";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
@@ -8,17 +7,18 @@ import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
 import { secureRandom } from "@/lib/secure-random";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("fight-pit", auth.userId);
+  if (limited) return limited;
 
   // Regenerated Life Force is persisted first, so the fight uses current LF.
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name, { inventory: true });
+  const pilot = await loadPilotForPlay(auth.userId, auth.name, { inventory: true });
   const spend = planMotivationSpend(pilot, FIGHT_PIT_BALANCE.MOTIVATION_COST);
 
   if (spend.available < FIGHT_PIT_BALANCE.MOTIVATION_COST) {
@@ -72,7 +72,7 @@ export async function POST() {
   // exactly one. LF is written as the damage taken, never as an absolute.
   const updated = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { ...spend.guard, lifeForce: pilot.lifeForce, credits: { gte: entryFee } },
     {
       ...spend.data,
@@ -89,7 +89,7 @@ export async function POST() {
     );
   }
 
-  await settleLevelProgression(prisma, session.user.id);
+  await settleLevelProgression(prisma, auth.userId);
   if (won) await recordContractProgress(pilot.id, "pit_win");
 
   return NextResponse.json({

@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import type { ContractAction } from "@/lib/daily-contracts";
 import { getDailyContracts, recordContractProgress } from "@/lib/daily-contracts-store";
 import { economyTx, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
@@ -20,7 +19,8 @@ import { secureRandom } from "@/lib/secure-random";
 import { isHullTooLowToPatrol, patrolRewardMultiplier, scanFuelCost } from "@/lib/station-actions";
 import { HULL_CAP, maxLifeForce } from "@/lib/vitals";
 import type { Mission } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -88,12 +88,11 @@ async function progressMission(userId: string, mission: Mission): Promise<boolea
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("action", auth.userId, 60);
+  if (limited) return limited;
+  const userId = auth.userId;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -103,7 +102,7 @@ export async function POST(request: Request) {
   }
 
   const action = parsed.data.action;
-  const loaded = await getOrCreatePilotState(userId, session.user.name, { inventory: true });
+  const loaded = await getOrCreatePilotState(userId, auth.name, { inventory: true });
 
   // Check cooldown
   if (!checkCooldown(loaded.lastActionAt, COOLDOWN_SECONDS)) {

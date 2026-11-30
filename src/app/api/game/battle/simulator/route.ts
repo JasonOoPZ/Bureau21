@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
@@ -6,7 +5,8 @@ import { secureInt } from "@/lib/secure-random";
 import { SIMULATOR_BALANCE } from "@/lib/balance";
 import { GAME_CONSTANTS, levelGambleMinXp, xpForLevel } from "@/lib/constants";
 import { maxLifeForce } from "@/lib/vitals";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -27,10 +27,10 @@ function resolveSimReset(trainsToday: number, lastTrainAt: Date | null): { train
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   const { trainsToday } = resolveSimReset(pilot.simTrainsToday, pilot.lastSimTrainAt);
   const remaining = Math.max(0, GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY - trainsToday);
 
@@ -49,14 +49,16 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("simulator", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   const { trainsToday } = resolveSimReset(pilot.simTrainsToday, pilot.lastSimTrainAt);
 
   if (trainsToday >= GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY) {
@@ -100,7 +102,7 @@ export async function POST(request: Request) {
   const now = new Date();
   const claimed = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     {
       simTrainsToday: pilot.simTrainsToday,
       lastSimTrainAt: pilot.lastSimTrainAt,
@@ -134,10 +136,10 @@ export async function POST(request: Request) {
     // Level-up refill: raise LF to the new max, but never lower LF that is
     // already above it (allocated HP).
     const newMax = maxLifeForce({ level: claimed.level });
-    await guardedPilotUpdate(prisma, session.user.id, { lifeForce: { lt: newMax } }, { lifeForce: newMax });
+    await guardedPilotUpdate(prisma, auth.userId, { lifeForce: { lt: newMax } }, { lifeForce: newMax });
   }
 
-  const settled = type === "xp" ? await settleLevelProgression(prisma, session.user.id) : null;
+  const settled = type === "xp" ? await settleLevelProgression(prisma, auth.userId) : null;
   const progressed = { level: settled?.level ?? claimed.level, xp: settled?.xp ?? claimed.xp };
 
   const remaining = Math.max(0, GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY - newTrainCount);

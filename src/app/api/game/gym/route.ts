@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { GYM_TRAINING } from "@/lib/balance";
 import { GAME_CONSTANTS, computeGymEnergy, getConfidenceCap } from "@/lib/constants";
 import { guardedPilotUpdate } from "@/lib/economy";
@@ -7,7 +6,8 @@ import { hktDayNumber } from "@/lib/hkt";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -23,10 +23,10 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("gym", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   const training = parsed.data.training as TrainingType;
   const option = TRAINING_OPTIONS[training];
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   // Resolve energy (refills at midnight HKT)
   const now = new Date();
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
   // are rejected and must retry against the reduced energy.
   const trained = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { gymEnergy: pilot.gymEnergy, lastGymEnergyAt: pilot.lastGymEnergyAt },
     {
       gymEnergy: currentEnergy - option.cost,
@@ -137,12 +137,10 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const now = new Date();
   const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot, now);
@@ -152,7 +150,7 @@ export async function GET() {
     // a slow GET would hand back a full bar that a POST already spent.
     await guardedPilotUpdate(
       prisma,
-      session.user.id,
+      auth.userId,
       { gymEnergy: pilot.gymEnergy, lastGymEnergyAt: pilot.lastGymEnergyAt },
       { gymEnergy: currentEnergy, lastGymEnergyAt: now }
     );
