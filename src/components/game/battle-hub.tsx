@@ -120,7 +120,7 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
             onChange={(e) => setCallsign(e.target.value)}
             placeholder="Enter callsign..."
             maxLength={40}
-            className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+            className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
           />
           <button
             type="submit"
@@ -180,7 +180,7 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
 
           <div>
             <p className="text-[10px] text-slate-500 mb-1">Combat Log</p>
-            <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded border border-slate-800 bg-black/80 p-2 font-mono text-[9px] leading-relaxed text-slate-300">
+            <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded border border-slate-800 bg-black/80 p-2 font-mono text-[11px] leading-relaxed text-slate-300">
               {outcome.logText}
             </pre>
           </div>

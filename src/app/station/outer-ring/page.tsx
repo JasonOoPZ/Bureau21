@@ -30,9 +30,9 @@ export default async function OuterRingPage() {
         <PixelBanner scene="outer-ring" title="Outer Ring" subtitle="The station's most dangerous frontier. Ancient war machines and legendary threats await.">
           <div className="flex items-center gap-3 text-[11px]">
             <span className="text-slate-400">Level <span className="text-cyan-300 font-semibold">{pilot.level}</span></span>
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-400">|</span>
             <span className="text-slate-400">Life Force <span className="text-rose-400 font-semibold">{pilot.lifeForce}</span></span>
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-400">|</span>
             <span className="text-slate-400">Credits <span className="text-amber-300 font-semibold">{pilot.credits.toLocaleString("en-US")}</span></span>
           </div>
         </PixelBanner>

@@ -141,7 +141,7 @@ export function SlotsGame({ initialCredits }: { initialCredits: number }) {
           </button>
         </div>
 
-        <div className="text-xs text-slate-600 text-center space-y-0.5">
+        <div className="text-xs text-slate-400 text-center space-y-0.5">
           <p>Triple 🎰 = 50x | Triple 💎 = 20x | Triple ⚡ = 10x</p>
           <p>Triple 🔥 = 5x | Triple 💀 = 3x | Triple 🪙 = 2x | Pair = 1.2x</p>
         </div>

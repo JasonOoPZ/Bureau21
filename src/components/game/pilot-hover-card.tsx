@@ -112,7 +112,7 @@ export function PilotHoverCard({ userId, children, className }: Props) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-black text-slate-100 truncate">{preview.callsign}</div>
-                  <div className="text-[9px] uppercase tracking-widest text-slate-500">
+                  <div className="text-[11px] uppercase tracking-widest text-slate-500">
                     Lvl {preview.level} · <span className={ROLE_COLORS[preview.role] ?? "text-slate-500"}>{preview.role}</span>
                   </div>
                 </div>
@@ -121,15 +121,15 @@ export function PilotHoverCard({ userId, children, className }: Props) {
               {/* Stats grid */}
               <div className="grid grid-cols-3 gap-1.5">
                 <div className="rounded-md bg-black/40 border border-slate-800/40 p-1.5 text-center">
-                  <div className="text-[8px] uppercase text-slate-500">XP</div>
+                  <div className="text-[10px] uppercase text-slate-500">XP</div>
                   <div className="text-[11px] font-bold text-emerald-400 font-mono">{preview.xp.toLocaleString("en-US")}</div>
                 </div>
                 <div className="rounded-md bg-black/40 border border-slate-800/40 p-1.5 text-center">
-                  <div className="text-[8px] uppercase text-slate-500">Kills</div>
+                  <div className="text-[10px] uppercase text-slate-500">Kills</div>
                   <div className="text-[11px] font-bold text-red-400 font-mono">{preview.kills}</div>
                 </div>
                 <div className="rounded-md bg-black/40 border border-slate-800/40 p-1.5 text-center">
-                  <div className="text-[8px] uppercase text-slate-500">STR</div>
+                  <div className="text-[10px] uppercase text-slate-500">STR</div>
                   <div className="text-[11px] font-bold text-amber-400 font-mono">{preview.strength}</div>
                 </div>
               </div>

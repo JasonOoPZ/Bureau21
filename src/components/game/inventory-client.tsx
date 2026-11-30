@@ -166,7 +166,7 @@ export function InventoryClient({
       {/* Item grid */}
       {visible.length === 0 ? (
         <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-          <p className="text-[11px] text-slate-600">
+          <p className="text-[11px] text-slate-400">
             {items.length === 0
               ? "Your inventory is empty. Complete field ops or buy from the Armory."
               : "No items match this filter."}
@@ -186,7 +186,7 @@ export function InventoryClient({
                 }`}
               >
                 {item.equipped && (
-                  <span className="absolute right-2 top-2 rounded border border-emerald-800/60 bg-emerald-900/40 px-1.5 py-0.5 text-[8px] uppercase tracking-widest text-emerald-400">
+                  <span className="absolute right-2 top-2 rounded border border-emerald-800/60 bg-emerald-900/40 px-1.5 py-0.5 text-[10px] uppercase tracking-widest text-emerald-400">
                     Equipped
                   </span>
                 )}
@@ -363,7 +363,7 @@ function SpecialItemOverlay({
               <div className="absolute inset-0 opacity-20" style={{ background: `repeating-linear-gradient(45deg, transparent, transparent 20px, ${isGodCard ? "rgba(168,85,247,0.1)" : "rgba(234,179,8,0.1)"} 20px, ${isGodCard ? "rgba(168,85,247,0.1)" : "rgba(234,179,8,0.1)"} 21px)` }} />
               {/* Top bar */}
               <div className={`absolute top-0 left-0 right-0 h-8 ${isGodCard ? "bg-gradient-to-r from-purple-700/30 via-purple-500/20 to-purple-700/30" : "bg-gradient-to-r from-yellow-700/30 via-yellow-500/20 to-yellow-700/30"} flex items-center px-4`}>
-                <span className={`text-[8px] uppercase tracking-[0.3em] ${isGodCard ? "text-purple-500/80" : "text-yellow-500/80"} font-bold`}>{isGodCard ? "Bureau 21 · Mythic Access" : "Bureau 21 · Private Banking"}</span>
+                <span className={`text-[10px] uppercase tracking-[0.3em] ${isGodCard ? "text-purple-500/80" : "text-yellow-500/80"} font-bold`}>{isGodCard ? "Bureau 21 · Mythic Access" : "Bureau 21 · Private Banking"}</span>
               </div>
               {/* Card content */}
               <div className="absolute inset-0 flex flex-col justify-center items-center pt-4">
@@ -374,12 +374,12 @@ function SpecialItemOverlay({
               <div className="absolute bottom-0 left-0 right-0 px-4 pb-2.5 pt-1 bg-gradient-to-t from-black/60">
                 <div className="flex justify-between items-end">
                   <div>
-                    <div className={`text-[8px] uppercase tracking-wider ${isGodCard ? "text-purple-600/60" : "text-yellow-600/60"}`}>Cardholder</div>
+                    <div className={`text-[10px] uppercase tracking-wider ${isGodCard ? "text-purple-600/60" : "text-yellow-600/60"}`}>Cardholder</div>
                     <div className={`text-[11px] font-bold ${accentText} font-mono`}>{pilotCallsign ?? "——"}</div>
                   </div>
                   <div className="text-right">
-                    <div className={`text-[8px] uppercase tracking-wider ${isGodCard ? "text-purple-600/60" : "text-yellow-600/60"}`}>Pilot ID</div>
-                    <div className={`text-[9px] font-mono ${isGodCard ? "text-purple-400/80" : "text-yellow-400/80"}`}>{maskedId}</div>
+                    <div className={`text-[10px] uppercase tracking-wider ${isGodCard ? "text-purple-600/60" : "text-yellow-600/60"}`}>Pilot ID</div>
+                    <div className={`text-[11px] font-mono ${isGodCard ? "text-purple-400/80" : "text-yellow-400/80"}`}>{maskedId}</div>
                   </div>
                 </div>
               </div>
@@ -404,14 +404,14 @@ function SpecialItemOverlay({
 
           {/* Cardholder details */}
           <div className={`rounded-xl border ${isGodCard ? "border-purple-800/30 bg-purple-950/10" : "border-yellow-800/30 bg-yellow-950/10"} p-4 space-y-2`}>
-            <div className={`text-[9px] uppercase tracking-[0.15em] ${accentDim} font-semibold text-center mb-2`}>Cardholder Information</div>
+            <div className={`text-[11px] uppercase tracking-[0.15em] ${accentDim} font-semibold text-center mb-2`}>Cardholder Information</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="text-center">
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Callsign</div>
+                <div className="text-[11px] uppercase tracking-wider text-slate-500">Callsign</div>
                 <div className={`text-sm font-bold ${accentText}`}>{pilotCallsign ?? "——"}</div>
               </div>
               <div className="text-center">
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Pilot ID</div>
+                <div className="text-[11px] uppercase tracking-wider text-slate-500">Pilot ID</div>
                 <div className="text-xs font-mono text-slate-400">{maskedId}</div>
               </div>
             </div>

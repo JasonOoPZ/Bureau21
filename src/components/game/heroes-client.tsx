@@ -155,7 +155,7 @@ function HeroCard({
             ? "bg-slate-800 border-slate-600 text-slate-300 hover:bg-red-900/40 hover:border-red-700 hover:text-red-300"
             : canActivate
             ? "bg-slate-800 border-slate-600 text-slate-300 hover:bg-emerald-900/40 hover:border-emerald-700 hover:text-emerald-300"
-            : "opacity-40 cursor-not-allowed bg-slate-900 border-slate-800 text-slate-600"
+            : "opacity-40 cursor-not-allowed bg-slate-900 border-slate-800 text-slate-400"
         }`}
       >
         {isToggling ? "…" : record.active ? "Deactivate" : activeCount >= HERO_MAX_ACTIVE ? "Squad Full" : "Activate"}

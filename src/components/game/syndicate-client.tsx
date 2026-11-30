@@ -143,19 +143,19 @@ export function SyndicateClient({
               )}
               <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <div className="rounded border border-slate-700 bg-slate-900/40 p-2">
-                  <p className="text-[9px] text-slate-500 uppercase tracking-wider">Role</p>
+                  <p className="text-[11px] text-slate-500 uppercase tracking-wider">Role</p>
                   <p className="text-[11px] text-purple-300 font-semibold capitalize mt-0.5">{role}</p>
                 </div>
                 <div className="rounded border border-slate-700 bg-slate-900/40 p-2">
-                  <p className="text-[9px] text-slate-500 uppercase tracking-wider">Members</p>
+                  <p className="text-[11px] text-slate-500 uppercase tracking-wider">Members</p>
                   <p className="text-[11px] text-slate-300 font-semibold mt-0.5">{current.memberCount}</p>
                 </div>
                 <div className="rounded border border-slate-700 bg-slate-900/40 p-2">
-                  <p className="text-[9px] text-slate-500 uppercase tracking-wider">Treasury</p>
+                  <p className="text-[11px] text-slate-500 uppercase tracking-wider">Treasury</p>
                   <p className="text-[11px] text-amber-300 font-semibold font-mono mt-0.5">{current.treasury}</p>
                 </div>
                 <div className="rounded border border-slate-700 bg-slate-900/40 p-2">
-                  <p className="text-[9px] text-slate-500 uppercase tracking-wider">Status</p>
+                  <p className="text-[11px] text-slate-500 uppercase tracking-wider">Status</p>
                   <p className="text-[11px] text-cyan-300 font-semibold mt-0.5">Active</p>
                 </div>
               </div>
@@ -219,7 +219,7 @@ export function SyndicateClient({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-[10px] text-slate-400 uppercase tracking-wider">Syndicate Name</label>
-              <span className="text-[9px] text-slate-600">{createName.length}/40</span>
+              <span className="text-[11px] text-slate-400">{createName.length}/40</span>
             </div>
             <input aria-label="Syndicate name"
               value={createName}
@@ -228,7 +228,7 @@ export function SyndicateClient({
               placeholder="e.g. Void Corsairs"
               className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[12px] text-slate-200 placeholder-slate-600 focus:border-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition"
             />
-            <p className="mt-1 text-[9px] text-slate-600">
+            <p className="mt-1 text-[11px] text-slate-400">
               {createName.length < 3 ? "✗ Minimum 3 characters" : "✓ Valid"}
             </p>
           </div>
@@ -247,7 +247,7 @@ export function SyndicateClient({
                   placeholder="VOIDC"
                   className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[12px] font-mono text-purple-300 placeholder-slate-600 focus:border-purple-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition"
                 />
-                <p className="mt-1 text-[9px] text-slate-600">
+                <p className="mt-1 text-[11px] text-slate-400">
                   {createTag.length === 0 ? "Min 2 chars required" : createTag.length < 2 ? `${2 - createTag.length} more needed` : "✓ Valid"}
                 </p>
               </div>
@@ -261,7 +261,7 @@ export function SyndicateClient({
           <div>
             <div className="flex items-center justify-between mb-1">
               <label className="text-[10px] text-slate-400 uppercase tracking-wider">Description (Optional)</label>
-              <span className="text-[9px] text-slate-600">{createDesc.length}/200</span>
+              <span className="text-[11px] text-slate-400">{createDesc.length}/200</span>
             </div>
             <textarea aria-label="Syndicate description"
               value={createDesc}
@@ -274,7 +274,7 @@ export function SyndicateClient({
           </div>
 
           {/* Creation guidelines */}
-          <div className="rounded border border-slate-800 bg-slate-950 p-2.5 space-y-1 text-[9px] text-slate-500">
+          <div className="rounded border border-slate-800 bg-slate-950 p-2.5 space-y-1 text-[11px] text-slate-500">
             <p className="font-semibold text-slate-400">Founding Benefits:</p>
             <ul className="space-y-0.5">
               <li>✓ Become the Faction Leader with full control</li>
@@ -326,12 +326,12 @@ export function SyndicateClient({
                 {busy ? "🔄" : "🤝"}
               </button>
             </div>
-            <p className="mt-1 text-[9px] text-slate-600">
+            <p className="mt-1 text-[11px] text-slate-400">
               {joinTag.length === 0 ? "Enter a tag to join" : joinTag.length < 2 ? "Min 2 chars" : "✓ Ready"}
             </p>
           </div>
 
-          <div className="rounded border border-slate-800 bg-slate-950 p-2.5 space-y-1 text-[9px] text-slate-500">
+          <div className="rounded border border-slate-800 bg-slate-950 p-2.5 space-y-1 text-[11px] text-slate-500">
             <p className="font-semibold text-slate-400">Finding a Faction:</p>
             <ul className="space-y-0.5">
               <li>• Browse active syndicates below for their tags</li>
@@ -349,12 +349,12 @@ export function SyndicateClient({
             <p className="text-[10px] uppercase tracking-[0.12em] font-semibold text-slate-400">
               🎖️ Active Syndicates
             </p>
-            <span className="text-[9px] text-slate-600">{list.length} total</span>
+            <span className="text-[11px] text-slate-400">{list.length} total</span>
           </div>
 
           {list.length === 0 ? (
             <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-6 text-center">
-              <p className="text-[11px] text-slate-600">
+              <p className="text-[11px] text-slate-400">
                 No syndicates exist yet. <button onClick={() => setView("create")} className="text-cyan-400 hover:underline">Be the first to found one.</button>
               </p>
             </div>
@@ -375,7 +375,7 @@ export function SyndicateClient({
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className={`rounded border px-1.5 py-0.5 text-[9px] font-bold tracking-widest ${
+                            <span className={`rounded border px-1.5 py-0.5 text-[11px] font-bold tracking-widest ${
                               isMe
                                 ? "border-purple-700 bg-purple-900/30 text-purple-300"
                                 : "border-slate-700 text-slate-400"
@@ -384,7 +384,7 @@ export function SyndicateClient({
                             </span>
                             <span className="text-[13px] font-semibold text-slate-100 truncate">{s.name}</span>
                             {isMe && (
-                              <span className="text-[9px] uppercase tracking-widest text-purple-400 font-bold shrink-0">
+                              <span className="text-[11px] uppercase tracking-widest text-purple-400 font-bold shrink-0">
                                 ★ Your Faction
                               </span>
                             )}

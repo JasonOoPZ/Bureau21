@@ -151,7 +151,7 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
                 {tier} Clearance
               </span>
               <span className="text-[10px] text-slate-500">Lvl {TIER_RANGE[tier]}</span>
-              <span className="text-[10px] text-slate-600 italic">{TIER_DESC[tier]}</span>
+              <span className="text-[10px] text-slate-400 italic">{TIER_DESC[tier]}</span>
             </div>
 
             {/* Item grid */}
@@ -187,7 +187,7 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
                           {item.name}
                         </p>
                         <div className="mt-0.5 flex items-center gap-1.5">
-                          <span className={`rounded px-1 py-[1px] text-[9px] font-bold uppercase ${s.badge}`}>
+                          <span className={`rounded px-1 py-[1px] text-[11px] font-bold uppercase ${s.badge}`}>
                             {tier}
                           </span>
                           <span className="text-[10px] text-slate-500">Lvl {item.lvl}</span>
@@ -208,7 +208,7 @@ export function EquipmentVendor({ weapons, armor, pilotLevel, initialCredits, in
                       <span className={`text-[12px] font-bold ${item.slot === "weapon" ? "text-red-400" : "text-sky-400"}`}>
                         {item.slot === "weapon" ? `⚔ ${item.stat} ATK` : `🛡 ${item.stat} DEF`}
                       </span>
-                      <span className={`text-[12px] font-bold ${canAfford ? "text-amber-300" : "text-slate-600"}`}>
+                      <span className={`text-[12px] font-bold ${canAfford ? "text-amber-300" : "text-slate-400"}`}>
                         {item.price === 0 ? "Free" : `${item.price.toLocaleString("en-US")} Cr`}
                       </span>
                     </div>
@@ -358,7 +358,7 @@ function InspectPanel({ item, onClose }: { item: VendorItem; onClose: () => void
 function StatBox({ label, value, color, icon }: { label: string; value: string; color: string; icon: string }) {
   return (
     <div className="rounded border border-slate-800 bg-[#080b10] px-3 py-2">
-      <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-600">{label}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{label}</p>
       <p className={`mt-0.5 text-[14px] font-bold ${color}`}>
         {icon} {value}
       </p>

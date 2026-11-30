@@ -112,11 +112,11 @@ export function ArmoryClient({ catalog, initialCredits, inventoryCount }: Props)
                   <p className={`text-[12px] font-semibold ${TIER_COLORS[item.tier]?.split(" ")[0] ?? "text-slate-300"}`}>
                     {TYPE_ICONS[item.type]} {item.name}
                   </p>
-                  <p className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-600">
+                  <p className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-400">
                     {TIER_LABELS[item.tier]} {item.type}
                   </p>
                 </div>
-                <span className={`shrink-0 text-[12px] font-bold ${canAfford ? "text-amber-300" : "text-slate-600"}`}>
+                <span className={`shrink-0 text-[12px] font-bold ${canAfford ? "text-amber-300" : "text-slate-400"}`}>
                   {item.price} Cr
                 </span>
               </div>

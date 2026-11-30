@@ -199,7 +199,7 @@ export default async function HousePage() {
                     key={label}
                     className="mb-1 flex items-center justify-between rounded border border-slate-800 bg-slate-900/40 px-2 py-1.5"
                   >
-                    <span className="text-[10px] uppercase tracking-wide text-slate-600">
+                    <span className="text-[10px] uppercase tracking-wide text-slate-400">
                       {label}
                     </span>
                     {item ? (
@@ -207,7 +207,7 @@ export default async function HousePage() {
                         {TYPE_ICONS[item.type]} {item.name}
                       </span>
                     ) : (
-                      <span className="text-[11px] text-slate-700">— empty —</span>
+                      <span className="text-[11px] text-slate-400">— empty —</span>
                     )}
                   </div>
                 ))}
@@ -424,7 +424,7 @@ export default async function HousePage() {
                   Active Contracts
                 </p>
                 {missions.length === 0 ? (
-                  <p className="text-[11px] text-slate-600">No active contracts.</p>
+                  <p className="text-[11px] text-slate-400">No active contracts.</p>
                 ) : (
                   missions.map((m) => (
                     <div key={m.id} className="mb-2 last:mb-0">
@@ -453,7 +453,7 @@ export default async function HousePage() {
                         />
                       </div>
                       {!m.completed && (
-                        <p className="mt-0.5 text-[10px] text-slate-600">
+                        <p className="mt-0.5 text-[10px] text-slate-400">
                           {m.description} · +{m.rewardXp} XP, +{m.rewardCredits} Cr
                         </p>
                       )}

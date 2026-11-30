@@ -36,7 +36,7 @@ export function StatusScreen({ code, title, tone = "info", children, actions }: 
         <header className="t-border flex items-center gap-2 border-b border-slate-800 px-4 py-2.5">
           <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full motion-safe:animate-pulse ${style.dot}`} />
           <span className={`font-display text-[10px] uppercase tracking-[0.28em] ${style.text}`}>{code}</span>
-          <span className="t-text-faint ml-auto text-[10px] uppercase tracking-[0.2em] text-slate-600">Bureau 21</span>
+          <span className="t-text-faint ml-auto text-[10px] uppercase tracking-[0.2em] text-slate-400">Bureau 21</span>
         </header>
         <div className="space-y-4 px-4 py-6">
           <h1 id="status-title" className="t-text font-display text-lg uppercase tracking-[0.14em] text-slate-100">

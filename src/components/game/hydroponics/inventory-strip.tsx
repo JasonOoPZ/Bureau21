@@ -43,19 +43,19 @@ export function InventoryStrip({ inventory, techUnlocked }: Props) {
             />
           </div>
           <span className="font-mono text-slate-400">{total}/{cap}</span>
-          <span className="text-slate-600">{expanded ? "▲" : "▼"}</span>
+          <span className="text-slate-400">{expanded ? "▲" : "▼"}</span>
         </div>
       </button>
 
       {expanded && (
         <div className="border-t border-slate-800 px-3 py-2 space-y-1.5">
           {Object.keys(byCrop).length === 0 ? (
-            <p className="text-[9px] text-slate-600 text-center py-2">Inventory empty</p>
+            <p className="text-[11px] text-slate-400 text-center py-2">Inventory empty</p>
           ) : (
             Object.entries(byCrop).map(([cropId, tiers]) => {
               const crop = CROPS.find((c) => c.id === cropId);
               return (
-                <div key={cropId} className="flex items-center gap-2 text-[9px]">
+                <div key={cropId} className="flex items-center gap-2 text-[11px]">
                   <span>{crop?.icon}</span>
                   <span className="text-slate-300 w-20 truncate">{crop?.name}</span>
                   <div className="flex gap-1.5 flex-wrap">

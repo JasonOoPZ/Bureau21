@@ -65,7 +65,7 @@ export default async function WatchlistPage() {
                 <p className="text-[11px] text-slate-500">Surveillance & Target Tracking Database</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-600">Status</div>
+                <div className="text-[10px] uppercase tracking-widest text-slate-400">Status</div>
                 <div className="text-sm font-bold text-cyan-400">Active</div>
               </div>
             </div>

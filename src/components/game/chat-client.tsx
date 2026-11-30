@@ -182,7 +182,7 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
       {/* Message feed */}
       <div ref={feedRef} onScroll={handleScroll} className="relative flex-1 overflow-y-auto px-3 py-3 space-y-1">
         {messages.length === 0 && (
-          <p className="py-8 text-center text-[11px] text-slate-600">
+          <p className="py-8 text-center text-[11px] text-slate-400">
             No messages yet. Start the conversation.
           </p>
         )}
@@ -207,7 +207,7 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
                 )}
                 <span>{msg.body}</span>
               </div>
-              <span className="self-end text-[9px] text-slate-600">{fmt(msg.createdAt)}</span>
+              <span className="self-end text-[11px] text-slate-400">{fmt(msg.createdAt)}</span>
             </div>
           );
         })}
@@ -247,7 +247,7 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
             {sending ? "..." : "Send"}
           </button>
         </div>
-        <p className="mt-1 text-[9px] text-slate-700">Auto-refreshes every 5s · 3s cooldown between messages</p>
+        <p className="mt-1 text-[11px] text-slate-400">Auto-refreshes every 5s · 3s cooldown between messages</p>
       </div>
     </div>
   );

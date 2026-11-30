@@ -117,7 +117,7 @@ export function QuickPostClient({
         <div className="space-y-1.5">
           {received.length === 0 ? (
             <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-              <p className="text-[11px] text-slate-600">No messages received yet.</p>
+              <p className="text-[11px] text-slate-400">No messages received yet.</p>
             </div>
           ) : (
             received.map((p) => (
@@ -131,10 +131,10 @@ export function QuickPostClient({
                   <span className="text-[11px] font-semibold text-slate-200">
                     {p.from?.name ?? "Unknown"}
                     {!p.read && (
-                      <span className="ml-2 text-[9px] uppercase tracking-widest text-cyan-400">New</span>
+                      <span className="ml-2 text-[11px] uppercase tracking-widest text-cyan-400">New</span>
                     )}
                   </span>
-                  <span className="text-[9px] text-slate-600">{fmt(p.createdAt)}</span>
+                  <span className="text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
                 </div>
                 <p className="text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
               </div>
@@ -148,7 +148,7 @@ export function QuickPostClient({
         <div className="space-y-1.5">
           {sent.length === 0 ? (
             <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-              <p className="text-[11px] text-slate-600">No messages sent.</p>
+              <p className="text-[11px] text-slate-400">No messages sent.</p>
             </div>
           ) : (
             sent.map((p) => (
@@ -157,7 +157,7 @@ export function QuickPostClient({
                   <span className="text-[11px] text-slate-400">
                     To: <span className="text-slate-200">{p.to?.name ?? "Unknown"}</span>
                   </span>
-                  <span className="text-[9px] text-slate-600">{fmt(p.createdAt)}</span>
+                  <span className="text-[11px] text-slate-400">{fmt(p.createdAt)}</span>
                 </div>
                 <p className="text-[11px] text-slate-400 whitespace-pre-wrap">{p.body}</p>
               </div>
@@ -190,7 +190,7 @@ export function QuickPostClient({
               placeholder="What do you want to say?"
               className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-base sm:text-[11px] text-slate-300 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 resize-none"
             />
-            <p className="mt-0.5 text-right text-[9px] text-slate-600">{body.length}/500</p>
+            <p className="mt-0.5 text-right text-[11px] text-slate-400">{body.length}/500</p>
           </div>
           <button
             onClick={handleSend}

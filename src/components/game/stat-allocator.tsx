@@ -74,7 +74,7 @@ export function StatAllocator({ unspentPoints, level, hpPerPoint: hpp }: Props) 
           >
             <div>
               <span className={`text-[11px] font-semibold ${s.color}`}>{s.label}</span>
-              <span className="ml-2 text-[10px] text-slate-600">
+              <span className="ml-2 text-[10px] text-slate-400">
                 +1 per point
               </span>
             </div>

@@ -33,9 +33,9 @@ export default async function AcademyPage() {
         <PixelBanner scene="academy" title="The Academy" subtitle="Master the mechanics of Bureau 21. Learn how your stats interact, plan your build, and sharpen your combat strategy.">
           <div className="flex items-center gap-3 text-[11px]">
             <span className="text-slate-400">Pilot: <span className="text-slate-100 font-semibold">{pilot.callsign}</span></span>
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-400">|</span>
             <span className="text-slate-400">Level <span className="text-amber-300 font-semibold">{pilot.level}</span></span>
-            <span className="text-slate-600">|</span>
+            <span className="text-slate-400">|</span>
             <span className="text-slate-400">STR <span className="text-emerald-300 font-semibold">{pilot.strength.toFixed(1)}</span></span>
           </div>
         </PixelBanner>

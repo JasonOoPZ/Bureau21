@@ -70,7 +70,7 @@ export default async function BoardsPage() {
                 <span className="text-[11px] font-bold uppercase tracking-widest text-cyan-400">
                   {section.header}
                 </span>
-                <div className="flex gap-8 text-[10px] uppercase tracking-wider text-slate-600">
+                <div className="flex gap-8 text-[10px] uppercase tracking-wider text-slate-400">
                   <span className="w-16 text-right">Topics</span>
                   <span className="w-16 text-right">Posts</span>
                 </div>

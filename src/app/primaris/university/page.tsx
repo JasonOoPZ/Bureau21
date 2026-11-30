@@ -61,7 +61,7 @@ export default async function UniversityCampusPage() {
                 ) : (
                   <span
                     key={link.name}
-                    className="block text-[12px] font-semibold text-slate-600"
+                    className="block text-[12px] font-semibold text-slate-400"
                     title={link.description}
                   >
                     {link.name}
@@ -69,7 +69,7 @@ export default async function UniversityCampusPage() {
                 )
               )}
             </div>
-            <p className="mt-3 text-[11px] italic text-slate-600">
+            <p className="mt-3 text-[11px] italic text-slate-400">
               Hey, we never said it was a large campus!
             </p>
           </div>

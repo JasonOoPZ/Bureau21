@@ -126,7 +126,7 @@ export default async function StationPage() {
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
             <Link href={lobbyLink.href} className="text-[11px] text-slate-400 hover:text-cyan-300">← {lobbyLink.label}</Link>
-            <span aria-hidden="true" className="text-slate-600">/</span>
+            <span aria-hidden="true" className="text-slate-400">/</span>
             <span className="text-[11px] text-cyan-400">Station</span>
           </div>
 

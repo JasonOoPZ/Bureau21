@@ -171,7 +171,7 @@ export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props
       {/* Post list */}
       {posts.length === 0 ? (
         <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-8 text-center">
-          <p className="text-[11px] text-slate-600">No posts yet in this channel. Be the first to post.</p>
+          <p className="text-[11px] text-slate-400">No posts yet in this channel. Be the first to post.</p>
         </div>
       ) : (
         posts.map((post) => (
@@ -183,12 +183,12 @@ export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className={`text-[9px] rounded border px-1.5 py-0.5 uppercase tracking-wide ${CAT_COLORS[post.category] ?? "text-slate-400 border-slate-700"}`}>
+                    <span className={`text-[11px] rounded border px-1.5 py-0.5 uppercase tracking-wide ${CAT_COLORS[post.category] ?? "text-slate-400 border-slate-700"}`}>
                       {post.category}
                     </span>
                     <span className="text-[12px] font-medium text-slate-200 truncate">{post.title}</span>
                   </div>
-                  <p className="mt-0.5 text-[10px] text-slate-600">
+                  <p className="mt-0.5 text-[10px] text-slate-400">
                     by{" "}
                     <Link
                       href={`/pilot/${post.authorId}`}
@@ -200,7 +200,7 @@ export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props
                     {" "}· {formatGameDate(post.createdAt)}
                   </p>
                 </div>
-                <span className="shrink-0 text-[11px] text-slate-600">{expanded === post.id ? "▲" : "▼"}</span>
+                <span className="shrink-0 text-[11px] text-slate-400">{expanded === post.id ? "▲" : "▼"}</span>
               </div>
             </button>
             {expanded === post.id && (
@@ -211,7 +211,7 @@ export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props
                     onClick={(e) => { e.stopPropagation(); vote(post.id, 1); }}
                     className="text-[11px] text-slate-500 hover:text-emerald-400 transition"
                   >▲</button>
-                  <span className={`text-[11px] font-bold ${post.karma > 0 ? "text-emerald-400" : post.karma < 0 ? "text-red-400" : "text-slate-600"}`}>
+                  <span className={`text-[11px] font-bold ${post.karma > 0 ? "text-emerald-400" : post.karma < 0 ? "text-red-400" : "text-slate-400"}`}>
                     {post.karma}
                   </span>
                   <button

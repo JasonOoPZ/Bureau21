@@ -26,7 +26,7 @@ export function TechTreePanel({ state, onUnlock, onClose }: Props) {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-bold text-purple-300">Tech Tree</h3>
-          <p className="text-[9px] text-slate-500">
+          <p className="text-[11px] text-slate-500">
             Research Points: <span className="text-purple-400 font-mono">{state.researchPoints}</span>
             &nbsp;· {unlocked.size}/{TECH_TREE.length} unlocked
           </p>
@@ -59,17 +59,17 @@ export function TechTreePanel({ state, onUnlock, onClose }: Props) {
                     `}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[9px] text-slate-600">{tech.rpCost} RP</span>
+                      <span className="text-[11px] text-slate-400">{tech.rpCost} RP</span>
                       <p className="text-[10px] font-semibold text-slate-200 leading-tight">{tech.name}</p>
                     </div>
-                    <p className="mt-1 text-[8px] text-slate-500 leading-snug">{tech.description}</p>
+                    <p className="mt-1 text-[10px] text-slate-500 leading-snug">{tech.description}</p>
                     {isUnlocked ? (
-                      <span className="mt-1.5 inline-block text-[8px] font-bold text-emerald-500">✓ Unlocked</span>
+                      <span className="mt-1.5 inline-block text-[10px] font-bold text-emerald-500">✓ Unlocked</span>
                     ) : (
                       <button
                         onClick={() => onUnlock(tech.id)}
                         disabled={!canBuy}
-                        className="mt-1.5 rounded bg-purple-800/50 px-2 py-0.5 text-[8px] font-semibold text-purple-200 hover:bg-purple-700/50 disabled:opacity-30 transition-colors"
+                        className="mt-1.5 rounded bg-purple-800/50 px-2 py-0.5 text-[10px] font-semibold text-purple-200 hover:bg-purple-700/50 disabled:opacity-30 transition-colors"
                         aria-label={`Research ${tech.name} for ${tech.rpCost} RP`}
                       >
                         {tech.rpCost} RP

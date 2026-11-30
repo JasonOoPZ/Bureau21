@@ -66,7 +66,7 @@ export default async function SimulatorPage() {
                 <p className="text-[11px] text-slate-500">Holographic Training & Tactical Drill Chamber</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-600">Sector</div>
+                <div className="text-[10px] uppercase tracking-widest text-slate-400">Sector</div>
                 <div className="text-sm font-bold text-amber-400">Training Bay</div>
               </div>
             </div>
