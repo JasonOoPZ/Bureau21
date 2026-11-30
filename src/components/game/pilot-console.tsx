@@ -128,9 +128,10 @@ export function PilotConsole() {
       const payload = (await response.json().catch(() => null)) as
         | { dailyContracts?: DailyContractView[]; message?: string; error?: string }
         | null;
+      // Refresh first (credits/XP changed); it overwrites the message line.
+      if (response.ok) await refreshState();
       if (payload?.dailyContracts) setDailyContracts(payload.dailyContracts);
       setMessage(response.ok ? payload?.message ?? "Contract claimed." : payload?.error ?? "Claim failed.");
-      if (response.ok) await refreshState();
     } catch {
       setMessage("Network error. Try again.");
     } finally {
