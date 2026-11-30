@@ -1,6 +1,7 @@
 import { AMBIGUOUS_CALLSIGN_MESSAGE, findPilotByCallsign } from "@/lib/callsign";
 import { INT32_MAX } from "@/lib/casino-crash";
 import { GAME_CONSTANTS } from "@/lib/constants";
+import { EMAIL_UNVERIFIED_MESSAGE, hasVerifiedEmail } from "@/lib/email-verification-server";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate, type Db } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
@@ -144,6 +145,12 @@ export async function POST(request: Request) {
 
     // ── Transfer ──────────────────────────────────────────────────────────
     if (action === "transfer") {
+      // Unverified sign-ups can play, but not move value to another pilot
+      // (blocks farming credits into a main from throwaway or squatted-email
+      // accounts). Read from the DB, not the up-to-60s-old session hint.
+      if (!(await hasVerifiedEmail(userId))) {
+        return json({ error: EMAIL_UNVERIFIED_MESSAGE, code: "email_unverified" }, 403);
+      }
       if (amt < 1 || amt > pilot.credits) return json({ error: "Insufficient credits." }, 400);
       if (typeof recipientCallsign !== "string" || !recipientCallsign.trim()) return json({ error: "Recipient callsign required." }, 400);
       // Never guess between pilots: credits sent to the wrong one are gone.

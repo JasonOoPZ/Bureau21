@@ -1,3 +1,4 @@
+import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 import { topNavLinks } from "@/lib/navigation";
 import { prisma } from "@/lib/prisma";
 import type { Session } from "next-auth";
@@ -92,6 +93,7 @@ export async function TopBar({ session, pilot: pilotProp }: TopBarProps) {
           </p>
         </Link>
       </div>
+      {session.user.emailVerified === false ? <VerifyEmailBanner /> : null}
     </header>
   );
 }

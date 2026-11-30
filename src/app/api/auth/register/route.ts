@@ -1,9 +1,10 @@
 import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { CallsignTakenError, callsignSchema, claimCallsign } from "@/lib/callsign";
 import { economyTx } from "@/lib/economy";
+import { issueEmailVerification } from "@/lib/email-verification-server";
 import { clientIp } from "@/lib/client-ip";
 import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-characters";
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
       });
     }
 
-    await economyTx(async (tx) => {
+    const created = await economyTx(async (tx) => {
       // Callsigns are public, so reporting a clash leaks nothing. Checked
       // before the email so that answer never depends on the email either.
       await claimCallsign(tx, pilotName);
@@ -98,7 +99,8 @@ export async function POST(request: Request) {
       });
       if (existing) throw new EmailInUseError();
 
-      await tx.user.create({
+      return tx.user.create({
+        select: { id: true },
         data: {
           name: pilotName,
           email,
@@ -113,6 +115,18 @@ export async function POST(request: Request) {
           },
         },
       });
+    });
+
+    // Sent after the response: awaiting it here would make a successful
+    // sign-up measurably slower than the "email already registered" answer,
+    // re-opening the enumeration side channel. A mail hiccup never fails
+    // sign-up; the player can resend from the banner.
+    after(async () => {
+      try {
+        await issueEmailVerification(created.id);
+      } catch (error) {
+        console.error("[register] could not issue email verification", { userId: created.id, error });
+      }
     });
 
     return NextResponse.json({ ok: true });

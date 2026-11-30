@@ -6,6 +6,8 @@ import bcrypt from "bcryptjs";
 import { isAccessBlocked, passwordFingerprint } from "@/lib/access";
 import { claimAvailableCallsign } from "@/lib/callsign";
 import { economyTx } from "@/lib/economy";
+import { isEmailVerified } from "@/lib/email-verification";
+import { markEmailVerified } from "@/lib/email-verification-server";
 import { prisma } from "@/lib/prisma";
 import { clientIp } from "@/lib/client-ip";
 import { isRateLimited, recordRateLimitHit } from "@/lib/rate-limit";
@@ -87,7 +89,14 @@ async function provisionPilot(userId: string, displayName: string | null | undef
 async function readStanding(userId: string, now: number): Promise<StandingSnapshot | null> {
   const dbUser = await prisma.user.findUnique({
     where: { id: userId },
-    select: { name: true, role: true, suspended: true, hashedPassword: true },
+    select: {
+      name: true,
+      role: true,
+      suspended: true,
+      hashedPassword: true,
+      emailVerified: true,
+      createdAt: true,
+    },
   });
   if (!dbUser) return null;
 
@@ -96,6 +105,7 @@ async function readStanding(userId: string, now: number): Promise<StandingSnapsh
     role: dbUser.role,
     blocked: isAccessBlocked(dbUser),
     fingerprint: passwordFingerprint(dbUser.hashedPassword),
+    emailVerified: isEmailVerified(dbUser),
     checkedAt: now,
   };
   setCachedStanding(userId, snapshot);
@@ -263,6 +273,7 @@ export const authOptions: NextAuthOptions = {
       token.role = standing.role;
       token.suspended = standing.blocked;
       token.revoked = token.pwv !== standing.fingerprint;
+      token.emailVerified = standing.emailVerified;
       token.standingCheckedAt = standing.checkedAt;
 
       return token;
@@ -280,18 +291,38 @@ export const authOptions: NextAuthOptions = {
         session.user.name = token.name;
         session.user.role = token.role ?? "player";
         session.user.suspended = false;
+        // Tokens from before this field existed pick it up at the next
+        // standing read (within 60s); until then no banner is shown.
+        session.user.emailVerified = token.emailVerified ?? true;
       }
 
       return session;
     },
   },
   events: {
+    // Only the adapter (OAuth sign-up) fires this; credential sign-ups are
+    // created by /api/auth/register. Google has already proven the address,
+    // and this runs before the first jwt callback, so no banner flashes.
     async createUser({ user }) {
+      try {
+        await markEmailVerified(user.id);
+      } catch (error) {
+        console.error("[auth] could not mark OAuth email verified", { userId: user.id, error });
+      }
       try {
         await provisionPilot(user.id, user.name);
       } catch (error) {
         // Non-fatal: the pilot is then created lazily on first game request.
         console.error("[auth] could not provision pilot for new user", error);
+      }
+    },
+    // Existing Google users (e.g. created between the cutoff and this deploy).
+    async signIn({ user, account }) {
+      if (account?.provider !== "google" || !user?.id) return;
+      try {
+        await markEmailVerified(user.id);
+      } catch (error) {
+        console.error("[auth] could not mark OAuth email verified", { userId: user.id, error });
       }
     },
   },
