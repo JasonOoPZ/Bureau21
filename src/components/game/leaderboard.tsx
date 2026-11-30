@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PilotHoverCard } from "@/components/game/pilot-hover-card";
+import { Panel } from "@/components/ui/panel";
 
 type LeaderboardEntry = {
   rank: number;
@@ -19,11 +20,23 @@ type LeaderboardEntry = {
 type Category = "overall" | "pvp" | "wealth" | "xp";
 
 const CATEGORIES: { key: Category; label: string; color: string; activeColor: string }[] = [
-  { key: "overall", label: "Overall", color: "text-slate-400", activeColor: "bg-cyan-500/20 text-cyan-200" },
-  { key: "pvp",     label: "Kills", color: "text-slate-400", activeColor: "bg-red-500/20 text-red-200" },
-  { key: "wealth",  label: "Wealth", color: "text-slate-400", activeColor: "bg-amber-500/20 text-amber-200" },
-  { key: "xp",      label: "Experience", color: "text-slate-400", activeColor: "bg-emerald-500/20 text-emerald-200" },
+  { key: "overall", label: "Overall", color: "text-ink-muted", activeColor: "bg-accent/15 text-accent ring-1 ring-inset ring-accent/40" },
+  { key: "pvp",     label: "Kills", color: "text-ink-muted", activeColor: "bg-danger/15 text-danger ring-1 ring-inset ring-danger/40" },
+  { key: "wealth",  label: "Wealth", color: "text-ink-muted", activeColor: "bg-warning/15 text-warning ring-1 ring-inset ring-warning/40" },
+  { key: "xp",      label: "Experience", color: "text-ink-muted", activeColor: "bg-success/15 text-success ring-1 ring-inset ring-success/40" },
 ];
+
+// Value colour per column: the column the current category ranks by is toned, the rest stay muted.
+const COLUMN_TONE: Record<string, string> = {
+  level: "text-accent",
+  xp: "text-success",
+  credits: "text-warning",
+  kills: "text-danger",
+};
+
+function columnClass(column: string, highlighted: string): string {
+  return column === highlighted ? `${COLUMN_TONE[column]} font-semibold` : "text-ink-muted";
+}
 
 // Highlight column based on category
 const HIGHLIGHT: Record<Category, string> = {
@@ -62,25 +75,25 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
   const hl = HIGHLIGHT[category];
 
   return (
-    <section className={`border border-slate-800 bg-[#0a0d11] ${compact ? "rounded-md p-3" : "rounded-2xl p-6"}`}>
+    <Panel as="section" padding={compact ? "sm" : "lg"}>
       <div className={compact ? "mb-2" : "mb-4"}>
-        <p className={`uppercase text-cyan-300/80 ${compact ? "text-[10px] tracking-[0.12em]" : "text-xs tracking-[0.3em]"}`}>
+        <p className={`font-semibold uppercase text-accent ${compact ? "text-[11px] tracking-[0.14em]" : "text-xs tracking-[0.3em]"}`}>
           Galactic Ranking
         </p>
-        <h2 className={`font-display uppercase text-slate-100 ${compact ? "mt-0.5 text-lg" : "mt-1 text-2xl"}`}>
+        <h2 className={`font-display uppercase text-ink ${compact ? "mt-0.5 text-lg" : "mt-1 text-2xl"}`}>
           Commander Board
         </h2>
       </div>
 
       {/* Category tabs */}
       {!compact && (
-        <div className="mb-4 flex flex-wrap gap-1 rounded-lg border border-slate-800 bg-black/40 p-1">
+        <div className="mb-4 flex flex-wrap gap-1 rounded-control border border-edge bg-surface-sunken p-1">
           {CATEGORIES.map((cat) => (
             <button
               key={cat.key}
               onClick={() => switchCategory(cat.key)}
-              className={`rounded-md px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.15em] transition ${
-                category === cat.key ? cat.activeColor : `${cat.color} hover:text-slate-200`
+              className={`min-h-[44px] rounded-control px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.15em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${
+                category === cat.key ? cat.activeColor : `${cat.color} hover:bg-surface-raised hover:text-ink`
               }`}
             >
               {cat.label}
@@ -90,14 +103,14 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
       )}
 
       {loading ? (
-        <p className="py-4 text-center text-sm text-slate-400">Loading rankings...</p>
+        <p className="py-4 text-center text-sm text-ink-muted">Loading rankings...</p>
       ) : entries.length === 0 ? (
-        <p className="py-4 text-center text-sm text-slate-400">No pilots registered yet.</p>
+        <p className="py-4 text-center text-sm text-ink-muted">No pilots registered yet.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className={compact ? "w-full text-xs" : "w-full text-sm"}>
             <thead>
-              <tr className={`border-b border-slate-800 uppercase text-slate-500 ${compact ? "text-[9px] tracking-[0.08em]" : "text-[10px] tracking-[0.2em]"}`}>
+              <tr className={`border-b border-edge uppercase text-ink-faint ${compact ? "text-[11px] tracking-[0.08em]" : "text-[11px] tracking-[0.2em]"}`}>
                 <th className="pb-2 pr-3 text-left">#</th>
                 <th className="pb-2 pr-3 text-left">Callsign</th>
                 <th className="pb-2 pr-3 text-right">Lvl</th>
@@ -111,45 +124,45 @@ export function Leaderboard({ compact = false }: LeaderboardProps) {
               {entries.map((entry) => (
                 <tr
                   key={entry.rank}
-                  className={`border-b border-slate-800/40 transition ${
-                    entry.isYou ? "bg-cyan-500/5" : "hover:bg-slate-900/40"
+                  className={`border-b border-edge/60 transition-colors ${
+                    entry.isYou ? "bg-accent/10" : "hover:bg-surface-raised/60"
                   }`}
                 >
-                  <td className="py-2.5 pr-3">
+                  <td className="py-0.5 pr-3 tabular-nums">
                     {entry.rank === 1 ? (
-                      <span className="text-amber-300 font-bold">⚑ 1</span>
+                      <span className="text-warning font-bold">⚑ 1</span>
                     ) : entry.rank === 2 ? (
-                      <span className="text-slate-300 font-bold">2</span>
+                      <span className="text-ink font-bold">2</span>
                     ) : entry.rank === 3 ? (
-                      <span className="text-orange-400 font-bold">3</span>
+                      <span className="text-warning/75 font-bold">3</span>
                     ) : (
-                      <span className="text-slate-500">{entry.rank}</span>
+                      <span className="text-ink-faint">{entry.rank}</span>
                     )}
                   </td>
-                  <td className="py-2.5 pr-3">
+                  <td className="py-0.5 pr-3">
                     <PilotHoverCard
                       userId={entry.userId}
-                      className={entry.isYou ? "text-cyan-300 font-semibold underline decoration-cyan-700 hover:decoration-cyan-400 cursor-pointer" : "text-slate-200 underline decoration-slate-700 hover:text-cyan-300 hover:decoration-cyan-600 cursor-pointer"}
+                      className={entry.isYou ? "inline-flex min-h-[44px] items-center text-accent font-semibold underline decoration-accent/40 underline-offset-2 hover:decoration-accent cursor-pointer" : "inline-flex min-h-[44px] items-center text-ink underline decoration-edge-strong underline-offset-2 hover:text-accent hover:decoration-accent/60 cursor-pointer"}
                     >
                       {entry.callsign}
                     </PilotHoverCard>
                     {entry.isYou && (
-                      <span className="ml-1.5 rounded border border-cyan-500/40 px-1 py-0.5 text-[9px] uppercase tracking-[0.1em] text-cyan-400">
+                      <span className="ml-1.5 rounded-chip border border-accent/40 bg-accent/10 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-accent">
                         You
                       </span>
                     )}
                   </td>
-                  <td className={`py-2.5 pr-3 text-right ${hl === "level" ? "text-cyan-300 font-semibold" : "text-amber-300"}`}>{entry.level}</td>
-                  <td className={`py-2.5 pr-3 text-right ${hl === "xp" ? "text-emerald-300 font-semibold" : "text-emerald-300/70"}`}>{entry.xp.toLocaleString()}</td>
-                  <td className={`py-2.5 pr-3 text-right ${hl === "credits" ? "text-amber-300 font-semibold" : "text-cyan-200/70"}`}>{entry.credits.toLocaleString()}</td>
-                  {!compact && <td className={`py-2.5 pr-3 text-right ${hl === "kills" ? "text-red-300 font-semibold" : "text-red-300/70"}`}>{entry.kills}</td>}
-                  {!compact && <td className="py-2.5 text-slate-400 hidden md:table-cell">{entry.sector}</td>}
+                  <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("level", hl)}`}>{entry.level}</td>
+                  <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("xp", hl)}`}>{entry.xp.toLocaleString("en-US")}</td>
+                  <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("credits", hl)}`}>{entry.credits.toLocaleString("en-US")}</td>
+                  {!compact && <td className={`py-0.5 pr-3 text-right tabular-nums ${columnClass("kills", hl)}`}>{entry.kills}</td>}
+                  {!compact && <td className="py-0.5 text-ink-muted hidden md:table-cell">{entry.sector}</td>}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-    </section>
+    </Panel>
   );
 }

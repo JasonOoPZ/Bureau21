@@ -1,6 +1,7 @@
 import { ADMIN_ROLE } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-user";
+import { invalidateStanding } from "@/lib/standing";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -60,6 +61,8 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
+    // Role is part of the cached standing (src/lib/standing.ts).
+    invalidateStanding(userId);
     return NextResponse.json({ ok: true, user: updated[0] });
   } catch (error) {
     console.error("[admin] failed to update role", error);

@@ -1,9 +1,10 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
+import { getCasinoLeaderboard, getPilotCasinoStats } from "@/lib/casino-stats";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
+import { CASINO_PAYOUTS } from "@/lib/balance";
 import { redirect } from "next/navigation";
 
 const GAMES = [
@@ -22,7 +23,7 @@ const GAMES = [
     tagline: "Three reels. One jackpot. Pure chaos.",
     badge: "JACKPOT",
     badgeColor: "bg-amber-600",
-    odds: "Up to 50x",
+    odds: `Up to ${CASINO_PAYOUTS.SLOTS_TRIPLE["🎰"]}x`,
     iconColor: "#f59e0b",
   },
   {
@@ -40,7 +41,7 @@ const GAMES = [
     tagline: "Roll over, under, or hit the magic seven.",
     badge: "FAST",
     badgeColor: "bg-cyan-700",
-    odds: "Up to 4x",
+    odds: `Up to ${CASINO_PAYOUTS.DICE_SEVEN}x`,
     iconColor: "#22d3ee",
   },
   {
@@ -49,7 +50,7 @@ const GAMES = [
     tagline: "Double or nothing. No strategy needed.",
     badge: "SIMPLE",
     badgeColor: "bg-slate-600",
-    odds: "1.95x",
+    odds: `${CASINO_PAYOUTS.COINFLIP}x`,
     iconColor: "#eab308",
   },
 ];
@@ -59,68 +60,19 @@ export default async function CasinoPage() {
   if (!session?.user) redirect("/");
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
-  // Fetch casino stats
-  const bets = await prisma.casinoBet.findMany({
-    where: { pilotId: pilot.id },
-    select: { game: true, bet: true, net: true },
-  });
-
-  const stats = (() => {
-    if (bets.length === 0) return null;
-    let wins = 0, losses = 0, totalWagered = 0, totalNet = 0;
-    const gameCounts: Record<string, number> = {};
-    for (const b of bets) {
-      if (b.net > 0) wins++;
-      else if (b.net < 0) losses++;
-      totalWagered += b.bet;
-      totalNet += b.net;
-      gameCounts[b.game] = (gameCounts[b.game] ?? 0) + 1;
-    }
-    const favoriteGame = Object.entries(gameCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—";
-    return { totalBets: bets.length, wins, losses, totalWagered, totalNet, averageBet: Math.round(totalWagered / bets.length), favoriteGame };
-  })();
+  // Both aggregate in Postgres: no bet rows are shipped to the server.
+  const [stats, { casinoRevenue, highRoller, biggestLoser }] = await Promise.all([
+    getPilotCasinoStats(pilot.id),
+    getCasinoLeaderboard(),
+  ]);
 
   const GAME_LABELS: Record<string, string> = {
     slots: "Slots", dice: "Dice Pit", coinflip: "Coin Flip", blackjack: "Blackjack", crash: "Void Runner",
   };
 
-  // ── Public leaderboard data ────────────────────────────────────────
-  const allBets = await prisma.casinoBet.findMany({
-    select: { pilotId: true, bet: true, net: true },
-  });
-
-  // Aggregate per pilot
-  const pilotAgg: Record<string, { wagered: number; net: number }> = {};
-  let casinoRevenue = 0;
-  for (const b of allBets) {
-    const p = (pilotAgg[b.pilotId] ??= { wagered: 0, net: 0 });
-    p.wagered += b.bet;
-    p.net += b.net;
-    casinoRevenue -= b.net; // house earns the inverse of player net
-  }
-
-  const pilotIds = Object.keys(pilotAgg);
-  const pilotNames = pilotIds.length > 0
-    ? await prisma.pilotState.findMany({
-        where: { id: { in: pilotIds } },
-        select: { id: true, callsign: true },
-      })
-    : [];
-  const nameMap = Object.fromEntries(pilotNames.map((p) => [p.id, p.callsign]));
-
-  // High roller = most total wagered
-  const highRoller = pilotIds.length > 0
-    ? pilotIds.reduce((a, b) => pilotAgg[a].wagered >= pilotAgg[b].wagered ? a : b)
-    : null;
-
-  // Biggest loser = most negative net
-  const biggestLoser = pilotIds.length > 0
-    ? pilotIds.reduce((a, b) => pilotAgg[a].net <= pilotAgg[b].net ? a : b)
-    : null;
-
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-2xl space-y-4">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
@@ -477,7 +429,7 @@ export default async function CasinoPage() {
                 </div>
                 <div className="hidden sm:block text-right">
                   <div className="text-[10px] uppercase tracking-widest text-slate-500">Credits</div>
-                  <div className="text-lg font-black text-amber-400 font-mono drop-shadow-lg" style={{ textShadow: "0 0 12px rgba(245,158,11,0.4)" }}>{pilot.credits.toLocaleString()} ₡</div>
+                  <div className="text-lg font-black text-amber-400 font-mono drop-shadow-lg" style={{ textShadow: "0 0 12px rgba(245,158,11,0.4)" }}>{pilot.credits.toLocaleString("en-US")} ₡</div>
                 </div>
               </div>
             </div>
@@ -486,7 +438,7 @@ export default async function CasinoPage() {
           {/* Credits display for mobile */}
           <div className="sm:hidden rounded-md border border-purple-900/30 bg-[#0b0f14] px-4 py-2.5 flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-widest text-slate-500">Credits</span>
-            <span className="text-lg font-black text-amber-400 font-mono">{pilot.credits.toLocaleString()} ₡</span>
+            <span className="text-lg font-black text-amber-400 font-mono">{pilot.credits.toLocaleString("en-US")} ₡</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -518,7 +470,7 @@ export default async function CasinoPage() {
                   <p className="text-slate-400 text-xs leading-relaxed">{game.tagline}</p>
                   <div className="mt-2 text-amber-400 text-xs font-bold">{game.odds}</div>
                 </div>
-                <div className="text-slate-600 group-hover:text-red-500 text-xl transition-colors">→</div>
+                <div className="text-slate-400 group-hover:text-red-500 text-xl transition-colors">→</div>
               </Link>
             ))}
           </div>
@@ -555,8 +507,8 @@ export default async function CasinoPage() {
                   <path d="M24 4l4 10h10l-8 6 3 10-9-6-9 6 3-10-8-6h10z" fill="#f59e0b" />
                 </svg>
                 <p className="text-[10px] text-amber-500/70 uppercase tracking-wider font-semibold">Casino Revenue</p>
-                <p className="text-xl font-black text-amber-400 font-mono mt-1">{casinoRevenue.toLocaleString()} ₡</p>
-                <p className="text-[9px] text-slate-600 mt-0.5">All-time house earnings</p>
+                <p className="text-xl font-black text-amber-400 font-mono mt-1">{casinoRevenue.toLocaleString("en-US")} ₡</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">All-time house earnings</p>
               </div>
               <div className="relative overflow-hidden rounded-lg border border-red-900/40 bg-gradient-to-br from-red-950/30 to-black/40 p-4 text-center">
                 <svg className="absolute -right-1 -bottom-1 w-10 h-10 opacity-[0.08]" viewBox="0 0 40 40" fill="none">
@@ -567,11 +519,11 @@ export default async function CasinoPage() {
                 <p className="text-[10px] text-red-500/70 uppercase tracking-wider font-semibold">High Roller</p>
                 {highRoller ? (
                   <>
-                    <p className="text-base font-black text-red-300 mt-1">{nameMap[highRoller] ?? "Unknown"}</p>
-                    <p className="text-[10px] text-slate-600 font-mono">{pilotAgg[highRoller].wagered.toLocaleString()} ₡ wagered</p>
+                    <p className="text-base font-black text-red-300 mt-1">{highRoller.callsign}</p>
+                    <p className="text-[10px] text-slate-400 font-mono">{highRoller.wagered.toLocaleString("en-US")} ₡ wagered</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-600 mt-2">No bets yet</p>
+                  <p className="text-xs text-slate-400 mt-2">No bets yet</p>
                 )}
               </div>
               <div className="relative overflow-hidden rounded-lg border border-purple-900/40 bg-gradient-to-br from-purple-950/30 to-black/40 p-4 text-center">
@@ -580,20 +532,20 @@ export default async function CasinoPage() {
                   <path d="M10 10l20 20M30 10l-20 20" stroke="#a855f7" strokeWidth="1" opacity="0.5" />
                 </svg>
                 <p className="text-[10px] text-purple-500/70 uppercase tracking-wider font-semibold">Biggest Loser</p>
-                {biggestLoser && pilotAgg[biggestLoser].net < 0 ? (
+                {biggestLoser && biggestLoser.net < 0 ? (
                   <>
-                    <p className="text-base font-black text-purple-300 mt-1">{nameMap[biggestLoser] ?? "Unknown"}</p>
-                    <p className="text-[10px] text-slate-600 font-mono">{Math.abs(pilotAgg[biggestLoser].net).toLocaleString()} ₡ lost</p>
+                    <p className="text-base font-black text-purple-300 mt-1">{biggestLoser.callsign}</p>
+                    <p className="text-[10px] text-slate-400 font-mono">{Math.abs(biggestLoser.net).toLocaleString("en-US")} ₡ lost</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-600 mt-2">No losses yet</p>
+                  <p className="text-xs text-slate-400 mt-2">No losses yet</p>
                 )}
               </div>
             </div>
             {/* Bottom line */}
             <div className="flex items-center gap-2 justify-center">
               <svg width="60" height="4" viewBox="0 0 60 4" className="opacity-20"><line x1="0" y1="2" x2="60" y2="2" stroke="#ef4444" strokeWidth="0.5" strokeDasharray="2 3" /></svg>
-              <p className="text-[9px] text-slate-600 italic">All figures public. The house always keeps score.</p>
+              <p className="text-[11px] text-slate-400 italic">All figures public. The house always keeps score.</p>
               <svg width="60" height="4" viewBox="0 0 60 4" className="opacity-20"><line x1="0" y1="2" x2="60" y2="2" stroke="#ef4444" strokeWidth="0.5" strokeDasharray="2 3" /></svg>
             </div>
           </div>
@@ -624,23 +576,23 @@ export default async function CasinoPage() {
                   <p className="text-[10px] text-slate-500">Wins / Losses</p>
                   <p className="text-sm font-mono">
                     <span className="text-emerald-400 font-bold">{stats.wins}</span>
-                    <span className="text-slate-600"> / </span>
+                    <span className="text-slate-400"> / </span>
                     <span className="text-red-400 font-bold">{stats.losses}</span>
                   </p>
                 </div>
                 <div className="rounded-lg border border-slate-800 bg-black/40 p-2.5 text-center">
                   <p className="text-[10px] text-slate-500">Net P&L</p>
                   <p className={`text-sm font-bold font-mono ${stats.totalNet >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                    {stats.totalNet >= 0 ? "+" : ""}{stats.totalNet.toLocaleString()} ₡
+                    {stats.totalNet >= 0 ? "+" : ""}{stats.totalNet.toLocaleString("en-US")} ₡
                   </p>
                 </div>
                 <div className="rounded-lg border border-slate-800 bg-black/40 p-2.5 text-center">
                   <p className="text-[10px] text-slate-500">Avg Bet</p>
-                  <p className="text-sm font-bold text-amber-400 font-mono">{stats.averageBet.toLocaleString()} ₡</p>
+                  <p className="text-sm font-bold text-amber-400 font-mono">{stats.averageBet.toLocaleString("en-US")} ₡</p>
                 </div>
               </div>
               <div className="flex items-center justify-center gap-4 text-[10px] text-slate-500">
-                <span>Total Wagered: <span className="text-slate-300 font-mono">{stats.totalWagered.toLocaleString()} ₡</span></span>
+                <span>Total Wagered: <span className="text-slate-300 font-mono">{stats.totalWagered.toLocaleString("en-US")} ₡</span></span>
                 <span className="text-slate-700">|</span>
                 <span>Favorite Game: <span className="text-red-300">{GAME_LABELS[stats.favoriteGame] ?? stats.favoriteGame}</span></span>
               </div>

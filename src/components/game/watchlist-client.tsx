@@ -89,13 +89,13 @@ export function WatchlistClient({ initialEntries }: Props) {
     <div className="space-y-3">
       {/* Add pilot form */}
       <form onSubmit={handleAdd} className="flex items-center gap-2">
-        <input
+        <input aria-label="Pilot callsign to watch"
           type="text"
           value={addCallsign}
           onChange={(e) => setAddCallsign(e.target.value)}
           placeholder="Add pilot by callsign..."
           maxLength={40}
-          className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-700 focus:outline-none"
+          className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
         />
         <button
           type="submit"
@@ -138,8 +138,8 @@ export function WatchlistClient({ initialEntries }: Props) {
                     <Link href={`/pilot/${entry.targetPilot.userId}`} className="text-cyan-400 hover:text-cyan-300 font-semibold">
                       {entry.targetPilot.callsign}
                     </Link>
-                    <span className="ml-2 text-slate-600">Lv {entry.targetPilot.level}</span>
-                    <span className="ml-1 text-slate-700">{entry.targetPilot.gender === "male" ? "♂" : entry.targetPilot.gender === "female" ? "♀" : ""}</span>
+                    <span className="ml-2 text-slate-400">Lv {entry.targetPilot.level}</span>
+                    <span className="ml-1 text-slate-400">{entry.targetPilot.gender === "male" ? "♂" : entry.targetPilot.gender === "female" ? "♀" : ""}</span>
                   </td>
                   <td className="px-3 py-2 text-center">
                     <button
@@ -164,12 +164,12 @@ export function WatchlistClient({ initialEntries }: Props) {
                   <td className="px-3 py-2">
                     {editingNotes === entry.id ? (
                       <div className="flex items-center gap-1">
-                        <input
+                        <input aria-label="Notes"
                           type="text"
                           value={notesValue}
                           onChange={(e) => setNotesValue(e.target.value)}
                           maxLength={200}
-                          className="flex-1 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[10px] text-slate-200 focus:outline-none focus:border-cyan-700"
+                          className="flex-1 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[10px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
                           onKeyDown={(e) => { if (e.key === "Enter") handleSaveNotes(entry.id); if (e.key === "Escape") setEditingNotes(null); }}
                         />
                         <button onClick={() => handleSaveNotes(entry.id)} className="text-emerald-400 text-[10px]">✓</button>

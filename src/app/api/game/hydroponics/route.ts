@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -6,7 +5,8 @@ import { createInitialState, processOfflineProgress, type OfflineReport } from "
 import { applyHydroponicsAction, hydroponicsActionSchema } from "@/lib/hydroponics/server-actions";
 import { sanitizeState } from "@/lib/hydroponics/server-sanitize";
 import type { HydroponicsGameState } from "@/lib/hydroponics/types";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 
 /**
@@ -114,12 +114,10 @@ async function applyOfflineProgress(tx: Tx, pilotId: string, stored: Hydroponics
 
 /** GET — Load game state + calculate offline progress */
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   await ensureStateRow(pilot.id);
   const now = Date.now();
 
@@ -140,10 +138,10 @@ export async function GET() {
 
 /** POST — Apply one server-validated action atomically */
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("hydroponics", auth.userId);
+  if (limited) return limited;
 
   const rawBody = await request.text().catch(() => "");
   if (rawBody.length === 0 || rawBody.length > MAX_BODY_BYTES) {
@@ -160,7 +158,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
   }
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   await ensureStateRow(pilot.id);
   const now = Date.now();
 

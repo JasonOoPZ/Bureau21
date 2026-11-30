@@ -15,7 +15,7 @@ export default async function BattleSettingsPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
@@ -50,7 +50,7 @@ export default async function BattleSettingsPage() {
                 <p className="text-[11px] text-slate-500">Tactical Configuration & Combat Parameters</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-600">System</div>
+                <div className="text-[10px] uppercase tracking-widest text-slate-400">System</div>
                 <div className="text-sm font-bold text-slate-400">Calibration</div>
               </div>
             </div>

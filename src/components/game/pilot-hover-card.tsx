@@ -11,8 +11,6 @@ interface PilotPreview {
   sector: string;
   characterSlug: string;
   bounty: number;
-  strength: number;
-  role: string;
   isOnline: boolean;
 }
 
@@ -73,12 +71,6 @@ export function PilotHoverCard({ userId, children, className }: Props) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
-  const ROLE_COLORS: Record<string, string> = {
-    admin: "text-red-400",
-    mod: "text-purple-400",
-    user: "text-slate-500",
-  };
-
   return (
     <span className="relative inline-block">
       <Link
@@ -112,25 +104,21 @@ export function PilotHoverCard({ userId, children, className }: Props) {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-black text-slate-100 truncate">{preview.callsign}</div>
-                  <div className="text-[9px] uppercase tracking-widest text-slate-500">
-                    Lvl {preview.level} · <span className={ROLE_COLORS[preview.role] ?? "text-slate-500"}>{preview.role}</span>
+                  <div className="text-[11px] uppercase tracking-widest text-slate-500">
+                    Lvl {preview.level}
                   </div>
                 </div>
               </div>
 
               {/* Stats grid */}
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 <div className="rounded-md bg-black/40 border border-slate-800/40 p-1.5 text-center">
-                  <div className="text-[8px] uppercase text-slate-500">XP</div>
-                  <div className="text-[11px] font-bold text-emerald-400 font-mono">{preview.xp.toLocaleString()}</div>
+                  <div className="text-[10px] uppercase text-slate-500">XP</div>
+                  <div className="text-[11px] font-bold text-emerald-400 font-mono">{preview.xp.toLocaleString("en-US")}</div>
                 </div>
                 <div className="rounded-md bg-black/40 border border-slate-800/40 p-1.5 text-center">
-                  <div className="text-[8px] uppercase text-slate-500">Kills</div>
+                  <div className="text-[10px] uppercase text-slate-500">Kills</div>
                   <div className="text-[11px] font-bold text-red-400 font-mono">{preview.kills}</div>
-                </div>
-                <div className="rounded-md bg-black/40 border border-slate-800/40 p-1.5 text-center">
-                  <div className="text-[8px] uppercase text-slate-500">STR</div>
-                  <div className="text-[11px] font-bold text-amber-400 font-mono">{preview.strength}</div>
                 </div>
               </div>
 
@@ -138,7 +126,7 @@ export function PilotHoverCard({ userId, children, className }: Props) {
               <div className="flex items-center justify-between text-[10px]">
                 <span className="text-slate-500">📍 {preview.sector}</span>
                 {preview.bounty > 0 && (
-                  <span className="text-red-400 font-bold">🎯 {preview.bounty.toLocaleString()} ₡</span>
+                  <span className="text-red-400 font-bold">🎯 {preview.bounty.toLocaleString("en-US")} ₡</span>
                 )}
               </div>
 

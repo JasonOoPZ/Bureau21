@@ -44,7 +44,7 @@ export default async function BankPage() {
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-2xl space-y-3">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Hub</Link>
+            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
             <span className="text-slate-700">/</span>
             <span className="text-[11px] text-amber-400">Bureau Bank</span>
           </div>
@@ -52,6 +52,7 @@ export default async function BankPage() {
           <PixelBanner scene="bank" title="Bureau Bank" subtitle="Secure vault · Loans · Bonds · Sovereign exchange · Pilot transfers" />
 
           <BankClient
+            serverNow={Date.now()}
             initialCredits={pilot.credits}
             initialCreditsBank={pilot.creditsBank}
             initialTokens={pilot.tokens}

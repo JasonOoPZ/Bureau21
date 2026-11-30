@@ -1,20 +1,19 @@
-import { authOptions } from "@/auth";
+import { GYM_TRAINING } from "@/lib/balance";
 import { GAME_CONSTANTS, computeGymEnergy, getConfidenceCap } from "@/lib/constants";
 import { guardedPilotUpdate } from "@/lib/economy";
+import { hoursUntilGymReset, resolveGymEnergy } from "@/lib/gym";
 import { hktDayNumber } from "@/lib/hkt";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-const TRAINING_OPTIONS = {
-  strength:      { cost: 8,  field: "strength",  gain: 0.3,   label: "Strength" },
-  speed:         { cost: 8,  field: "speed",     gain: 0.3,   label: "Speed" },
-  endurance:     { cost: 5,  field: "endurance",  gain: 0.02,  label: "Endurance" },
-  panic_control: { cost: 10, field: "panic",      gain: -0.05, label: "Panic Control" },
-} as const;
+/** Costs and gains live in GYM_TRAINING (src/lib/balance.ts). */
+const TRAINING_OPTIONS = GYM_TRAINING;
 
 const MAX_GYM_STREAK_DAYS = 30;
 
@@ -24,29 +23,11 @@ const schema = z.object({
   training: z.enum(["strength", "speed", "endurance", "panic_control"]),
 });
 
-/** Reset gym energy to max if 24h have passed since last reset. */
-function resolveGymEnergy(pilot: {
-  gymEnergy: number;
-  lastGymEnergyAt: Date;
-  endurance: number;
-  gymStreak: number;
-}) {
-  const now = new Date();
-  const hoursSinceReset =
-    (now.getTime() - pilot.lastGymEnergyAt.getTime()) / (1000 * 60 * 60);
-  const { max } = computeGymEnergy(pilot.endurance, pilot.gymStreak);
-
-  if (hoursSinceReset >= GAME_CONSTANTS.GYM_ENERGY_RESET_HOURS) {
-    return { energy: max, didReset: true };
-  }
-  return { energy: Math.min(pilot.gymEnergy, max), didReset: false };
-}
-
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("gym", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -57,15 +38,16 @@ export async function POST(request: Request) {
   const training = parsed.data.training as TrainingType;
   const option = TRAINING_OPTIONS[training];
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
-  // Resolve energy (daily reset if needed)
-  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot);
+  // Resolve energy (refills at midnight HKT)
+  const now = new Date();
+  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot, now);
 
   if (currentEnergy < option.cost) {
     return NextResponse.json(
       {
-        error: `Not enough gym energy. Need ${option.cost}, have ${currentEnergy}. Energy resets daily.`,
+        error: `Not enough gym energy. Need ${option.cost}, have ${currentEnergy}. Energy refills at midnight HKT.`,
       },
       { status: 400 }
     );
@@ -74,7 +56,6 @@ export async function POST(request: Request) {
   // Gym streak counts consecutive HKT calendar days, not sessions: training
   // again on the same day keeps it, the next day extends it, a missed day
   // (or a first visit) starts over.
-  const now = new Date();
   const daysSinceLast = pilot.lastGymAt
     ? hktDayNumber(now) - hktDayNumber(pilot.lastGymAt)
     : null;
@@ -98,7 +79,13 @@ export async function POST(request: Request) {
   } else if (training === "endurance") {
     statGain = { endurance: { increment: effectiveGain } };
   } else {
-    statGain = pilot.panic + effectiveGain >= 0 ? { panic: { increment: effectiveGain } } : { panic: 0 };
+    // Relative, never an absolute 0: a fight loss landing between our read and
+    // write only ever raises panic, so decrementing by at most the panic we read
+    // can't go below zero and can't erase that loss.
+    statGain =
+      effectiveGain >= 0
+        ? { panic: { increment: effectiveGain } }
+        : { panic: { decrement: Math.min(pilot.panic, -effectiveGain) } };
   }
 
   // Energy (with its daily reset) is derived from (gymEnergy, lastGymEnergyAt).
@@ -107,7 +94,7 @@ export async function POST(request: Request) {
   // are rejected and must retry against the reduced energy.
   const trained = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { gymEnergy: pilot.gymEnergy, lastGymEnergyAt: pilot.lastGymEnergyAt },
     {
       gymEnergy: currentEnergy - option.cost,
@@ -133,6 +120,8 @@ export async function POST(request: Request) {
       energyCost: option.cost,
     },
   });
+  // Only after the session was paid for (never throws).
+  await recordContractProgress(pilot.id, "gym");
 
   const gainLabel =
     training === "panic_control"
@@ -151,34 +140,28 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
-  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot);
+  const now = new Date();
+  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot, now);
 
   if (didReset) {
     // Only refill if nobody reset (or trained) since we read the row; otherwise
     // a slow GET would hand back a full bar that a POST already spent.
     await guardedPilotUpdate(
       prisma,
-      session.user.id,
+      auth.userId,
       { gymEnergy: pilot.gymEnergy, lastGymEnergyAt: pilot.lastGymEnergyAt },
-      { gymEnergy: currentEnergy, lastGymEnergyAt: new Date() }
+      { gymEnergy: currentEnergy, lastGymEnergyAt: now }
     );
   }
 
   const energyBreakdown = computeGymEnergy(pilot.endurance, pilot.gymStreak);
 
-  const hoursSinceReset =
-    (Date.now() - pilot.lastGymEnergyAt.getTime()) / (1000 * 60 * 60);
-  const hoursUntilReset = Math.max(
-    0,
-    GAME_CONSTANTS.GYM_ENERGY_RESET_HOURS - hoursSinceReset
-  );
+  const hoursUntilReset = hoursUntilGymReset(now);
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const gymLogs = await prisma.gymLog.findMany({

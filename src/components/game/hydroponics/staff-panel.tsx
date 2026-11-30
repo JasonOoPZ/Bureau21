@@ -31,7 +31,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-bold text-cyan-300">Staff Management</h3>
-          <p className="text-[9px] text-slate-500">
+          <p className="text-[11px] text-slate-500">
             {state.staff.length}/{maxStaff} staff · Unlock hiring at Tier {STAFF_UNLOCK_TIER}
           </p>
         </div>
@@ -44,11 +44,11 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
           <p className="text-[10px] font-semibold text-cyan-200">Hire New Staff</p>
           <div className="flex items-end gap-2 flex-wrap">
             <div>
-              <label className="text-[8px] text-slate-500 block">Role</label>
+              <label className="text-[10px] text-slate-500 block">Role</label>
               <select
                 value={hireRole}
                 onChange={(e) => setHireRole(e.target.value as StaffRole)}
-                className="rounded bg-slate-800 border border-slate-700 px-2 py-1 text-[10px] text-white"
+                className="rounded bg-slate-800 border border-slate-700 px-2 py-1 text-base sm:text-[10px] text-white"
                 aria-label="Staff role"
               >
                 {STAFF_ROLES.map((r) => (
@@ -57,19 +57,19 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
               </select>
             </div>
             <div>
-              <label className="text-[8px] text-slate-500 block">Skill (1-{STAFF_MAX_SKILL})</label>
+              <label className="text-[10px] text-slate-500 block">Skill (1-{STAFF_MAX_SKILL})</label>
               <input
                 type="number"
                 min={1}
                 max={STAFF_MAX_SKILL}
                 value={hireSkill}
                 onChange={(e) => setHireSkill(Math.min(STAFF_MAX_SKILL, Math.max(1, parseInt(e.target.value) || 1)))}
-                className="w-14 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-[10px] text-white text-center"
+                className="w-14 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-base sm:text-[10px] text-white text-center"
                 aria-label="Skill level"
               />
             </div>
-            <div className="text-[9px] text-slate-400">
-              Cost: <span className="text-amber-400 font-mono">{hireCost.toLocaleString()} cr</span>
+            <div className="text-[11px] text-slate-400">
+              Cost: <span className="text-amber-400 font-mono">{hireCost.toLocaleString("en-US")} cr</span>
             </div>
             <button
               onClick={() => onHire(hireRole, hireSkill)}
@@ -80,7 +80,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
               Hire
             </button>
           </div>
-          <p className="text-[8px] text-slate-600">
+          <p className="text-[10px] text-slate-400">
             {STAFF_ROLES.find((r) => r.role === hireRole)?.description}
           </p>
         </div>
@@ -94,7 +94,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
 
       {/* Current Staff */}
       {state.staff.length === 0 ? (
-        <p className="text-[10px] text-slate-600 text-center py-4">No staff hired yet.</p>
+        <p className="text-[10px] text-slate-400 text-center py-4">No staff hired yet.</p>
       ) : (
         <div className="space-y-2">
           {state.staff.map((s) => {
@@ -109,14 +109,14 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
                 <span className="text-lg">{roleDef?.icon ?? "👤"}</span>
                 <div className="flex-1 min-w-0">
                   <p className="text-[10px] font-semibold text-slate-200 truncate">{s.name}</p>
-                  <p className="text-[8px] text-slate-500">
+                  <p className="text-[10px] text-slate-500">
                     {roleDef?.label} · Skill {s.skillLevel} · {wage} cr/hr
                   </p>
                 </div>
                 <select
                   value={s.assignedPropertyId ?? ""}
                   onChange={(e) => onAssign(s.id, e.target.value || null)}
-                  className="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[9px] text-white max-w-[100px]"
+                  className="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-base sm:text-[11px] text-white max-w-[100px]"
                   aria-label={`Assign ${s.name} to property`}
                 >
                   <option value="">Unassigned</option>
@@ -127,7 +127,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
                 </select>
                 <button
                   onClick={() => onFire(s.id)}
-                  className="text-[9px] text-red-500/60 hover:text-red-400 transition-colors"
+                  className="text-[11px] text-red-500/60 hover:text-red-400 transition-colors"
                   aria-label={`Fire ${s.name}`}
                 >
                   Fire
@@ -140,7 +140,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
 
       {/* Wage Summary */}
       {state.staff.length > 0 && (
-        <div className="rounded border border-slate-800 bg-[#080a0d] p-2 text-[9px] text-slate-500">
+        <div className="rounded border border-slate-800 bg-[#080a0d] p-2 text-[11px] text-slate-500">
           Total wages: <span className="text-amber-400 font-mono">
             {state.staff.reduce((s, st) => s + calcWagePerHour(st, wageDiscount), 0)} cr/hr
           </span>

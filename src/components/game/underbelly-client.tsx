@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { CASINO_PAYOUTS } from "@/lib/balance";
+
+const WIN_PCT = Math.round(CASINO_PAYOUTS.UNDERBELLY_WIN_CHANCE * 100);
 
 interface RollResult {
   won: boolean;
@@ -30,7 +33,8 @@ export function UnderbellyClient({ initialCredits, pilotLevel, hasGodCard }: Pro
   const [bet, setBet] = useState(25);
   const [rolling, setRolling] = useState(false);
   const [result, setResult] = useState<RollResult | null>(null);
-  const [history, setHistory] = useState<RollResult[]>([]);
+  const [history, setHistory] = useState<(RollResult & { id: number })[]>([]);
+  const nextHistoryId = useRef(0);
   const [error, setError] = useState<string | null>(null);
 
   const UNLOCK_LEVEL = 5;
@@ -55,7 +59,8 @@ export function UnderbellyClient({ initialCredits, pilotLevel, hasGodCard }: Pro
       if (!res.ok) throw new Error((data as unknown as { error: string }).error);
       setResult(data);
       setCredits(data.newCredits);
-      setHistory((h) => [data, ...h].slice(0, 10));
+      const id = nextHistoryId.current++;
+      setHistory((h) => [{ ...data, id }, ...h].slice(0, 10));
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Roll failed.");
     } finally {
@@ -86,7 +91,7 @@ export function UnderbellyClient({ initialCredits, pilotLevel, hasGodCard }: Pro
       <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 flex items-center justify-between">
         <span className="text-sm text-slate-400">Your Credits</span>
         <span className="font-[family-name:var(--font-orbitron)] text-xl font-bold text-amber-300">
-          {credits.toLocaleString()} cr
+          {credits.toLocaleString("en-US")} cr
         </span>
       </div>
 
@@ -96,7 +101,7 @@ export function UnderbellyClient({ initialCredits, pilotLevel, hasGodCard }: Pro
           Double or Nothing Dice
         </h2>
         <p className="mb-6 text-xs text-slate-500">
-          Roll two dice against the house. Win chance: 45% · Payout: 1.9× your bet.
+          Roll two dice against the house. Win chance: {WIN_PCT}% · Payout: {CASINO_PAYOUTS.UNDERBELLY_MULTIPLIER}× your bet.
         </p>
 
         {/* Dice display */}
@@ -191,8 +196,8 @@ export function UnderbellyClient({ initialCredits, pilotLevel, hasGodCard }: Pro
         <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4">
           <h3 className="mb-3 text-sm font-semibold text-slate-300">Recent Rolls</h3>
           <div className="space-y-2">
-            {history.map((h, i) => (
-              <div key={i} className="flex items-center justify-between text-xs">
+            {history.map((h) => (
+              <div key={h.id} className="flex items-center justify-between text-xs">
                 <span className="text-slate-500">
                   {DIE_FACES[h.die1]} {DIE_FACES[h.die2]} — Total {h.diceTotal} — bet {h.bet} cr
                 </span>
@@ -209,7 +214,7 @@ export function UnderbellyClient({ initialCredits, pilotLevel, hasGodCard }: Pro
       <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4">
         <h3 className="mb-3 text-sm font-semibold text-slate-200">House Rules</h3>
         <ul className="space-y-2 text-xs text-slate-400">
-          <li className="flex gap-2"><span className="text-purple-400">▸</span> The house wins 55% of rolls. Payout is 1.9× your stake on a win.</li>
+          <li className="flex gap-2"><span className="text-purple-400">▸</span> The house wins {100 - WIN_PCT}% of rolls. Payout is {CASINO_PAYOUTS.UNDERBELLY_MULTIPLIER}× your stake on a win.</li>
           <li className="flex gap-2"><span className="text-purple-400">▸</span> Minimum bet: 10 credits. Maximum bet: 500 credits per roll.</li>
           <li className="flex gap-2"><span className="text-purple-400">▸</span> You cannot bet more than your current credit balance.</li>
           <li className="flex gap-2"><span className="text-purple-400">▸</span> No cooldowns — but the house edge compounds fast. Gamble responsibly, Operator.</li>

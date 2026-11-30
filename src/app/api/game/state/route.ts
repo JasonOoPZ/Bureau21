@@ -1,26 +1,23 @@
-import { authOptions } from "@/auth";
+import { getDailyContracts } from "@/lib/daily-contracts-store";
 import { getOrCreateMissions } from "@/lib/game-state";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
-import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-
-  // Persists passive regeneration, so the console shows current vitals.
-  const state = await loadPilotForPlay(session.user.id, session.user.name);
-  const missions = await getOrCreateMissions(state.id);
-
-  // Re-fetch with inventory included
-  const fullState = await prisma.pilotState.findUnique({
-    where: { userId: session.user.id },
-    include: { missions: true, inventory: { orderBy: { createdAt: "desc" } } },
+  // One pilot read (with inventory joined) that also persists passive
+  // regeneration, so the console shows current vitals. syncVitals keeps the
+  // inventory on the returned row, so no re-fetch is needed afterwards.
+  const state = await loadPilotForPlay(auth.userId, auth.name, {
+    inventory: { orderBy: { createdAt: "desc" } },
   });
+  // Canonical one-time missions (one per title, daily rows excluded); the
+  // console reads `missions` only. Today's contracts come separately.
+  const missions = await getOrCreateMissions(state.id);
+  const dailyContracts = await getDailyContracts(state.id);
 
-  return NextResponse.json({ state: fullState, missions });
+  return NextResponse.json({ state, missions, dailyContracts });
 }

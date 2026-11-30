@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { GAME_CONSTANTS } from "@/lib/constants";
+import { GAME_CONSTANTS, clampAtkSplit } from "@/lib/constants";
+
+const SPLIT_STEP = 5;
+const SPLIT_OPTIONS = Array.from(
+  { length: (GAME_CONSTANTS.ATK_SPLIT_MAX - GAME_CONSTANTS.ATK_SPLIT_MIN) / SPLIT_STEP + 1 },
+  (_, i) => GAME_CONSTANTS.ATK_SPLIT_MIN + i * SPLIT_STEP
+);
 
 const MIN_COOLDOWN = GAME_CONSTANTS.PVP_MIN_DEFENDER_COOLDOWN_MINUTES;
 const COOLDOWN_OPTIONS = [5, 10, 15, 20, 30].filter((m) => m >= MIN_COOLDOWN);
@@ -26,7 +32,7 @@ export function BattleSettingsClient({ initial }: Props) {
     Math.max(MIN_COOLDOWN, initial.battleCooldown)
   );
   const [combatStimUse, setCombatStimUse] = useState(initial.combatStimUse);
-  const [atkSplit, setAtkSplit] = useState(initial.atkSplit);
+  const [atkSplit, setAtkSplit] = useState(clampAtkSplit(initial.atkSplit));
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,10 +93,10 @@ export function BattleSettingsClient({ initial }: Props) {
 
         <div className="flex items-center gap-2 text-[11px] text-slate-300">
           Allow myself to be attacked at most once every
-          <select
+          <select aria-label="Attack cooldown"
             value={battleCooldown}
             onChange={(e) => setBattleCooldown(parseInt(e.target.value))}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus:border-cyan-700"
+            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
           >
             {COOLDOWN_OPTIONS.map((m) => (
               <option key={m} value={m}>{m}</option>
@@ -101,10 +107,10 @@ export function BattleSettingsClient({ initial }: Props) {
 
         <div className="flex items-center gap-2 text-[11px] text-slate-300">
           Use combat stims
-          <select
+          <select aria-label="Combat stim use"
             value={combatStimUse}
             onChange={(e) => setCombatStimUse(e.target.value)}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus:border-cyan-700"
+            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
           >
             <option value="never">never</option>
             <option value="attack_only">when I attack</option>
@@ -120,12 +126,12 @@ export function BattleSettingsClient({ initial }: Props) {
 
         <div className="flex items-center gap-2 text-[11px] text-slate-300">
           I want to allocate
-          <select
+          <select aria-label="Strength split"
             value={atkSplit}
             onChange={(e) => setAtkSplit(parseInt(e.target.value))}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus:border-cyan-700"
+            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
           >
-            {Array.from({ length: 21 }, (_, i) => i * 5).map((pct) => (
+            {SPLIT_OPTIONS.map((pct) => (
               <option key={pct} value={pct}>{pct}%</option>
             ))}
           </select>
@@ -137,7 +143,7 @@ export function BattleSettingsClient({ initial }: Props) {
           <div className="bg-red-500 transition-all" style={{ width: `${atkSplit}%` }} />
           <div className="bg-emerald-500 transition-all" style={{ width: `${100 - atkSplit}%` }} />
         </div>
-        <div className="flex justify-between text-[9px] text-slate-600">
+        <div className="flex justify-between text-[11px] text-slate-400">
           <span>Attack ({atkSplit}%)</span>
           <span>Defense ({100 - atkSplit}%)</span>
         </div>

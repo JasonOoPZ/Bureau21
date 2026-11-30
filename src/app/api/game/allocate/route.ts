@@ -1,15 +1,22 @@
-import { authOptions } from "@/auth";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { getConfidenceCap } from "@/lib/constants";
 import type { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
+/**
+ * Stats that stat points can raise. Panic is not one: it is a weakness
+ * (raises crits taken), gained from losses and trained down at the gym.
+ * Panic already allocated stays where it is.
+ */
+const ALLOCATABLE_STATS = ["hp", "strength", "speed", "endurance", "confidence"] as const;
+
 const schema = z.object({
-  stat: z.enum(["hp", "strength", "speed", "endurance", "panic", "confidence"]),
+  stat: z.enum(ALLOCATABLE_STATS),
   points: z.number().int().min(1).max(100),
 });
 
@@ -20,7 +27,6 @@ const STAT_LABELS: Record<Stat, string> = {
   strength: "Strength",
   speed: "Speed",
   endurance: "Endurance",
-  panic: "Panic",
   confidence: "Confidence",
 };
 
@@ -28,27 +34,32 @@ const STAT_LABELS: Record<Stat, string> = {
 function statIncrement(stat: Stat, amount: number): Prisma.PilotStateUpdateManyMutationInput {
   switch (stat) {
     case "hp":
-      return { lifeForce: { increment: amount } };
+      // Raises the maximum (so regen refills it) and grants the points now.
+      return { lifeForce: { increment: amount }, bonusLifeForce: { increment: amount } };
     case "strength":
       return { strength: { increment: amount } };
     case "speed":
       return { speed: { increment: amount } };
     case "endurance":
       return { endurance: { increment: amount } };
-    case "panic":
-      return { panic: { increment: amount } };
     case "confidence":
       return { confidence: { increment: amount } };
   }
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("allocate", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
+  if ((body as { stat?: unknown } | null)?.stat === "panic") {
+    return NextResponse.json(
+      { error: "Panic cannot be raised with stat points. Train Panic Control at the gym to lower it." },
+      { status: 400 }
+    );
+  }
   const parsed = schema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
@@ -56,7 +67,7 @@ export async function POST(request: Request) {
 
   const { stat, points } = parsed.data;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   if (pilot.unspentPoints < points) {
     return NextResponse.json(
@@ -87,14 +98,14 @@ export async function POST(request: Request) {
       : {}),
   };
 
-  const updated = await guardedPilotUpdate(prisma, session.user.id, guard, {
+  const updated = await guardedPilotUpdate(prisma, auth.userId, guard, {
     unspentPoints: { decrement: spend },
     ...statIncrement(stat, spend),
   });
 
   if (!updated) {
     const fresh = await prisma.pilotState.findUnique({
-      where: { userId: session.user.id },
+      where: { userId: auth.userId },
       select: { unspentPoints: true },
     });
     const available = fresh?.unspentPoints ?? 0;

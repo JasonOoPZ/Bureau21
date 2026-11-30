@@ -1,11 +1,15 @@
-import { AMBIGUOUS_CALLSIGN_MESSAGE, findPilotByCallsign } from "@/lib/callsign";
+import { findPilotByCallsign } from "@/lib/callsign";
+import { INT32_MAX } from "@/lib/casino-crash";
 import { GAME_CONSTANTS } from "@/lib/constants";
+import { EMAIL_UNVERIFIED_MESSAGE, hasVerifiedEmail } from "@/lib/email-verification-server";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate, type Db } from "@/lib/economy";
+import { claimYield, maturityPayout, type YieldPosition } from "@/lib/interest";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import type { PilotState } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 const BOND_RATES: Record<number, number> = { 7: 1, 14: 2.25, 30: 5, 45: 7.5, 60: 11, 90: 15, 180: 20, 365: 25 };
 
@@ -14,6 +18,31 @@ const LOAN_COLLATERAL_MULTIPLE = 20;
 
 const CLEARED_BOND = { bondAmount: 0, bondRate: 0, bondDays: 0, bondCreatedAt: null, bondMaturesAt: null, bondLastClaimedAt: null };
 const CLEARED_BOND_RESPONSE = { bondDays: 0, bondMaturesAt: null, bondLastClaimedAt: null, bondCreatedAt: null };
+
+/**
+ * `amount` stays loosely typed on purpose: the client sends whatever its input
+ * holds, and a non-integer still gets the per-action "Invalid amount" message
+ * below. The cap keeps derived values (e.g. amount * TOKEN_BUY_RATE) far from
+ * overflowing the Int32 columns.
+ */
+const bankSchema = z.object({
+  action: z.enum([
+    "deposit",
+    "withdraw",
+    "transfer",
+    "take_loan",
+    "repay_loan",
+    "buy_bond",
+    "claim_yield",
+    "collect_bond",
+    "early_withdraw_bond",
+    "buy_tokens",
+    "sell_tokens",
+  ]),
+  amount: z.number().max(INT32_MAX).nullish(),
+  recipientCallsign: z.string().max(64).optional(),
+  bondDays: z.number().int().optional(),
+});
 
 function json(data: Record<string, unknown>, status = 200) {
   return NextResponse.json(data, { status });
@@ -38,6 +67,10 @@ function bondDetails(p: PilotState) {
     bondLastClaimedAt: p.bondLastClaimedAt?.toISOString() ?? null,
     bondCreatedAt: p.bondCreatedAt?.toISOString() ?? null,
   };
+}
+
+function bondPosition(p: PilotState, createdAt: Date, lastClaimedAt: Date): YieldPosition {
+  return { principal: p.bondAmount, ratePct: p.bondRate, termDays: p.bondDays, createdAt, lastClaimedAt };
 }
 
 async function addToTreasury(db: Db, amount: number) {
@@ -66,12 +99,10 @@ export async function POST(request: Request) {
   const rl = rateLimit(`bank:${userId}`, 30, 60_000);
   if (rl.limited) return json({ error: "Too many transactions." }, 429);
 
-  const body = await request.json().catch(() => null);
-  if (!body?.action) return json({ error: "Invalid request." }, 400);
+  const parsed = bankSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ error: "Invalid request." }, 400);
 
-  const { action, amount, recipientCallsign, bondDays } = body as {
-    action: string; amount?: number; recipientCallsign?: string; bondDays?: number;
-  };
+  const { action, amount, recipientCallsign, bondDays } = parsed.data;
   const amt = typeof amount === "number" && Number.isInteger(amount) && amount > 0 ? amount : 0;
 
   const pilot = await prisma.pilotState.findUnique({ where: { userId } });
@@ -119,13 +150,17 @@ export async function POST(request: Request) {
 
     // ── Transfer ──────────────────────────────────────────────────────────
     if (action === "transfer") {
+      // Unverified sign-ups can play, but not move value to another pilot
+      // (blocks farming credits into a main from throwaway or squatted-email
+      // accounts). Read from the DB, not the up-to-60s-old session hint.
+      if (!(await hasVerifiedEmail(userId))) {
+        return json({ error: EMAIL_UNVERIFIED_MESSAGE, code: "email_unverified" }, 403);
+      }
       if (amt < 1 || amt > pilot.credits) return json({ error: "Insufficient credits." }, 400);
       if (typeof recipientCallsign !== "string" || !recipientCallsign.trim()) return json({ error: "Recipient callsign required." }, 400);
-      // Never guess between pilots: credits sent to the wrong one are gone.
-      const lookup = await findPilotByCallsign(prisma, recipientCallsign);
-      if (lookup.status === "ambiguous") return json({ error: AMBIGUOUS_CALLSIGN_MESSAGE }, 409);
-      if (lookup.status === "not_found") return json({ error: "Pilot not found." }, 404);
-      const recipient = lookup.pilot;
+      // Resolved on the unique callsign key, so it can only ever be one pilot.
+      const recipient = await findPilotByCallsign(prisma, recipientCallsign);
+      if (!recipient) return json({ error: "Pilot not found." }, 404);
       if (recipient.userId === userId) return json({ error: "Cannot transfer to yourself." }, 400);
 
       const updated = await economyTx(async (tx) => {
@@ -194,27 +229,17 @@ export async function POST(request: Request) {
       if (pilot.bondAmount <= 0) return json({ error: "No active bond." }, 400);
       if (!pilot.bondLastClaimedAt || !pilot.bondCreatedAt) return json({ error: "Bond data missing." }, 400);
 
-      const now = new Date();
-      const dailyRate = pilot.bondRate / pilot.bondDays;
-      // Yield accrues at midnight UTC — first yield available the day AFTER creation
-      const accrualStart = Math.floor(pilot.bondCreatedAt.getTime() / 86_400_000) + 1;
-      const nowDay = Math.floor(now.getTime() / 86_400_000);
-      const lastClaimedDay = Math.max(Math.floor(pilot.bondLastClaimedAt.getTime() / 86_400_000), accrualStart - 1);
-      const totalDaysPassed = Math.min(Math.max(0, nowDay - accrualStart + 1), pilot.bondDays);
-      const daysAlreadyClaimed = Math.max(0, lastClaimedDay - accrualStart + 1);
-      const claimableDays = Math.max(0, totalDaysPassed - daysAlreadyClaimed);
+      const { days: claimableDays, amount: yield_, paidThrough } = claimYield(bondPosition(pilot, pilot.bondCreatedAt, pilot.bondLastClaimedAt), new Date());
 
-      const nothingYetError = "No yield to claim yet. Yield accrues at midnight UTC.";
+      const nothingYetError = "No yield to claim yet. Yield accrues every 24 hours.";
       if (claimableDays < 1) return json({ error: nothingYetError }, 400);
-
-      const yield_ = Math.floor(pilot.bondAmount * (dailyRate / 100) * claimableDays);
       if (yield_ < 1) return json({ error: "Yield too small to claim." }, 400);
 
       // The yield was computed from this exact bond + claim marker: pay only if both are unchanged.
       const updated = await guardedPilotUpdate(
         prisma, userId,
         { bondAmount: pilot.bondAmount, bondCreatedAt: pilot.bondCreatedAt, bondLastClaimedAt: pilot.bondLastClaimedAt },
-        { creditsBank: { increment: yield_ }, bondLastClaimedAt: now }
+        { creditsBank: { increment: yield_ }, bondLastClaimedAt: paidThrough }
       );
       if (!updated) return json({ error: nothingYetError }, 400);
       return json({ message: `Claimed ${yield_.toLocaleString()} ₡ yield (${claimableDays} day${claimableDays > 1 ? "s" : ""}).`, ...balances(updated), ...bondDetails(updated) });
@@ -226,15 +251,9 @@ export async function POST(request: Request) {
       if (pilot.bondMaturesAt && pilot.bondMaturesAt > new Date()) return json({ error: "Bond hasn't matured yet." }, 400);
 
       // Return principal + any unclaimed remaining yield
-      let remainingYield = 0;
-      if (pilot.bondLastClaimedAt && pilot.bondCreatedAt) {
-        const accrualStart = Math.floor(pilot.bondCreatedAt.getTime() / 86_400_000) + 1;
-        const lastClaimedDay = Math.max(Math.floor(pilot.bondLastClaimedAt.getTime() / 86_400_000), accrualStart - 1);
-        const daysAlreadyClaimed = Math.max(0, lastClaimedDay - accrualStart + 1);
-        const unclaimedDays = Math.max(0, pilot.bondDays - daysAlreadyClaimed);
-        const dailyRate = pilot.bondRate / pilot.bondDays;
-        remainingYield = Math.floor(pilot.bondAmount * (dailyRate / 100) * unclaimedDays);
-      }
+      const remainingYield = pilot.bondLastClaimedAt && pilot.bondCreatedAt
+        ? maturityPayout(bondPosition(pilot, pilot.bondCreatedAt, pilot.bondLastClaimedAt)).remainingYield
+        : 0;
 
       const payout = pilot.bondAmount + remainingYield;
       // Zeroing the bond is the claim: only the request that still sees this bond gets paid.

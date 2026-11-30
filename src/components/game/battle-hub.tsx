@@ -3,6 +3,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { BattleOutcome } from "@/lib/battle-engine";
+import { ActionButton } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StatTile } from "@/components/ui/stat-tile";
 
 interface Props {
   initialLogs: Array<{
@@ -18,6 +22,10 @@ interface Props {
   watchlistCount: number;
   initialTarget?: string;
 }
+
+const LINK_CLASS = "font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent";
+const CHIP_LINK_CLASS =
+  "inline-flex min-h-[44px] items-center rounded-control border border-edge px-3 text-[12px] font-semibold text-accent transition-colors hover:border-accent/60";
 
 export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarget }: Props) {
   const [callsign, setCallsign] = useState(initialTarget ?? "");
@@ -69,147 +77,163 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
     }
   }
 
+  const won = outcome?.winner === "attacker";
+
   return (
     <div className="space-y-3">
-      {/* ── Watchlist ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <h2 className="text-[12px] font-bold uppercase tracking-widest text-red-300 underline decoration-red-800/40">Watchlist:</h2>
-        <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
-          Your watchlist is used to keep an eye on other pilots that you&apos;d like to engage
-          regularly, or anyone you want to keep in mind as a hostile.
-          {watchlistCount > 0 && (
-            <span className="text-slate-500"> ({watchlistCount} pilot{watchlistCount !== 1 ? "s" : ""} tracked)</span>
-          )}
-        </p>
-        <p className="mt-1 text-[11px] text-slate-400">
-          View or update your watchlist.{" "}
-          <Link href="/battle/watchlist" className="text-cyan-400 hover:text-cyan-300 font-semibold">[List]</Link>
-        </p>
-      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {/* ── Watchlist ── */}
+        <Panel>
+          <SectionHeader level={2} tone="danger" title="Watchlist" />
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
+            Your watchlist is used to keep an eye on other pilots that you&apos;d like to engage
+            regularly, or anyone you want to keep in mind as a hostile.
+            {watchlistCount > 0 && (
+              <span className="text-ink-faint"> ({watchlistCount} pilot{watchlistCount !== 1 ? "s" : ""} tracked)</span>
+            )}
+          </p>
+          <p className="mt-2 text-[12px] text-ink-muted">View or update your watchlist.</p>
+          <div className="mt-2">
+            <Link href="/battle/watchlist" className={CHIP_LINK_CLASS}>
+              List
+            </Link>
+          </div>
+        </Panel>
 
-      {/* ── Pilot Scanner ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <h2 className="text-[12px] font-bold uppercase tracking-widest text-red-300 underline decoration-red-800/40">Pilot Scanner:</h2>
-        <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
-          Use the Scanner to search for other pilots using various criteria. Clicking{" "}
-          <span className="text-slate-300 font-semibold">Cached</span> repeats your most recent scan.
-        </p>
-        <p className="mt-1 text-[11px] text-slate-400">
-          <Link href="/battle/scanner" className="text-cyan-400 hover:text-cyan-300 font-semibold">[Scan]</Link>{" "}
-          <Link href="/battle/scanner?cached=true" className="text-cyan-400 hover:text-cyan-300 font-semibold">[Cached]</Link>
-        </p>
+        {/* ── Pilot Scanner ── */}
+        <Panel>
+          <SectionHeader level={2} tone="danger" title="Pilot Scanner" />
+          <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
+            Use the Scanner to search for other pilots using various criteria. Clicking{" "}
+            <span className="font-semibold text-ink">Cached</span> repeats your most recent scan.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Link href="/battle/scanner" className={CHIP_LINK_CLASS}>
+              Scan
+            </Link>
+            <Link href="/battle/scanner?cached=true" className={CHIP_LINK_CLASS}>
+              Cached
+            </Link>
+          </div>
+        </Panel>
       </div>
 
       {/* ── Engage a Pilot ── */}
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <h2 className="text-[12px] font-bold uppercase tracking-widest text-red-300 underline decoration-red-800/40">Engage a Pilot:</h2>
-        <p className="mt-2 text-[11px] text-slate-400 leading-relaxed">
+      <Panel variant="danger" glow>
+        <SectionHeader level={2} tone="danger" title="Engage a Pilot" />
+        <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
           Combat is a way of life on Sol Prime. Enter a full or partial callsign or pilot ID
           below to search for possible targets.{" "}
-          (Change <Link href="/battle/settings" className="text-cyan-400 hover:text-cyan-300 underline">combat settings</Link>).{" "}
+          (Change <Link href="/battle/settings" className={LINK_CLASS}>combat settings</Link>).{" "}
           If you&apos;re not quite ready to fight, pay a visit to the{" "}
-          <Link href="/battle/simulator" className="text-cyan-400 hover:text-cyan-300 underline">Combat Simulator</Link>{" "}
+          <Link href="/battle/simulator" className={LINK_CLASS}>Combat Simulator</Link>{" "}
           to train.
         </p>
 
-        <form onSubmit={handleFight} className="mt-3 flex items-center gap-2">
-          <span className="text-[11px] text-slate-400 shrink-0">Target:</span>
+        <form onSubmit={handleFight} className="mt-3 flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <label htmlFor="battle-target" className="shrink-0 text-[12px] text-ink-muted">
+            Target:
+          </label>
           <input
+            id="battle-target"
+            aria-label="Target callsign"
             type="text"
             value={callsign}
             onChange={(e) => setCallsign(e.target.value)}
             placeholder="Enter callsign..."
             maxLength={40}
-            className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-700 focus:outline-none"
+            className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge bg-surface-sunken px-3 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]"
           />
-          <button
+          <ActionButton
             type="submit"
-            disabled={!callsign.trim() || loading}
-            className="rounded border border-red-800 bg-red-950/50 px-4 py-1.5 text-[11px] font-bold uppercase tracking-wider text-red-300 transition hover:bg-red-900/50 disabled:opacity-40 disabled:cursor-not-allowed"
+            variant="danger"
+            disabled={!callsign.trim()}
+            loading={loading}
+            loadingLabel="Engaging"
+            className="w-full sm:w-auto"
           >
-            {loading ? "..." : "Fight"}
-          </button>
+            Fight
+          </ActionButton>
         </form>
 
         {error && (
-          <p className="mt-2 rounded border border-red-900/40 bg-red-950/20 px-3 py-2 text-[11px] text-red-400">
+          <p role="alert" className="mt-3 rounded-control border border-danger/40 bg-danger/10 px-3 py-2 text-[12px] text-danger">
             {error}
           </p>
         )}
-      </div>
+      </Panel>
+
+      {/* Stays mounted so the result is announced when it arrives. */}
+      <p role="status" className="sr-only">
+        {outcome ? (won ? "Victory" : "Defeated") : ""}
+      </p>
 
       {/* ── Battle Outcome ── */}
       {outcome && (
-        <div
-          className={`rounded-md border p-4 space-y-3 ${
-            outcome.winner === "attacker"
-              ? "border-emerald-800 bg-emerald-950/20"
-              : "border-red-800 bg-red-950/20"
-          }`}
-        >
+        <Panel variant={won ? "success" : "danger"} glow className="space-y-3">
           <p
-            className={`text-sm font-bold uppercase tracking-widest ${
-              outcome.winner === "attacker" ? "text-emerald-300" : "text-red-400"
-            }`}
+            aria-hidden="true"
+            className={`font-display text-lg uppercase tracking-[0.2em] ${won ? "text-success" : "text-danger"}`}
           >
-            {outcome.winner === "attacker" ? "⚡ VICTORY" : "✗ DEFEATED"}
+            {won ? "Victory" : "Defeated"}
           </p>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-            <div className="rounded border border-slate-700/40 bg-black/40 p-2">
-              <span className="text-slate-500">Rounds</span>
-              <p className="text-emerald-300 font-semibold">{outcome.totalRounds}</p>
-            </div>
-            <div className="rounded border border-slate-700/40 bg-black/40 p-2">
-              <span className="text-slate-500">Experience</span>
-              <p className="text-emerald-300 font-semibold">+{outcome.attackerXp} XP</p>
-            </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <StatTile label="Rounds" value={outcome.totalRounds} tone="success" />
+            <StatTile label="Experience" value={`+${outcome.attackerXp} XP`} tone="success" />
             {outcome.attackerCredits > 0 && (
-              <div className="rounded border border-slate-700/40 bg-black/40 p-2">
-                <span className="text-slate-500">Credits</span>
-                <p className="text-amber-400 font-semibold">+{outcome.attackerCredits}</p>
-              </div>
+              <StatTile label="Credits" value={`+${outcome.attackerCredits}`} tone="warning" />
             )}
-            <div className="rounded border border-slate-700/40 bg-black/40 p-2">
-              <span className="text-slate-500">Confidence</span>
-              <p className={outcome.attackerConfDelta > 0 ? "text-cyan-300 font-semibold" : "text-red-400 font-semibold"}>
-                {outcome.attackerConfDelta > 0 ? "+" : ""}{outcome.attackerConfDelta}
-              </p>
-            </div>
+            <StatTile
+              label="Confidence"
+              value={`${outcome.attackerConfDelta > 0 ? "+" : ""}${outcome.attackerConfDelta}`}
+              tone={outcome.attackerConfDelta > 0 ? "accent" : "danger"}
+            />
           </div>
 
           <div>
-            <p className="text-[10px] text-slate-500 mb-1">Combat Log</p>
-            <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded border border-slate-800 bg-black/80 p-2 font-mono text-[9px] leading-relaxed text-slate-300">
+            <p className="mb-1 text-[11px] uppercase tracking-[0.14em] text-ink-faint">Combat Log</p>
+            <pre className="ui-tile max-h-48 overflow-y-auto whitespace-pre-wrap p-2 font-mono text-[11px] leading-relaxed text-ink-muted">
               {outcome.logText}
             </pre>
           </div>
-        </div>
+        </Panel>
       )}
 
       {/* ── Recent Battles ── */}
       {logs.length > 0 && (
-        <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-3">
-          <p className="mb-2 text-[10px] uppercase tracking-[0.15em] text-slate-500">Recent Engagements</p>
-          <div className="space-y-1 max-h-48 overflow-y-auto">
-            {logs.map((log) => (
-              <div key={log.id} className="flex items-center justify-between rounded border border-slate-800/60 bg-slate-900/30 px-2 py-1.5 text-[10px]">
-                <div className="flex items-center gap-2">
-                  <span className={`font-bold uppercase px-1.5 ${log.result === "win" ? "text-emerald-400" : "text-red-400"}`}>
-                    {log.result}
-                  </span>
-                  <span className="text-slate-300">vs {log.opponentName}</span>
-                </div>
-                <div className="text-slate-500">+{log.xpGained} XP · {log.roundsCount}r</div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <Panel padding="sm">
+          <SectionHeader level={2} title="Recent Engagements" className="mb-2" />
+          <ul className="max-h-56 space-y-1 overflow-y-auto">
+            {logs.map((log) => {
+              const isWin = log.result === "win";
+              return (
+                <li key={log.id} className="ui-tile flex items-center justify-between gap-2 px-2 py-1.5 text-[12px]">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className={`rounded-chip px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                        isWin ? "bg-success/15 text-success" : "bg-danger/15 text-danger"
+                      }`}
+                    >
+                      {log.result}
+                    </span>
+                    <span className="truncate text-ink">vs {log.opponentName}</span>
+                  </div>
+                  <div className="shrink-0 tabular-nums text-ink-faint">
+                    +{log.xpGained} XP · {log.roundsCount}r
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
       )}
 
       {/* ── Back ── */}
       <div className="text-center">
-        <Link href="/lobby" className="text-[11px] text-cyan-400 hover:text-cyan-300">[← Back]</Link>
+        <Link href="/lobby" className="inline-flex min-h-[44px] items-center text-[12px] text-accent hover:underline">
+          ← Back
+        </Link>
       </div>
     </div>
   );

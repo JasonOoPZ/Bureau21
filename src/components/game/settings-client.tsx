@@ -21,6 +21,12 @@ interface SettingsClientProps {
 const THEME_COOKIE = "bureau21-theme";
 const THEME_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
+// Daylight only renders correctly on screens migrated to the design tokens
+// (src/components/ui); the rest of the game still has hardcoded dark panels.
+// It stays hidden from new selection until every screen is migrated. Pilots who
+// already chose it keep seeing it, flagged as a preview, so they can switch away.
+const UNFINISHED_THEMES: readonly ThemeId[] = ["light"];
+
 // Read by the root layout on the next request so the theme survives reloads.
 function persistThemeCookie(themeId: ThemeId) {
   document.cookie = `${THEME_COOKIE}=${themeId};path=/;max-age=${THEME_COOKIE_MAX_AGE_SECONDS};samesite=lax`;
@@ -109,16 +115,17 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
           Your display name across Bureau 21. 2–24 characters. Letters, numbers, spaces, hyphens, and underscores only.
         </p>
         <div className="flex items-end gap-3">
-          <label className="flex-1">
-            <input
+          <label htmlFor="settings-callsign" className="flex-1">
+            <span className="sr-only">New callsign</span>
+            <input id="settings-callsign" name="callsign" autoComplete="off"
               type="text"
               value={callsign}
               onChange={(e) => { setCallsign(e.target.value); setCallsignMessage(""); }}
               maxLength={24}
               placeholder="Enter new callsign"
-              className="w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
+              className="w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
             />
-            <p className="mt-1 text-[10px] text-slate-600">{callsign.length}/24 characters</p>
+            <p className="mt-1 text-[10px] text-slate-400">{callsign.length}/24 characters</p>
           </label>
           <button
             onClick={async () => {
@@ -154,7 +161,7 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
         {callsignMessage && (
           <p className={`mt-2 text-[11px] font-semibold ${
             callsignMessage.includes("updated") ? "text-emerald-400" : "text-red-400"
-          }`}>{callsignMessage}</p>
+          }`} role="status">{callsignMessage}</p>
         )}
       </div>
 
@@ -162,7 +169,9 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
       <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
         <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">Interface Theme</p>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {themes.map((theme) => (
+          {themes
+            .filter((theme) => !UNFINISHED_THEMES.includes(theme.id) || theme.id === currentTheme)
+            .map((theme) => (
             <button
               key={theme.id}
               onClick={() => handleThemeChange(theme.id)}
@@ -193,6 +202,9 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
               </div>
               <p className="text-[12px] font-bold text-slate-200">{theme.name}</p>
               <p className="mt-0.5 text-[10px] text-slate-400">{theme.description}</p>
+              {UNFINISHED_THEMES.includes(theme.id) && (
+                <p className="mt-1 text-[10px] text-amber-300">Preview: some screens still show dark panels.</p>
+              )}
               {activeTheme === theme.id && (
                 <span className="absolute right-2 top-2 text-[10px] font-bold uppercase tracking-wider text-cyan-400">
                   Active
@@ -214,9 +226,10 @@ export function SettingsClient({ currentTheme, currentQuicklinks, currentCallsig
             <div key={i} className="flex items-center gap-3">
               <span className="w-6 shrink-0 text-center text-[11px] font-bold text-amber-400">{i + 1}</span>
               <select
+                aria-label={`Quicklink slot ${i + 1}`}
                 value={link?.href ?? ""}
                 onChange={(e) => handleQuicklinkChange(i, e.target.value)}
-                className="w-full rounded border border-slate-700 bg-slate-900/50 px-3 py-2 text-[12px] text-slate-200 outline-none focus:border-amber-500"
+                className="w-full rounded border border-slate-700 bg-slate-900/50 px-3 py-2 text-base sm:text-[12px] text-slate-200 outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 focus:border-amber-500"
               >
                 <option value="">— Empty Slot —</option>
                 {sideRailLinks.map((navLink) => (

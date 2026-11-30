@@ -1,9 +1,12 @@
-import { authOptions } from "@/auth";
+import { INT32_MAX } from "@/lib/casino-crash";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
+import { claimYield, maturityPayout, type YieldPosition } from "@/lib/interest";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
-import { getServerSession } from "next-auth";
+import { requireUser } from "@/lib/require-user";
+import type { WealthInvestment } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 const MAX_INVESTMENTS = 5;
 const MAX_AMOUNT = 3_000_000;   // max sovereigns per issuance
@@ -20,6 +23,18 @@ const WEALTH_RATES: Record<number, { rate: number; name: string }> = {
   365: { rate: 275,  name: "Sovereign Wealth Fund" },
 };
 
+/** `amount` is loosely typed on purpose; see the bank route. */
+const wealthSchema = z.object({
+  action: z.enum(["check_status", "buy_investment", "claim_yield", "collect_investment", "early_withdraw"]),
+  amount: z.number().max(INT32_MAX).nullish(),
+  investmentDays: z.number().int().optional(),
+  investmentId: z.string().max(64).optional(),
+});
+
+function investmentPosition(inv: WealthInvestment): YieldPosition {
+  return { principal: inv.amount, ratePct: inv.rate, termDays: inv.days, createdAt: inv.createdAt, lastClaimedAt: inv.lastClaimedAt };
+}
+
 function json(data: Record<string, unknown>, status = 200) {
   return NextResponse.json(data, { status });
 }
@@ -33,21 +48,19 @@ export async function POST(request: Request) {
 }
 
 async function handlePost(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return json({ error: "Unauthorized." }, 401);
-  const userId = session.user.id;
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const userId = auth.userId;
 
-  const rl = rateLimit(`wealth:${session.user.id}`, 20, 60_000);
+  const rl = rateLimit(`wealth:${auth.userId}`, 20, 60_000);
   if (rl.limited) return json({ error: "Too many requests." }, 429);
 
-  const body = await request.json().catch(() => null);
-  if (!body?.action) return json({ error: "Invalid request." }, 400);
+  const parsed = wealthSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ error: "Invalid request." }, 400);
 
-  const { action, amount, investmentDays, investmentId } = body as {
-    action: string; amount?: number; investmentDays?: number; investmentId?: string;
-  };
+  const { action, amount, investmentDays, investmentId } = parsed.data;
 
-  const pilot = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
+  const pilot = await prisma.pilotState.findUnique({ where: { userId: auth.userId } });
   if (!pilot) return json({ error: "Pilot not found." }, 404);
 
   // Verify Centurion Venture Card ownership
@@ -174,19 +187,9 @@ async function handlePost(request: Request) {
     const inv = investments.find((i) => i.id === investmentId);
     if (!inv) return json({ error: "Investment not found." }, 404);
 
-    const now = new Date();
-    const dailyRate = inv.rate / inv.days;
-    // Yield accrues at midnight UTC — first yield available the day AFTER creation
-    const accrualStart = Math.floor(inv.createdAt.getTime() / 86_400_000) + 1;
-    const nowDay = Math.floor(now.getTime() / 86_400_000);
-    const lastClaimedDay = Math.max(Math.floor(inv.lastClaimedAt.getTime() / 86_400_000), accrualStart - 1);
-    const totalDaysPassed = Math.min(Math.max(0, nowDay - accrualStart + 1), inv.days);
-    const daysAlreadyClaimed = Math.max(0, lastClaimedDay - accrualStart + 1);
-    const claimableDays = Math.max(0, totalDaysPassed - daysAlreadyClaimed);
+    const { days: claimableDays, amount: yieldAmount, paidThrough } = claimYield(investmentPosition(inv), new Date());
 
-    if (claimableDays < 1) return json({ error: "No yield to claim yet. Yield accrues daily." }, 400);
-
-    const yieldAmount = Math.floor(inv.amount * (dailyRate / 100) * claimableDays);
+    if (claimableDays < 1) return json({ error: "No yield to claim yet. Yield accrues every 24 hours." }, 400);
     if (yieldAmount < 1) return json({ error: "Yield too small to claim." }, 400);
 
     const updated = await economyTx(async (tx) => {
@@ -194,7 +197,7 @@ async function handlePost(request: Request) {
       // request that still sees the marker the yield was computed from.
       const claimed = await tx.wealthInvestment.updateMany({
         where: { id: inv.id, pilotId: pilot.id, lastClaimedAt: inv.lastClaimedAt },
-        data: { lastClaimedAt: now },
+        data: { lastClaimedAt: paidThrough },
       });
       if (claimed.count !== 1) throw new EconomyError("No yield to claim yet. Yield accrues daily.");
       return tx.pilotState.update({
@@ -227,13 +230,7 @@ async function handlePost(request: Request) {
     if (inv.maturesAt > new Date())
       return json({ error: "Investment hasn't matured yet." }, 400);
 
-    // Calculate unclaimed remaining yield (first yield day = createdDay + 1)
-    const accrualStart = Math.floor(inv.createdAt.getTime() / 86_400_000) + 1;
-    const lastClaimedDay = Math.max(Math.floor(inv.lastClaimedAt.getTime() / 86_400_000), accrualStart - 1);
-    const daysAlreadyClaimed = Math.max(0, lastClaimedDay - accrualStart + 1);
-    const unclaimedDays = Math.max(0, inv.days - daysAlreadyClaimed);
-    const dailyRate = inv.rate / inv.days;
-    const remainingYield = Math.floor(inv.amount * (dailyRate / 100) * unclaimedDays);
+    const { remainingYield } = maturityPayout(investmentPosition(inv));
 
     const payout = inv.amount + remainingYield;
 

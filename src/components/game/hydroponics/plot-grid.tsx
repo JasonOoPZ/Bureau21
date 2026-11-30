@@ -87,7 +87,7 @@ export function PlotGrid({ property, state, now, unlockedCrops, onPlant, onHarve
               `}
             >
               {/* Plot type badge */}
-              <span className="absolute top-1 right-1 text-[8px] text-slate-600">
+              <span className="absolute top-1 right-1 text-[10px] text-slate-400">
                 {plot.plotType === "indoor" ? "🏢" : "🌳"}
               </span>
 
@@ -96,7 +96,7 @@ export function PlotGrid({ property, state, now, unlockedCrops, onPlant, onHarve
                   <span className="text-2xl opacity-30">🌱</span>
                   <button
                     onClick={() => setOpenPlotId(openPlotId === plot.id ? null : plot.id)}
-                    className="rounded bg-emerald-800/50 px-2.5 py-1 text-[9px] font-semibold text-emerald-300 hover:bg-emerald-700/60 transition-colors"
+                    className="rounded bg-emerald-800/50 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-700/60 transition-colors"
                     aria-label="Choose crop to plant"
                   >
                     Plant
@@ -117,7 +117,7 @@ export function PlotGrid({ property, state, now, unlockedCrops, onPlant, onHarve
                             <span className="text-sm">{c.icon}</span>
                             <div>
                               <p className="text-[10px] font-semibold text-slate-200">{c.name}</p>
-                              <p className="text-[8px] text-slate-500">{c.baseGrowthMinutes}m · {c.seedCost} cr</p>
+                              <p className="text-[10px] text-slate-500">{c.baseGrowthMinutes}m · {c.seedCost} cr</p>
                             </div>
                           </button>
                         );
@@ -128,17 +128,17 @@ export function PlotGrid({ property, state, now, unlockedCrops, onPlant, onHarve
               ) : (
                 <div className="flex flex-col items-center gap-1">
                   <span className="text-xl">{crop?.icon ?? "🌿"}</span>
-                  <p className="text-[9px] font-semibold text-slate-300 truncate w-full text-center">{crop?.name}</p>
+                  <p className="text-[11px] font-semibold text-slate-300 truncate w-full text-center">{crop?.name}</p>
 
                   {/* Quality prediction */}
                   {qualityDef && (
-                    <span className={`text-[8px] font-semibold ${qualityDef.color}`}>{qualityDef.name}</span>
+                    <span className={`text-[10px] font-semibold ${qualityDef.color}`}>{qualityDef.name}</span>
                   )}
 
                   {ready ? (
                     <button
                       onClick={() => onHarvest(plot.id)}
-                      className="mt-1 rounded bg-emerald-600 px-3 py-1 text-[9px] font-bold text-white hover:bg-emerald-500 transition-colors"
+                      className="mt-1 rounded bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white hover:bg-emerald-500 transition-colors"
                       aria-label={`Harvest ${crop?.name}`}
                     >
                       Harvest
@@ -151,14 +151,14 @@ export function PlotGrid({ property, state, now, unlockedCrops, onPlant, onHarve
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <p className="mt-0.5 text-center text-[8px] text-slate-500 font-mono tabular-nums">
+                      <p className="mt-0.5 text-center text-[10px] text-slate-500 font-mono tabular-nums">
                         {timeLeft(plot, now)}
                       </p>
                     </div>
                   )}
 
                   {/* Yield info */}
-                  <p className="text-[8px] text-slate-600">×{plot.yieldAmount}</p>
+                  <p className="text-[10px] text-slate-400">×{plot.yieldAmount}</p>
                 </div>
               )}
             </div>

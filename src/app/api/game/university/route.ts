@@ -1,10 +1,12 @@
-import { authOptions } from "@/auth";
 import { COURSES, STUDY_COST, MAX_COURSES_FREE } from "@/lib/courses";
 import { economyErrorResponse, EconomyError, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
+import { secureRandom } from "@/lib/secure-random";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -14,10 +16,10 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("university", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -30,8 +32,13 @@ export async function POST(request: Request) {
   if (!courseData) {
     return NextResponse.json({ error: "Unknown course." }, { status: 400 });
   }
+  // Courses without a wired effect are "Coming soon": studying them would
+  // spend motivation on nothing.
+  if (!courseData.active) {
+    return NextResponse.json({ error: `${courseData.name} is coming soon.` }, { status: 400 });
+  }
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   // Recalculate motivation with regen
   const totalCost = STUDY_COST * amount;
@@ -71,7 +78,7 @@ export async function POST(request: Request) {
   // Calculate points gained (each study has a random chance of 0 or 1 point)
   let pointsGained = 0;
   for (let i = 0; i < amount; i++) {
-    if (Math.random() < 0.7) pointsGained += 1; // 70% chance per study
+    if (secureRandom() < 0.7) pointsGained += 1; // 70% chance per study
   }
   const newPoints = Math.min(courseData.maxPoints, currentPoints + pointsGained);
 
@@ -81,7 +88,7 @@ export async function POST(request: Request) {
   let motivationLeft: number;
   try {
     motivationLeft = await economyTx(async (tx) => {
-      const charged = await guardedPilotUpdate(tx, session.user.id, spend.guard, spend.data);
+      const charged = await guardedPilotUpdate(tx, auth.userId, spend.guard, spend.data);
       if (!charged) throw new EconomyError("Another action is still resolving. Try again.", 409);
 
       await tx.studyProgress.upsert({
@@ -94,6 +101,8 @@ export async function POST(request: Request) {
   } catch (error) {
     return economyErrorResponse(error);
   }
+
+  await recordContractProgress(pilot.id, "study");
 
   return NextResponse.json({
     message: `Studied ${courseData.name} ×${amount}. Gained ${pointsGained} point${pointsGained !== 1 ? "s" : ""}.`,

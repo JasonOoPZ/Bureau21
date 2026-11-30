@@ -1,6 +1,7 @@
 import { ADMIN_ROLE } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/require-user";
+import { invalidateStanding } from "@/lib/standing";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -48,6 +49,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (restored.length === 0) {
         return NextResponse.json({ error: "User not found." }, { status: 404 });
       }
+      invalidateStanding(userId);
       return NextResponse.json({ ok: true, user: restored[0] });
     }
 
@@ -71,8 +73,9 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
-    // No session bookkeeping needed: the jwt callback re-reads `suspended`
-    // on the user's next request.
+    // The jwt callback re-reads `suspended` within STANDING_TTL_MS (60s);
+    // dropping this instance's cached copy makes it immediate here.
+    invalidateStanding(userId);
     return NextResponse.json({ ok: true, user: suspended[0] });
   } catch (error) {
     console.error("[admin] failed to update suspension state", error);

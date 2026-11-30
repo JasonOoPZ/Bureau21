@@ -50,7 +50,7 @@ export function PropertySelector({ owned, selectedId, credits, onSelect, onBuy }
             >
               {/* Tier badge */}
               <span className={`
-                absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[9px] font-bold
+                absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold
                 ${isOwned ? "bg-emerald-600 text-white" : "bg-slate-700 text-slate-400"}
               `}>
                 {p.tier}
@@ -58,18 +58,18 @@ export function PropertySelector({ owned, selectedId, credits, onSelect, onBuy }
 
               <span className="text-lg">{typeIcon(p.type)}</span>
               <p className="mt-1 text-[11px] font-semibold text-slate-200 leading-tight truncate">{p.name}</p>
-              <p className="text-[9px] text-slate-500 mt-0.5">{p.plotCount} plots · {p.type}</p>
+              <p className="text-[11px] text-slate-500 mt-0.5">{p.plotCount} plots · {p.type}</p>
 
               {isOwned ? (
                 <div className="mt-1.5 flex gap-1">
-                  {p.growthBonus > 0 && <span className="rounded bg-cyan-900/40 px-1 py-0.5 text-[8px] text-cyan-400">+{Math.round(p.growthBonus * 100)}% SPD</span>}
-                  {p.qualityBonus > 0 && <span className="rounded bg-purple-900/40 px-1 py-0.5 text-[8px] text-purple-400">+{Math.round(p.qualityBonus * 100)}% QTY</span>}
+                  {p.growthBonus > 0 && <span className="rounded bg-cyan-900/40 px-1 py-0.5 text-[10px] text-cyan-400">+{Math.round(p.growthBonus * 100)}% SPD</span>}
+                  {p.qualityBonus > 0 && <span className="rounded bg-purple-900/40 px-1 py-0.5 text-[10px] text-purple-400">+{Math.round(p.qualityBonus * 100)}% QTY</span>}
                 </div>
               ) : (
                 <div className="mt-1.5">
                   {p.cost > 0 ? (
                     <span className={`text-[10px] font-mono ${canAfford ? "text-amber-400" : "text-red-500"}`}>
-                      {p.cost.toLocaleString()} cr
+                      {p.cost.toLocaleString("en-US")} cr
                     </span>
                   ) : (
                     <span className="text-[10px] text-emerald-400">FREE</span>

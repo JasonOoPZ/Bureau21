@@ -1,9 +1,9 @@
-import { authOptions } from "@/auth";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { pilotHasGodCard } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -19,14 +19,12 @@ type JobId = "courier" | "hauler" | "contractor";
 const schema = z.object({ jobId: z.enum(["courier", "hauler", "contractor"]) });
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-  const godCard = await pilotHasGodCard(session.user.id);
-  const state = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const godCard = await pilotHasGodCard(auth.userId);
+  const state = await prisma.pilotState.findUnique({ where: { userId: auth.userId } });
 
   const lastDockAt = state?.lastDockAt ?? new Date(0);
   const elapsedMinutes = (Date.now() - lastDockAt.getTime()) / 60000;
@@ -46,10 +44,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("docking-bay", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -57,9 +55,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid job selection." }, { status: 400 });
   }
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-  const godCardPost = await pilotHasGodCard(session.user.id);
-  const state = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const godCardPost = await pilotHasGodCard(auth.userId);
+  const state = await prisma.pilotState.findUnique({ where: { userId: auth.userId } });
 
   const lastDockAt = state?.lastDockAt ?? new Date(0);
   const elapsedMinutes = (Date.now() - lastDockAt.getTime()) / 60000;
@@ -87,7 +85,7 @@ export async function POST(request: Request) {
   const now = new Date();
   const paid = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { lastDockAt: { lte: new Date(now.getTime() - COOLDOWN_MINUTES * 60_000) } },
     {
       credits: { increment: job.creditReward },
@@ -103,7 +101,7 @@ export async function POST(request: Request) {
   }
 
   // Level-ups (and their stat points) are awarded by a compare-and-swap on level.
-  const settled = await settleLevelProgression(prisma, session.user.id);
+  const settled = await settleLevelProgression(prisma, auth.userId);
   const progressed = { level: settled?.level ?? paid.level };
 
   return NextResponse.json({

@@ -1,15 +1,16 @@
-import { authOptions } from "@/auth";
+import { CASINO_PAYOUTS } from "@/lib/balance";
+import { playUnderbelly, underbellyDice } from "@/lib/casino";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { pilotHasGodCard } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const UNLOCK_LEVEL = 5;
-const WIN_CHANCE = 0.45;
-const WIN_MULTIPLIER = 1.9;
 const MIN_BET = 10;
 const MAX_BET = 500;
 
@@ -18,13 +19,17 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("underbelly", auth.userId);
+  if (limited) return limited;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-  const godCard = await pilotHasGodCard(session.user.id);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const districtLocked = districtLockedMessage(STATION_DISTRICT.underbelly, pilot.createdAt, new Date());
+  if (districtLocked) {
+    return NextResponse.json({ error: districtLocked, code: "district_locked" }, { status: 403 });
+  }
+  const godCard = await pilotHasGodCard(auth.userId);
 
   if (!godCard && pilot.level < UNLOCK_LEVEL) {
     return NextResponse.json(
@@ -51,18 +56,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const won = Math.random() < WIN_CHANCE;
-  const creditDelta = won ? Math.floor(bet * WIN_MULTIPLIER) - bet : -bet;
+  const { won, creditDelta } = playUnderbelly(bet);
 
-  // Roll dice faces for animation data (client uses these to show the result)
-  const die1 = Math.floor(Math.random() * 6) + 1;
-  const die2 = Math.floor(Math.random() * 6) + 1;
+  // The dice are display only, derived from the decided outcome so they always
+  // agree with it: a win shows 8 or more, a loss 7 or less.
+  const [die1, die2] = underbellyDice(won);
   const diceTotal = die1 + die2;
 
   // Guarded, relative settle: the stake must still be covered at write time.
   const settled = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { credits: { gte: bet } },
     { credits: { increment: creditDelta } }
   );
@@ -83,7 +87,7 @@ export async function POST(request: Request) {
     die2,
     diceTotal,
     message: won
-      ? `Lucky roll! You won ${Math.floor(bet * WIN_MULTIPLIER - bet)} credits.`
+      ? `Lucky roll! You won ${creditDelta} credits (${CASINO_PAYOUTS.UNDERBELLY_MULTIPLIER}x).`
       : `House wins. You lost ${bet} credits.`,
   });
 }

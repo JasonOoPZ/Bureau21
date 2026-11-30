@@ -26,3 +26,9 @@ export function hktYearMonth(date: Date): string {
   const month = String(shifted.getUTCMonth() + 1).padStart(2, "0");
   return `${shifted.getUTCFullYear()}-${month}`;
 }
+
+/** "YYYY-MM-DD" of the HKT calendar day containing `date`. */
+export function hktDateKey(date: Date): string {
+  const shifted = new Date(date.getTime() + HKT_OFFSET_MS);
+  return shifted.toISOString().slice(0, 10);
+}

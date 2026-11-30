@@ -1,4 +1,4 @@
-import { authOptions } from "@/auth";
+import { secureRandom } from "@/lib/secure-random";
 import {
   economyErrorResponse,
   EconomyError,
@@ -7,14 +7,15 @@ import {
   settleLevelProgression,
   type Db,
 } from "@/lib/economy";
+import { findPilotByCallsign } from "@/lib/callsign";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { pvpDefenderLossAllowance, resolvePvpBattle } from "@/lib/battle-engine";
+import { panicGainOnLoss, pvpDefenderLossAllowance, resolvePvpBattle } from "@/lib/battle-engine";
 import type { BattleOutcome, PvpPilotInput, PvpTarget } from "@/lib/battle-engine";
 import { computeHeroBonuses, applyHeroXpProgression } from "@/lib/hero-data";
 import { loadPilotForPlay, syncVitals } from "@/lib/pilot-sync";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
-import { GAME_CONSTANTS, getConfidenceCap } from "@/lib/constants";
+import { GAME_CONSTANTS, getConfidenceCap, isPilotNewbieProtected } from "@/lib/constants";
 import {
   applyBattleConfidence,
   maxLifeForce,
@@ -22,7 +23,10 @@ import {
   resolveDailyConfidence,
 } from "@/lib/vitals";
 import type { InventoryItem, PilotState, PlayerHero } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { battleContractAction } from "@/lib/daily-contracts";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
+import { hasVerifiedEmail, PVP_UNVERIFIED_MESSAGE } from "@/lib/email-verification-server";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -35,6 +39,10 @@ const MS_PER_MINUTE = 60_000;
 const PAIR_WINDOW_MS = 24 * 60 * MS_PER_MINUTE;
 const HERO_XP_WIN = 20;
 const HERO_XP_LOSS = 5;
+/** BattleLog.kind / BattleLog.role values. */
+const PVP_KIND = "pvp";
+const ROLE_ATTACKER = "attacker";
+const ROLE_DEFENDER = "defender";
 
 type Combatant = PilotState & { inventory: InventoryItem[] };
 
@@ -86,6 +94,11 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
     throw new EconomyError("You cannot attack pilots level 5 or below.", 403);
   }
 
+  // Newbie protection: young, low-level pilots cannot be attacked by anyone.
+  if (isPilotNewbieProtected(defender, now)) {
+    throw new EconomyError("That pilot is under newbie protection and cannot be attacked yet.", 403);
+  }
+
   const attackerMinLf = pvpMinLifeForce(attacker);
   if (attacker.lifeForce < attackerMinLf) {
     throw new EconomyError(
@@ -111,14 +124,20 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
     }
   }
 
-  // Per-pair daily cap. BattleLog stores the opponent by callsign only, and
-  // each battle writes one row per side, so this counts battles between the
-  // two pilots in either direction.
+  // Per-pair daily cap. Each battle writes one row per side, so the attacker's
+  // rows against this opponent count battles between the two pilots in either
+  // direction. Matched on the opponent's pilot id, so a rename does not reset
+  // it. Rows written before `opponentPilotId` existed that the migration could
+  // not backfill are matched by name; they age out of the 24h window.
   const recentBetweenPair = await tx.battleLog.count({
     where: {
       pilotId: attacker.id,
-      opponentName: defender.callsign,
+      kind: PVP_KIND,
       createdAt: { gte: new Date(now.getTime() - PAIR_WINDOW_MS) },
+      OR: [
+        { opponentPilotId: defender.id },
+        { opponentPilotId: null, opponentName: defender.callsign },
+      ],
     },
   });
   if (recentBetweenPair >= GAME_CONSTANTS.PVP_PAIR_DAILY_CAP) {
@@ -134,16 +153,19 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
  * the defender's row lock, and every battle writes its log row in the same
  * transaction, so concurrent battles cannot both spend the same allowance.
  *
- * BattleLog has no attacker/defender column, so the sum covers every PvP
- * credit loss in the window, including fights this pilot started and lost.
- * That only makes the cap stricter, never looser.
+ * Only losses taken while defending count (`role = "defender"`): credits a
+ * pilot lost in fights they started are their own risk and do not use up the
+ * allowance. Rows written before `role` existed (null) are still counted, as
+ * they were before, which is the stricter reading; they age out in 24h.
  */
 async function defenderLossAllowance(tx: Db, defender: Combatant, now: Date): Promise<number> {
   const recent = await tx.battleLog.aggregate({
     where: {
       pilotId: defender.id,
+      kind: PVP_KIND,
       creditsGained: { lt: 0 },
       createdAt: { gte: new Date(now.getTime() - PAIR_WINDOW_MS) },
+      OR: [{ role: ROLE_DEFENDER }, { role: null }],
     },
     _sum: { creditsGained: true },
   });
@@ -155,9 +177,11 @@ function toBattleInput(pilot: Combatant): PvpPilotInput {
     callsign: pilot.callsign,
     level: pilot.level,
     lifeForce: pilot.lifeForce,
+    bonusLifeForce: pilot.bonusLifeForce,
     strength: pilot.strength,
     speed: pilot.speed,
     confidence: pilot.confidence,
+    panic: pilot.panic,
     atkSplit: pilot.atkSplit,
     characterSlug: pilot.characterSlug,
     credits: pilot.credits,
@@ -194,6 +218,8 @@ async function applySideResult(tx: Db, pilot: Combatant, side: SideResult, now: 
       lifeForce: { increment: side.lifeForceAfter - pilot.lifeForce },
       confidence: { increment: confidence - pilot.confidence },
       kills: { increment: side.won ? 1 : 0 },
+      // A loss rattles the pilot: panic raises the chance of taking crits.
+      panic: { increment: side.won ? 0 : panicGainOnLoss(pilot.panic) },
       ...(attacked ? { lastAttackedAt: now } : { lastActionAt: now }),
     }
   );
@@ -235,7 +261,8 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
     toBattleInput(attacker),
     { ...toBattleInput(defender), maxLoss: defenderMaxLoss },
     computeHeroBonuses(attackerHeroes),
-    computeHeroBonuses(defenderHeroes)
+    computeHeroBonuses(defenderHeroes),
+    secureRandom
   );
   const attackerWon = outcome.winner === "attacker";
 
@@ -258,9 +285,9 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
   await grantHeroXp(tx, attackerHeroes, attackerWon);
   await grantHeroXp(tx, defenderHeroes, !attackerWon);
 
-  // Auto-herbs: top the attacker back up to their natural max. Guarded so a
-  // herb is only spent when it actually heals, and LF is never lowered.
-  const attackerMaxLf = maxLifeForce({ level: attackerLevel });
+  // Auto-herbs: top the attacker back up to their max. Guarded so a herb is
+  // only spent when it actually heals, and LF is never lowered.
+  const attackerMaxLf = maxLifeForce({ level: attackerLevel, bonusLifeForce: attacker.bonusLifeForce });
   if (attacker.autoHerbs && outcome.attackerLfAfter < attackerMaxLf) {
     await guardedPilotUpdate(
       tx,
@@ -276,6 +303,9 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
     data: [
       {
         pilotId: attacker.id,
+        opponentPilotId: defender.id,
+        role: ROLE_ATTACKER,
+        kind: PVP_KIND,
         opponentName: defender.callsign,
         result: attackerWon ? "win" : "loss",
         xpGained: outcome.attackerXp,
@@ -285,6 +315,9 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
       },
       {
         pilotId: defender.id,
+        opponentPilotId: attacker.id,
+        role: ROLE_DEFENDER,
+        kind: PVP_KIND,
         opponentName: attacker.callsign,
         result: attackerWon ? "loss" : "win",
         xpGained: outcome.defenderXp,
@@ -299,11 +332,9 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  const attackerUserId = session.user.id;
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const attackerUserId = auth.userId;
 
   const rl = rateLimit(`battle:${attackerUserId}`, 10, 60_000);
   if (rl.limited) {
@@ -323,15 +354,21 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "You cannot fight yourself." }, { status: 400 });
   }
 
-  await getOrCreatePilotState(attackerUserId, session.user.name);
+  // A PvP fight moves credits between two players, so starting one needs a
+  // verified email, like a bank transfer (#19). Otherwise throwaway accounts
+  // could attack a main and lose on purpose. Read from the DB, not the
+  // up-to-60s-old session hint. Defending is never gated: an unverified
+  // account must not become immune to attack.
+  if (!(await hasVerifiedEmail(attackerUserId))) {
+    return NextResponse.json({ error: PVP_UNVERIFIED_MESSAGE, code: "email_unverified" }, { status: 403 });
+  }
+
+  await getOrCreatePilotState(attackerUserId, auth.name);
 
   // Resolve target: by userId or callsign lookup
   let resolvedTargetUserId = parsed.data.targetUserId;
   if (!resolvedTargetUserId && parsed.data.targetCallsign) {
-    const found = await prisma.pilotState.findFirst({
-      where: { callsign: { equals: parsed.data.targetCallsign, mode: "insensitive" } },
-      select: { userId: true },
-    });
+    const found = await findPilotByCallsign(prisma, parsed.data.targetCallsign);
     if (!found) return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
     resolvedTargetUserId = found.userId;
   }
@@ -351,22 +388,24 @@ export async function POST(request: Request) {
     include: { inventory: true, missions: true },
   });
 
+  // After the battle transaction committed (never throws).
+  const contractAction = battleContractAction(outcome.winner);
+  if (contractAction && finalState) await recordContractProgress(finalState.id, contractAction);
+
   return NextResponse.json({ outcome, state: finalState });
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  const pilot = await loadPilotForPlay(auth.userId, auth.name);
 
   // Fetch all other pilots as potential PVP targets (exclude self, newbies and
   // suspended accounts)
   const targets = await prisma.pilotState.findMany({
     where: {
-      userId: { not: session.user.id },
+      userId: { not: auth.userId },
       level: { gte: GAME_CONSTANTS.NEWBIE_PROTECTION_LEVEL },
       user: { suspended: false },
     },

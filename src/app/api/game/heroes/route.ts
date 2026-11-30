@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import {
   HERO_MAX_ACTIVE,
@@ -6,18 +5,17 @@ import {
   HERO_TEMPLATES,
 } from "@/lib/hero-data";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
 // GET /api/game/heroes — return full roster with merged template data
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const heroes = await prisma.playerHero.findMany({
     where: { pilotId: pilot.id },
@@ -46,10 +44,10 @@ const toggleSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("heroes", auth.userId);
+  if (limited) return limited;
 
   const body = await req.json().catch(() => null);
   const parsed = toggleSchema.safeParse(body);
@@ -57,7 +55,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   // Verify hero belongs to this pilot
   const hero = await prisma.playerHero.findFirst({

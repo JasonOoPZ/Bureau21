@@ -1,694 +1,310 @@
-import { authOptions } from "@/auth";
-import { guardedPilotUpdate } from "@/lib/economy";
+import {
+  BLACKJACK_MAX_BET,
+  BLACKJACK_MIN_BET,
+  applyDouble,
+  applyHit,
+  applyInsurance,
+  applySplit,
+  applyStand,
+  liveResponse,
+  startHand,
+  totalWagered,
+  type GameState,
+  type Settlement,
+  type StepResult,
+} from "@/lib/blackjack";
+import { INT32_MAX } from "@/lib/casino-crash";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { Prisma, type BlackjackHand } from "@prisma/client";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
-/* ═══════════════════════════════════════════════════════════════════════════
-   VEGAS BLACKJACK ENGINE
-   - 6-deck shoe, reshuffled when < 75 cards remain
-   - Dealer hits soft 17 (H17)
-   - Blackjack pays 3:2
-   - Double on any first 2 cards
-   - Double after split allowed
-   - Split up to 4 hands
-   - Split aces receive one card only, no re-split
-   - Insurance pays 2:1 when dealer has blackjack
-   - No surrender (standard Vegas)
-   ═══════════════════════════════════════════════════════════════════════════ */
+/**
+ * Blackjack -- hands live in `BlackjackHand`, so any serverless instance can
+ * act on a hand another instance dealt.
+ *
+ * Guarantees:
+ *   - a partial unique index allows one `status = 'active'` hand per pilot, so
+ *     parallel deals cannot open (and debit the pilot for) two hands;
+ *   - every action is one transaction that first claims the hand with
+ *     `UPDATE ... WHERE id = ? AND version = ? AND status = 'active'`, then
+ *     takes any extra wager and pays any payout. A duplicate or racing request
+ *     loses the claim and changes nothing, so a hand is settled exactly once;
+ *   - the shoe and the dealer's hole card never leave the server while the
+ *     hand is active.
+ *
+ * Game rules live in `@/lib/blackjack`.
+ */
 
-const SUITS = ["♠", "♥", "♦", "♣"];
-const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
-const NUM_DECKS = 6;
-const RESHUFFLE_THRESHOLD = 75;
-const MAX_SPLIT_HANDS = 4;
-/** A live hand untouched for this long counts as abandoned and may be replaced by a new deal. */
+const STATUS_ACTIVE = "active";
+const STATUS_SETTLED = "settled";
+const STATUS_FORFEITED = "forfeited";
+/** A live hand untouched for this long may be replaced (and forfeited) by a new deal. */
 const ABANDONED_HAND_MS = 60_000;
+/** A live hand untouched for this long is forfeited on the pilot's next request of any kind. */
+const EXPIRED_HAND_MS = 30 * 60_000;
 
-function buildShoe(): string[] {
-  const shoe: string[] = [];
-  for (let d = 0; d < NUM_DECKS; d++)
-    for (const s of SUITS) for (const r of RANKS) shoe.push(`${r}${s}`);
-  for (let i = shoe.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
-  }
-  return shoe;
-}
+const BUSY_MESSAGE = "Previous action is still resolving.";
 
-function cardRank(card: string): string { return card.slice(0, -1); }
-function cardValue(card: string): number {
-  const r = cardRank(card);
-  if (["J", "Q", "K"].includes(r)) return 10;
-  if (r === "A") return 11;
-  return parseInt(r, 10);
-}
+const handSchema = z.object({
+  cards: z.array(z.string()),
+  bet: z.number().int().nonnegative(),
+  doubled: z.boolean(),
+  fromSplitAces: z.boolean(),
+  stood: z.boolean(),
+  busted: z.boolean(),
+});
+const cardsSchema = z.array(z.string());
 
-function handTotal(hand: string[]): number {
-  let total = hand.reduce((s, c) => s + cardValue(c), 0);
-  let aces = hand.filter((c) => cardRank(c) === "A").length;
-  while (total > 21 && aces > 0) { total -= 10; aces--; }
-  return total;
-}
+const bodySchema = z.object({
+  action: z.string(),
+  bet: z.unknown().optional(),
+  choice: z.unknown().optional(),
+});
 
-function isSoft(hand: string[]): boolean {
-  let total = hand.reduce((s, c) => s + cardValue(c), 0);
-  const aces = hand.filter((c) => cardRank(c) === "A").length;
-  if (aces === 0) return false;
-  let reduced = 0;
-  let t = total;
-  while (t > 21 && reduced < aces) { t -= 10; reduced++; }
-  return reduced < aces; // still counting at least 1 ace as 11
-}
-
-function isBlackjack(hand: string[]): boolean {
-  return hand.length === 2 && handTotal(hand) === 21;
-}
-
-function canSplitHand(hand: string[]): boolean {
-  return hand.length === 2 && cardValue(hand[0]) === cardValue(hand[1]);
-}
-
-interface Hand {
-  cards: string[];
-  bet: number;
-  doubled: boolean;
-  fromSplitAces: boolean;
-  stood: boolean;
-  busted: boolean;
-}
-
-interface GameState {
-  shoe: string[];
-  hands: Hand[];
-  activeHandIndex: number;
-  dealer: string[];
-  baseBet: number;
-  insuranceBet: number;
-  phase: "player_turn" | "resolving" | "done";
-  pilotId: string;
-  /** Insurance is offered once, before the first move. */
-  insuranceDecided: boolean;
-  lastActivityAt: number;
-}
-
-async function logBlackjackBet(game: GameState, totalPayout: number) {
-  const totalWagered = game.hands.reduce((s, h) => s + h.bet, 0) + game.insuranceBet;
-  await prisma.casinoBet.create({
-    data: {
-      pilotId: game.pilotId,
-      game: "blackjack",
-      bet: totalWagered,
-      payout: totalPayout,
-      net: totalPayout - totalWagered,
-    },
-  });
-}
-
-const activeGames = new Map<string, GameState>();
-
-/**
- * Users with a request currently being processed. Game state lives in memory
- * and every action awaits the database between validating and mutating it, so
- * two concurrent requests for one user must never interleave. A second request
- * is rejected while the first is in flight.
- */
-const inFlight = new Set<string>();
-
-/**
- * Charge an extra wager (double / split) with the balance check in the WHERE
- * clause. The phase leaves "player_turn" synchronously, before the await, so
- * the hand cannot be acted on while the charge is pending.
- */
-async function chargeExtraWager(game: GameState, uid: string, amount: number): Promise<boolean> {
-  game.phase = "resolving";
-  try {
-    const charged = await guardedPilotUpdate(
-      prisma,
-      uid,
-      { credits: { gte: amount } },
-      { credits: { decrement: amount } }
-    );
-    return charged !== null;
-  } finally {
-    game.phase = "player_turn";
+/** Aborts the action's transaction and answers with this status and message. */
+class ActionRejected extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "ActionRejected";
   }
 }
 
-function draw(shoe: string[]): string {
-  if (shoe.length === 0) {
-    const fresh = buildShoe();
-    shoe.push(...fresh);
-  }
-  return shoe.pop()!;
-}
-
-function getActiveHand(game: GameState): Hand | null {
-  return game.hands[game.activeHandIndex] ?? null;
-}
-
-function advanceToNextHand(game: GameState): boolean {
-  game.activeHandIndex++;
-  while (game.activeHandIndex < game.hands.length) {
-    const h = game.hands[game.activeHandIndex];
-    if (!h.stood && !h.busted) {
-      // Split aces get exactly one card
-      if (h.fromSplitAces) {
-        h.cards.push(draw(game.shoe));
-        h.stood = true;
-        if (handTotal(h.cards) > 21) h.busted = true;
-        game.activeHandIndex++;
-        continue;
-      }
-      return true; // found playable hand
-    }
-    game.activeHandIndex++;
-  }
-  return false; // no more hands to play
-}
-
-function dealerPlay(game: GameState): void {
-  // Dealer hits on soft 17
-  while (true) {
-    const t = handTotal(game.dealer);
-    if (t < 17) { game.dealer.push(draw(game.shoe)); continue; }
-    if (t === 17 && isSoft(game.dealer)) { game.dealer.push(draw(game.shoe)); continue; }
-    break;
-  }
-}
-
-interface HandResult {
-  cards: string[];
-  total: number;
-  bet: number;
-  payout: number;
-  label: string;
-  doubled: boolean;
-}
-
-function resolveHands(game: GameState): { results: HandResult[]; totalPayout: number; dealerTotal: number } {
-  const dtotal = handTotal(game.dealer);
-  const dealerBJ = isBlackjack(game.dealer);
-  let totalPayout = 0;
-
-  const results: HandResult[] = game.hands.map((h) => {
-    const pt = handTotal(h.cards);
-    const playerBJ = isBlackjack(h.cards) && !h.fromSplitAces && game.hands.length === 1;
-    let payout = 0;
-    let label = "";
-
-    if (h.busted) {
-      label = `Bust (${pt})`;
-      payout = 0;
-    } else if (playerBJ && dealerBJ) {
-      label = "Push — both Blackjack";
-      payout = h.bet; // return bet
-    } else if (playerBJ) {
-      label = "BLACKJACK! 3:2";
-      payout = h.bet + Math.floor(h.bet * 1.5); // 3:2
-    } else if (dealerBJ) {
-      label = "Dealer Blackjack";
-      payout = 0;
-    } else if (dtotal > 21) {
-      label = `Dealer busts (${dtotal})!`;
-      payout = h.bet * 2;
-    } else if (pt > dtotal) {
-      label = `Win! ${pt} vs ${dtotal}`;
-      payout = h.bet * 2;
-    } else if (pt === dtotal) {
-      label = `Push — ${pt}`;
-      payout = h.bet;
-    } else {
-      label = `Lose. ${dtotal} vs ${pt}`;
-      payout = 0;
-    }
-
-    totalPayout += payout;
-    return { cards: h.cards, total: pt, bet: h.bet, payout, label, doubled: h.doubled };
-  });
-
-  return { results, totalPayout, dealerTotal: dtotal };
-}
-
-function serializeState(game: GameState, hideDealer = true) {
+function toState(row: BlackjackHand): GameState {
   return {
-    hands: game.hands.map((h, i) => ({
-      cards: h.cards,
-      total: handTotal(h.cards),
-      bet: h.bet,
-      doubled: h.doubled,
-      stood: h.stood,
-      busted: h.busted,
-      fromSplitAces: h.fromSplitAces,
-      active: i === game.activeHandIndex && game.phase === "player_turn",
-    })),
-    dealer: hideDealer ? [game.dealer[0], "??"] : game.dealer,
-    dealerTotal: hideDealer ? null : handTotal(game.dealer),
-    activeHandIndex: game.activeHandIndex,
-    canSplit: false,
-    canDouble: false,
-    canInsurance: false,
+    shoe: cardsSchema.parse(row.shoe ?? []),
+    hands: z.array(handSchema).parse(row.hands),
+    activeHandIndex: row.activeHandIndex,
+    dealer: cardsSchema.parse(row.dealer),
+    baseBet: row.baseBet,
+    insuranceBet: row.insuranceBet,
+    phase: "player_turn",
+    insuranceDecided: row.insuranceDecided,
   };
 }
 
-export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const uid = session.user.id;
+function stateColumns(state: GameState, settled: boolean) {
+  return {
+    hands: state.hands as unknown as Prisma.InputJsonValue,
+    dealer: state.dealer,
+    activeHandIndex: state.activeHandIndex,
+    insuranceBet: state.insuranceBet,
+    insuranceDecided: state.insuranceDecided,
+    // The shoe is only needed while the hand is live.
+    shoe: settled ? Prisma.DbNull : state.shoe,
+  };
+}
 
-  // has() + add() run without an await in between, so this check is atomic.
-  if (inFlight.has(uid)) {
-    return NextResponse.json({ error: "Previous action is still resolving." }, { status: 429 });
-  }
-  inFlight.add(uid);
-  try {
-    return await handleAction(request, uid);
-  } finally {
-    const game = activeGames.get(uid);
-    if (game) game.lastActivityAt = Date.now();
-    inFlight.delete(uid);
+function isUniqueViolation(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+}
+
+function isIdle(row: BlackjackHand, limitMs: number, now: Date): boolean {
+  return now.getTime() - row.updatedAt.getTime() >= limitMs;
+}
+
+/* ── Money ─────────────────────────────────────────────────────────────── */
+
+async function debit(tx: Prisma.TransactionClient, pilotId: string, amount: number, message: string): Promise<void> {
+  const debited = await tx.pilotState.updateMany({
+    where: { id: pilotId, credits: { gte: amount } },
+    data: { credits: { decrement: amount } },
+  });
+  if (debited.count === 0) throw new ActionRejected(message, 400);
+}
+
+async function credit(tx: Prisma.TransactionClient, pilotId: string, amount: number): Promise<void> {
+  if (amount <= 0) return;
+  const credited = await tx.pilotState.updateMany({
+    where: { id: pilotId, credits: { lte: INT32_MAX - amount } },
+    data: { credits: { increment: amount } },
+  });
+  if (credited.count === 0) {
+    // Balance too close to the Int column limit: saturate instead of failing the settlement.
+    await tx.pilotState.updateMany({ where: { id: pilotId }, data: { credits: INT32_MAX } });
   }
 }
 
-async function handleAction(request: Request, uid: string) {
-  const body = await request.json() as { action: string; bet?: number; choice?: string };
-  const { action, bet, choice } = body;
+async function logBet(tx: Prisma.TransactionClient, pilotId: string, state: GameState, payout: number): Promise<void> {
+  const wagered = totalWagered(state);
+  await tx.casinoBet.create({
+    data: { pilotId, game: "blackjack", bet: wagered, payout, net: payout - wagered },
+  });
+}
 
-  /* ── DEAL ────────────────────────────────────────────────────────────── */
-  if (action === "deal") {
-    if (!bet || !Number.isInteger(bet) || bet < 10 || bet > 1_000_000)
-      return NextResponse.json({ error: "Invalid bet." }, { status: 400 });
+async function readCredits(tx: Prisma.TransactionClient, pilotId: string): Promise<number> {
+  const pilot = await tx.pilotState.findUnique({ where: { id: pilotId }, select: { credits: true } });
+  return pilot?.credits ?? 0;
+}
 
+/**
+ * Closes an abandoned hand as a loss (its wagers were already taken). Throws
+ * ActionRejected when another request touched the hand first.
+ */
+async function forfeitHand(tx: Prisma.TransactionClient, row: BlackjackHand, now: Date): Promise<void> {
+  const claimed = await tx.blackjackHand.updateMany({
+    where: { id: row.id, version: row.version, status: STATUS_ACTIVE },
+    data: { status: STATUS_FORFEITED, version: { increment: 1 }, settledAt: now, payout: 0, shoe: Prisma.DbNull },
+  });
+  if (claimed.count !== 1) throw new ActionRejected(BUSY_MESSAGE, 409);
+  await logBet(tx, row.pilotId, toState(row), 0);
+  console.warn(
+    `[blackjack] forfeited abandoned hand ${row.id} of pilot ${row.pilotId}: idle since ${row.updatedAt.toISOString()}, wager ${row.baseBet}`
+  );
+}
+
+function findActiveHand(db: Prisma.TransactionClient, pilotId: string): Promise<BlackjackHand | null> {
+  return db.blackjackHand.findFirst({ where: { pilotId, status: STATUS_ACTIVE } });
+}
+
+/* ── Request plumbing ──────────────────────────────────────────────────── */
+
+/**
+ * requireUser (401, or 403 for a suspended flag) plus the pilot id. Pass a
+ * throttle scope on state-changing methods (in-memory per-user cap; every
+ * balance write here is already guarded, this only caps request floods).
+ */
+async function requirePilotId(
+  throttleScope?: string,
+  maxPerMinute?: number
+): Promise<{ pilotId: string } | { response: NextResponse | Response }> {
+  const auth = await requireUser();
+  if (!auth.ok) return { response: auth.response };
+  const userId = auth.userId;
+  if (throttleScope) {
+    const limited = throttleUser(throttleScope, userId, maxPerMinute);
+    if (limited) return { response: limited };
+  }
+
+  const pilot = await prisma.pilotState.findUnique({ where: { userId }, select: { id: true } });
+  if (!pilot) return { response: NextResponse.json({ error: "Pilot not found." }, { status: 404 }) };
+  return { pilotId: pilot.id };
+}
+
+/** Runs one action transaction and maps its rejections to responses. */
+async function runAction(fn: (tx: Prisma.TransactionClient) => Promise<Record<string, unknown>>): Promise<NextResponse> {
+  try {
+    return NextResponse.json(await prisma.$transaction(fn));
+  } catch (err) {
+    if (err instanceof ActionRejected) return NextResponse.json({ error: err.message }, { status: err.status });
+    // Second active hand for the pilot (parallel deals): refused by the partial unique index.
+    if (isUniqueViolation(err)) {
+      return NextResponse.json({ error: "Finish your current hand first." }, { status: 409 });
+    }
+    throw err;
+  }
+}
+
+/* ── DEAL ──────────────────────────────────────────────────────────────── */
+
+async function handleDeal(pilotId: string, bet: unknown): Promise<NextResponse> {
+  if (typeof bet !== "number" || !Number.isInteger(bet) || bet < BLACKJACK_MIN_BET || bet > BLACKJACK_MAX_BET) {
+    return NextResponse.json({ error: "Invalid bet." }, { status: 400 });
+  }
+
+  return runAction(async (tx) => {
+    const now = new Date();
     // A live hand is never silently overwritten (that forfeited its wager on a
     // double-click). It must be played out, unless it has been abandoned.
-    const prev = activeGames.get(uid);
-    if (prev && prev.phase !== "done") {
-      if (Date.now() - prev.lastActivityAt < ABANDONED_HAND_MS) {
-        return NextResponse.json({ error: "Finish your current hand first." }, { status: 409 });
-      }
-      prev.phase = "done";
-      activeGames.delete(uid);
-      await logBlackjackBet(prev, 0); // abandoned hand is forfeited
+    const previous = await findActiveHand(tx, pilotId);
+    let reusableShoe: string[] | null = null;
+    if (previous) {
+      if (!isIdle(previous, ABANDONED_HAND_MS, now)) throw new ActionRejected("Finish your current hand first.", 409);
+      reusableShoe = toState(previous).shoe;
+      await forfeitHand(tx, previous, now);
     }
 
-    const pilot = await guardedPilotUpdate(
-      prisma,
-      uid,
-      { credits: { gte: bet } },
-      { credits: { decrement: bet } }
-    );
-    if (!pilot) return NextResponse.json({ error: "Not enough credits." }, { status: 400 });
-
-    // Build or reuse shoe
-    let shoe: string[];
-    if (prev && prev.shoe.length >= RESHUFFLE_THRESHOLD) {
-      shoe = prev.shoe;
-    } else {
-      shoe = buildShoe();
-    }
-
-    const playerCards = [draw(shoe), draw(shoe)];
-    const dealerCards = [draw(shoe), draw(shoe)];
-
-    const game: GameState = {
-      shoe,
-      hands: [{ cards: playerCards, bet, doubled: false, fromSplitAces: false, stood: false, busted: false }],
-      activeHandIndex: 0,
-      dealer: dealerCards,
-      baseBet: bet,
-      insuranceBet: 0,
-      phase: "player_turn",
-      pilotId: pilot.id,
-      insuranceDecided: false,
-      lastActivityAt: Date.now(),
-    };
-
-    const dealerUpAce = cardRank(dealerCards[0]) === "A";
-    const playerBJ = isBlackjack(playerCards);
-    const dealerBJ = isBlackjack(dealerCards);
-
-    // If player has blackjack and dealer doesn't show ace, resolve immediately
-    if (playerBJ && !dealerUpAce) {
-      game.phase = "done";
-      const payout = dealerBJ ? bet : bet + Math.floor(bet * 1.5);
-      await prisma.pilotState.update({ where: { userId: uid }, data: { credits: { increment: payout } } });
-      await logBlackjackBet(game, payout);
-      activeGames.delete(uid);
-      return NextResponse.json({
-        status: dealerBJ ? "push" : "blackjack",
-        ...serializeState(game, false),
-        dealer: dealerCards,
-        dealerTotal: handTotal(dealerCards),
-        payout,
-        label: dealerBJ ? "Push — both Blackjack" : "BLACKJACK! Pays 3:2!",
-      });
-    }
-
-    activeGames.set(uid, game);
-
-    const hand = game.hands[0];
-    const state = serializeState(game);
-    state.canInsurance = dealerUpAce && !playerBJ;
-    state.canSplit = canSplitHand(playerCards) && game.hands.length < MAX_SPLIT_HANDS;
-    state.canDouble = hand.cards.length === 2 && !hand.fromSplitAces && pilot.credits >= bet;
-
-    // If dealer shows ace and player has BJ, offer even money (handled as insurance on client)
-    if (playerBJ && dealerUpAce) {
-      return NextResponse.json({ status: "insurance_offered", ...state, playerBJ: true });
-    }
-
-    return NextResponse.json({ status: "playing", ...state });
-  }
-
-  /* ── INSURANCE ───────────────────────────────────────────────────────── */
-  if (action === "insurance") {
-    const game = activeGames.get(uid);
-    if (!game) return NextResponse.json({ error: "No active game." }, { status: 400 });
-
-    // Insurance exists only against a dealer ace, once, before the first move.
-    const openingHand = game.hands[0];
-    const insuranceAvailable =
-      game.phase === "player_turn" &&
-      !game.insuranceDecided &&
-      cardRank(game.dealer[0]) === "A" &&
-      game.hands.length === 1 &&
-      openingHand.cards.length === 2 &&
-      !openingHand.doubled;
-    if (!insuranceAvailable) {
-      return NextResponse.json({ error: "Insurance is not available." }, { status: 400 });
-    }
-
-    const accept = choice === "yes";
-    const insuranceCost = Math.floor(game.baseBet / 2);
-
-    // Decided synchronously, before any await.
-    game.insuranceDecided = true;
-
-    if (accept) {
-      const charged = await guardedPilotUpdate(
-        prisma,
-        uid,
-        { credits: { gte: insuranceCost } },
-        { credits: { decrement: insuranceCost } }
-      );
-      if (!charged) {
-        game.insuranceDecided = false;
-        return NextResponse.json({ error: "Not enough credits for insurance." }, { status: 400 });
-      }
-      game.insuranceBet = insuranceCost;
-    }
-
-    const dealerBJ = isBlackjack(game.dealer);
-    const playerBJ = isBlackjack(game.hands[0].cards) && game.hands.length === 1;
-
-    if (dealerBJ) {
-      // Insurance pays 2:1
-      let payout = 0;
-      let label = "Dealer Blackjack!";
-      if (accept) {
-        payout += insuranceCost * 3; // return + 2:1
-        label += " Insurance pays 2:1.";
-      }
-      if (playerBJ) {
-        payout += game.baseBet; // push on main bet
-        label = "Both Blackjack! " + (accept ? "Insurance pays." : "Push.");
-      }
-      game.phase = "done";
-      if (payout > 0) {
-        await prisma.pilotState.update({ where: { userId: uid }, data: { credits: { increment: payout } } });
-      }
-      await logBlackjackBet(game, payout);
-      activeGames.delete(uid);
-      return NextResponse.json({
-        status: "done",
-        ...serializeState(game, false),
-        dealer: game.dealer,
-        dealerTotal: handTotal(game.dealer),
-        payout,
-        label,
-        insurancePaid: accept,
-      });
-    }
-
-    // Dealer doesn't have BJ — insurance lost, continue playing
-    if (playerBJ) {
-      // Player BJ, no dealer BJ
-      const payout = game.baseBet + Math.floor(game.baseBet * 1.5);
-      game.phase = "done";
-      await prisma.pilotState.update({ where: { userId: uid }, data: { credits: { increment: payout } } });
-      await logBlackjackBet(game, payout);
-      activeGames.delete(uid);
-      return NextResponse.json({
-        status: "blackjack",
-        ...serializeState(game, false),
-        dealer: game.dealer,
-        dealerTotal: handTotal(game.dealer),
-        payout,
-        label: "BLACKJACK! Pays 3:2!" + (accept ? " Insurance lost." : ""),
-        insurancePaid: accept,
-      });
-    }
-
-    // Normal play continues
-    const hand = game.hands[0];
-    const pilot = await prisma.pilotState.findUnique({ where: { userId: uid } });
-    const state = serializeState(game);
-    state.canSplit = canSplitHand(hand.cards) && game.hands.length < MAX_SPLIT_HANDS;
-    state.canDouble = hand.cards.length === 2 && !hand.fromSplitAces && (pilot?.credits ?? 0) >= hand.bet;
-
-    return NextResponse.json({
-      status: "playing",
-      ...state,
-      insuranceLost: accept,
+    await debit(tx, pilotId, bet, "Not enough credits.");
+    const step = startHand(bet, reusableShoe);
+    const settled = step.settlement !== null;
+    await tx.blackjackHand.create({
+      data: {
+        pilotId,
+        baseBet: bet,
+        status: settled ? STATUS_SETTLED : STATUS_ACTIVE,
+        settledAt: settled ? now : null,
+        payout: step.settlement?.payout ?? 0,
+        ...stateColumns(step.state, settled),
+      },
     });
+    if (step.settlement) return settle(tx, pilotId, step.state, step.settlement);
+    return liveResponse(step.state, await readCredits(tx, pilotId), step.view);
+  });
+}
+
+async function settle(tx: Prisma.TransactionClient, pilotId: string, state: GameState, settlement: Settlement) {
+  await credit(tx, pilotId, settlement.payout);
+  await logBet(tx, pilotId, state, settlement.payout);
+  return settlement.body;
+}
+
+/* ── INSURANCE / HIT / STAND / DOUBLE / SPLIT ──────────────────────────── */
+
+type Step = (state: GameState) => StepResult;
+
+/**
+ * Loads the pilot's active hand, applies `step`, and commits the result with a
+ * compare-and-swap on the hand's version together with any extra wager and payout.
+ */
+async function handlePlay(pilotId: string, step: Step): Promise<NextResponse> {
+  const row = await findActiveHand(prisma, pilotId);
+  if (!row) return NextResponse.json({ error: "No active game." }, { status: 400 });
+
+  const now = new Date();
+  if (isIdle(row, EXPIRED_HAND_MS, now)) {
+    const forfeited = await runAction(async (tx) => {
+      await forfeitHand(tx, row, now);
+      return {};
+    });
+    if (!forfeited.ok) return forfeited;
+    return NextResponse.json({ error: "Your hand expired and was forfeited." }, { status: 400 });
   }
 
-  /* ── HIT ─────────────────────────────────────────────────────────────── */
-  if (action === "hit") {
-    const game = activeGames.get(uid);
-    if (!game || game.phase !== "player_turn") return NextResponse.json({ error: "No active game." }, { status: 400 });
+  const result = step(toState(row));
+  if (!result.ok) return NextResponse.json({ error: result.error }, { status: 400 });
+  const { state, settlement } = result;
+  const settled = settlement !== null;
 
-    const hand = getActiveHand(game);
-    if (!hand || hand.stood || hand.busted) return NextResponse.json({ error: "Cannot hit." }, { status: 400 });
+  return runAction(async (tx) => {
+    const claimed = await tx.blackjackHand.updateMany({
+      where: { id: row.id, version: row.version, status: STATUS_ACTIVE },
+      data: {
+        ...stateColumns(state, settled),
+        version: { increment: 1 },
+        ...(settled ? { status: STATUS_SETTLED, settledAt: now, payout: settlement.payout } : {}),
+      },
+    });
+    if (claimed.count !== 1) throw new ActionRejected(BUSY_MESSAGE, 409);
 
-    hand.cards.push(draw(game.shoe));
-    const total = handTotal(hand.cards);
+    if (result.charge > 0) await debit(tx, pilotId, result.charge, result.chargeError);
+    if (settlement) return settle(tx, pilotId, state, settlement);
+    return liveResponse(state, await readCredits(tx, pilotId), result.view);
+  });
+}
 
-    if (total > 21) {
-      hand.busted = true;
-      if (!advanceToNextHand(game)) {
-        // All hands done — resolve
-        dealerPlay(game);
-        game.phase = "done";
-        const { results, totalPayout, dealerTotal } = resolveHands(game);
-        if (totalPayout > 0) {
-          await prisma.pilotState.update({ where: { userId: uid }, data: { credits: { increment: totalPayout } } });
-        }
-        await logBlackjackBet(game, totalPayout);
-        activeGames.delete(uid);
-        return NextResponse.json({
-          status: "done",
-          ...serializeState(game, false),
-          dealer: game.dealer,
-          dealerTotal,
-          results,
-          payout: totalPayout,
-          label: results.map((r) => r.label).join(" | "),
-        });
-      }
-    } else if (total === 21) {
-      hand.stood = true;
-      if (!advanceToNextHand(game)) {
-        dealerPlay(game);
-        game.phase = "done";
-        const { results, totalPayout, dealerTotal } = resolveHands(game);
-        if (totalPayout > 0) {
-          await prisma.pilotState.update({ where: { userId: uid }, data: { credits: { increment: totalPayout } } });
-        }
-        await logBlackjackBet(game, totalPayout);
-        activeGames.delete(uid);
-        return NextResponse.json({
-          status: "done",
-          ...serializeState(game, false),
-          dealer: game.dealer,
-          dealerTotal,
-          results,
-          payout: totalPayout,
-          label: results.map((r) => r.label).join(" | "),
-        });
-      }
-    }
+const PLAY_ACTIONS: Record<string, (choice: unknown) => Step> = {
+  insurance: (choice) => (state) => applyInsurance(state, choice === "yes"),
+  hit: () => (state) => applyHit(state),
+  stand: () => (state) => applyStand(state),
+  double: () => (state) => applyDouble(state),
+  split: () => (state) => applySplit(state),
+};
 
-    const pilot = await prisma.pilotState.findUnique({ where: { userId: uid } });
-    const activeH = getActiveHand(game);
-    const state = serializeState(game);
-    if (activeH) {
-      state.canSplit = canSplitHand(activeH.cards) && game.hands.length < MAX_SPLIT_HANDS && (pilot?.credits ?? 0) >= activeH.bet;
-      state.canDouble = activeH.cards.length === 2 && !activeH.fromSplitAces && (pilot?.credits ?? 0) >= activeH.bet;
-    }
-    return NextResponse.json({ status: "playing", ...state });
-  }
+/** A hand is several requests (deal, hits, stand), so allow more than the default 30/min. */
+const BLACKJACK_MAX_PER_MINUTE = 90;
 
-  /* ── STAND ───────────────────────────────────────────────────────────── */
-  if (action === "stand") {
-    const game = activeGames.get(uid);
-    if (!game || game.phase !== "player_turn") return NextResponse.json({ error: "No active game." }, { status: 400 });
+export async function POST(request: Request) {
+  const auth = await requirePilotId("blackjack", BLACKJACK_MAX_PER_MINUTE);
+  if ("response" in auth) return auth.response;
 
-    const hand = getActiveHand(game);
-    if (!hand) return NextResponse.json({ error: "Cannot stand." }, { status: 400 });
-    hand.stood = true;
+  const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid action." }, { status: 400 });
+  const { action, bet, choice } = parsed.data;
 
-    if (!advanceToNextHand(game)) {
-      dealerPlay(game);
-      game.phase = "done";
-      const { results, totalPayout, dealerTotal } = resolveHands(game);
-      if (totalPayout > 0) {
-        await prisma.pilotState.update({ where: { userId: uid }, data: { credits: { increment: totalPayout } } });
-      }
-      await logBlackjackBet(game, totalPayout);
-      activeGames.delete(uid);
-      return NextResponse.json({
-        status: "done",
-        ...serializeState(game, false),
-        dealer: game.dealer,
-        dealerTotal,
-        results,
-        payout: totalPayout,
-        label: results.map((r) => r.label).join(" | "),
-      });
-    }
-
-    const pilot = await prisma.pilotState.findUnique({ where: { userId: uid } });
-    const activeH = getActiveHand(game);
-    const state = serializeState(game);
-    if (activeH) {
-      state.canSplit = canSplitHand(activeH.cards) && game.hands.length < MAX_SPLIT_HANDS && (pilot?.credits ?? 0) >= activeH.bet;
-      state.canDouble = activeH.cards.length === 2 && !activeH.fromSplitAces && (pilot?.credits ?? 0) >= activeH.bet;
-    }
-    return NextResponse.json({ status: "playing", ...state });
-  }
-
-  /* ── DOUBLE ──────────────────────────────────────────────────────────── */
-  if (action === "double") {
-    const game = activeGames.get(uid);
-    if (!game || game.phase !== "player_turn") return NextResponse.json({ error: "No active game." }, { status: 400 });
-
-    const hand = getActiveHand(game);
-    if (!hand || hand.cards.length !== 2 || hand.fromSplitAces)
-      return NextResponse.json({ error: "Cannot double." }, { status: 400 });
-
-    if (!(await chargeExtraWager(game, uid, hand.bet)))
-      return NextResponse.json({ error: "Not enough credits to double." }, { status: 400 });
-
-    hand.bet *= 2;
-    hand.doubled = true;
-    hand.cards.push(draw(game.shoe));
-    hand.stood = true;
-    if (handTotal(hand.cards) > 21) hand.busted = true;
-
-    if (!advanceToNextHand(game)) {
-      dealerPlay(game);
-      game.phase = "done";
-      const { results, totalPayout, dealerTotal } = resolveHands(game);
-      if (totalPayout > 0) {
-        await prisma.pilotState.update({ where: { userId: uid }, data: { credits: { increment: totalPayout } } });
-      }
-      await logBlackjackBet(game, totalPayout);
-      activeGames.delete(uid);
-      return NextResponse.json({
-        status: "done",
-        ...serializeState(game, false),
-        dealer: game.dealer,
-        dealerTotal,
-        results,
-        payout: totalPayout,
-        label: results.map((r) => r.label).join(" | "),
-      });
-    }
-
-    const activeH = getActiveHand(game);
-    const state = serializeState(game);
-    const p2 = await prisma.pilotState.findUnique({ where: { userId: uid } });
-    if (activeH) {
-      state.canSplit = canSplitHand(activeH.cards) && game.hands.length < MAX_SPLIT_HANDS && (p2?.credits ?? 0) >= activeH.bet;
-      state.canDouble = activeH.cards.length === 2 && !activeH.fromSplitAces && (p2?.credits ?? 0) >= activeH.bet;
-    }
-    return NextResponse.json({ status: "playing", ...state });
-  }
-
-  /* ── SPLIT ───────────────────────────────────────────────────────────── */
-  if (action === "split") {
-    const game = activeGames.get(uid);
-    if (!game || game.phase !== "player_turn") return NextResponse.json({ error: "No active game." }, { status: 400 });
-
-    const hand = getActiveHand(game);
-    if (!hand || !canSplitHand(hand.cards) || game.hands.length >= MAX_SPLIT_HANDS)
-      return NextResponse.json({ error: "Cannot split." }, { status: 400 });
-
-    if (!(await chargeExtraWager(game, uid, hand.bet)))
-      return NextResponse.json({ error: "Not enough credits to split." }, { status: 400 });
-
-    const splitCard = hand.cards.pop()!;
-    const isSplitAces = cardRank(hand.cards[0]) === "A";
-
-    // Deal one card to original hand
-    hand.cards.push(draw(game.shoe));
-    hand.fromSplitAces = isSplitAces;
-    if (isSplitAces) {
-      hand.stood = true;
-      if (handTotal(hand.cards) > 21) hand.busted = true;
-    }
-
-    // Create new hand
-    const newHand: Hand = {
-      cards: [splitCard, draw(game.shoe)],
-      bet: hand.bet / (hand.doubled ? 2 : 1), // use original bet
-      doubled: false,
-      fromSplitAces: isSplitAces,
-      stood: false,
-      busted: false,
-    };
-    // Fix: use baseBet for new hand
-    newHand.bet = game.baseBet;
-    if (isSplitAces) {
-      newHand.stood = true;
-      if (handTotal(newHand.cards) > 21) newHand.busted = true;
-    }
-
-    game.hands.splice(game.activeHandIndex + 1, 0, newHand);
-
-    // If aces, both hands already stood — advance
-    if (isSplitAces) {
-      if (!advanceToNextHand(game)) {
-        dealerPlay(game);
-        game.phase = "done";
-        const { results, totalPayout, dealerTotal } = resolveHands(game);
-        if (totalPayout > 0) {
-          await prisma.pilotState.update({ where: { userId: uid }, data: { credits: { increment: totalPayout } } });
-        }
-        await logBlackjackBet(game, totalPayout);
-        activeGames.delete(uid);
-        return NextResponse.json({
-          status: "done",
-          ...serializeState(game, false),
-          dealer: game.dealer,
-          dealerTotal,
-          results,
-          payout: totalPayout,
-          label: results.map((r) => r.label).join(" | "),
-        });
-      }
-    }
-
-    const p2 = await prisma.pilotState.findUnique({ where: { userId: uid } });
-    const activeH = getActiveHand(game);
-    const state = serializeState(game);
-    if (activeH) {
-      state.canSplit = canSplitHand(activeH.cards) && game.hands.length < MAX_SPLIT_HANDS && (p2?.credits ?? 0) >= game.baseBet;
-      state.canDouble = activeH.cards.length === 2 && !activeH.fromSplitAces && (p2?.credits ?? 0) >= activeH.bet;
-    }
-    return NextResponse.json({ status: "playing", ...state });
-  }
-
-  return NextResponse.json({ error: "Invalid action." }, { status: 400 });
+  if (action === "deal") return handleDeal(auth.pilotId, bet);
+  const play = Object.hasOwn(PLAY_ACTIONS, action) ? PLAY_ACTIONS[action] : undefined;
+  if (!play) return NextResponse.json({ error: "Invalid action." }, { status: 400 });
+  return handlePlay(auth.pilotId, play(choice));
 }

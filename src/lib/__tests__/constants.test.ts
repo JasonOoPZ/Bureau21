@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   GAME_CONSTANTS,
   calculateATK,
+  clampAtkSplit,
   calculateDEF,
   calculateMotivationRegen,
   computeGymEnergy,
@@ -10,7 +11,10 @@ import {
   getCurrentSeason,
   hpPerPoint,
   isNewbieProtected,
+  isPilotNewbieProtected,
+  oneEquippedPerType,
   lfFromAP,
+  levelGambleMinXp,
   xpForLevel,
 } from "@/lib/constants";
 
@@ -65,9 +69,26 @@ describe("calculateATK and calculateDEF", () => {
     expect(calculateDEF(3, 50, 0)).toBe(1);
   });
 
-  it("puts everything into ATK at a 100 split", () => {
-    expect(calculateATK(20, 100, 0)).toBe(20);
-    expect(calculateDEF(20, 100, 0)).toBe(0);
+  it("clamps a stored split outside 10-90 instead of trusting it", () => {
+    // A 100 split used to put all strength into ATK with zero DEF.
+    expect(calculateATK(20, 100, 0)).toBe(18);
+    expect(calculateDEF(20, 100, 0)).toBe(2);
+    expect(calculateATK(20, 0, 0)).toBe(2);
+    expect(calculateDEF(20, 0, 0)).toBe(18);
+  });
+});
+
+describe("clampAtkSplit", () => {
+  it("keeps values inside the 10-90 band", () => {
+    expect(clampAtkSplit(GAME_CONSTANTS.ATK_SPLIT_MIN)).toBe(10);
+    expect(clampAtkSplit(55)).toBe(55);
+    expect(clampAtkSplit(GAME_CONSTANTS.ATK_SPLIT_MAX)).toBe(90);
+  });
+
+  it("clamps out-of-range and non-finite values", () => {
+    expect(clampAtkSplit(0)).toBe(10);
+    expect(clampAtkSplit(100)).toBe(90);
+    expect(clampAtkSplit(Number.NaN)).toBe(GAME_CONSTANTS.ATK_DEF_SPLIT_DEFAULT);
   });
 });
 
@@ -84,13 +105,20 @@ describe("getCombatBonuses", () => {
   });
 
   it("sums atk and def bonuses from equipped items", () => {
+    const bonuses = getCombatBonuses([item("weapon", "atk", 4), item("armor", "def", 3)]);
+
+    expect(bonuses).toEqual({ weaponBonus: 4, armorBonus: 3 });
+  });
+
+  it("counts only one equipped item per type, even if a race equipped two", () => {
     const bonuses = getCombatBonuses([
       item("weapon", "atk", 4),
-      item("weapon", "atk", 6),
+      item("weapon", "atk", 600),
       item("armor", "def", 3),
+      item("armor", "def", 300),
     ]);
 
-    expect(bonuses).toEqual({ weaponBonus: 10, armorBonus: 3 });
+    expect(bonuses).toEqual({ weaponBonus: 4, armorBonus: 3 });
   });
 
   it("ignores unequipped items", () => {
@@ -132,6 +160,30 @@ describe("isNewbieProtected", () => {
 
   it("ends protection at level 5", () => {
     expect(isNewbieProtected(1, 5)).toBe(false);
+  });
+});
+
+describe("isPilotNewbieProtected", () => {
+  const NOW = new Date("2026-06-15T00:00:00Z");
+  const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000);
+
+  it("protects a pilot created under 15 days ago below level 5", () => {
+    expect(isPilotNewbieProtected({ createdAt: daysAgo(14.9), level: 4 }, NOW)).toBe(true);
+  });
+
+  it("drops protection at 15 days or at level 5", () => {
+    expect(isPilotNewbieProtected({ createdAt: daysAgo(15), level: 1 }, NOW)).toBe(false);
+    expect(isPilotNewbieProtected({ createdAt: daysAgo(1), level: 5 }, NOW)).toBe(false);
+  });
+});
+
+describe("oneEquippedPerType", () => {
+  it("keeps the first equipped item of each type and drops unequipped ones", () => {
+    const a = { type: "weapon", equipped: true, id: "a" };
+    const b = { type: "weapon", equipped: true, id: "b" };
+    const c = { type: "armor", equipped: false, id: "c" };
+    const d = { type: "armor", equipped: true, id: "d" };
+    expect(oneEquippedPerType([a, b, c, d])).toEqual([a, d]);
   });
 });
 
@@ -180,5 +232,13 @@ describe("getCurrentSeason", () => {
     vi.useFakeTimers({ now: new Date(2026, 2, 15, 12) });
 
     expect(getCurrentSeason()).toBe("2026-03");
+  });
+});
+
+describe("levelGambleMinXp", () => {
+  it("requires half of the current level's XP requirement, rounded up", () => {
+    expect(levelGambleMinXp(1)).toBe(50);
+    expect(levelGambleMinXp(10)).toBe(500);
+    expect(levelGambleMinXp(3)).toBe(150);
   });
 });

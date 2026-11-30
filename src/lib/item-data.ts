@@ -1,3 +1,5 @@
+import { secureRandom, type Rng } from "./secure-random";
+
 export type ItemType = "weapon" | "shield" | "engine" | "armor" | "special";
 export type BonusType = "credits" | "hull" | "fuel" | "xp" | "access" | "atk" | "def";
 
@@ -37,6 +39,9 @@ export const ITEM_TEMPLATES: ItemTemplate[] = [
   { name: "Quantum Slipstream Mk III", type: "engine", tier: 3, bonusType: "fuel",  bonusAmt: 70, dropActions: ["jump"],                  dropWeight: 10 },
 ];
 
+/** Armory (Primaris) shop price by item tier. */
+export const ARMORY_PRICES: Record<number, number> = { 1: 120, 2: 300, 3: 750 };
+
 const DROP_CHANCES: Record<string, number> = {
   scan: 0.05,
   mine: 0.25,
@@ -45,15 +50,15 @@ const DROP_CHANCES: Record<string, number> = {
   jump: 0.20,
 };
 
-export function rollItemDrop(action: string): ItemTemplate | null {
+export function rollItemDrop(action: string, rng: Rng = secureRandom): ItemTemplate | null {
   const chance = DROP_CHANCES[action] ?? 0;
-  if (Math.random() > chance) return null;
+  if (rng() >= chance) return null;
 
   const eligible = ITEM_TEMPLATES.filter((t) => t.dropActions.includes(action));
   if (eligible.length === 0) return null;
 
   const totalWeight = eligible.reduce((acc, t) => acc + t.dropWeight, 0);
-  let roll = Math.random() * totalWeight;
+  let roll = rng() * totalWeight;
 
   for (const template of eligible) {
     roll -= template.dropWeight;

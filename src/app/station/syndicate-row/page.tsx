@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
 export default async function SyndicateRowPage() {
@@ -13,6 +14,8 @@ export default async function SyndicateRowPage() {
   if (!session?.user) redirect("/");
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  // Server-side twin of the Station page lock: a locked district is not reachable by URL.
+  if (districtLockedMessage(STATION_DISTRICT.syndicateRow, pilot.createdAt, new Date())) redirect("/station");
 
   const fullPilot = await prisma.pilotState.findUnique({
     where: { id: pilot.id },
@@ -58,12 +61,12 @@ export default async function SyndicateRowPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Hub</Link>
+            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
             <span className="text-slate-700">/</span>
             <Link href="/station" className="text-[11px] text-slate-500 hover:text-cyan-300">← Station</Link>
             <span className="text-slate-700">/</span>

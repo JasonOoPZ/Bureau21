@@ -1,9 +1,11 @@
-import { authOptions } from "@/auth";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { ITEM_TEMPLATES } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { securePick, secureRandom } from "@/lib/secure-random";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -23,13 +25,11 @@ const schema = z.discriminatedUnion("action", [
 ]);
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-  const state = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const state = await prisma.pilotState.findUnique({ where: { userId: auth.userId } });
 
   const lastFabAt = state?.lastFabAt ?? new Date(0);
   const elapsedMinutes = (Date.now() - lastFabAt.getTime()) / 60000;
@@ -49,11 +49,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("fabrication", auth.userId);
+  if (limited) return limited;
+  const userId = auth.userId;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -61,13 +61,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const pilot = await getOrCreatePilotState(userId, session.user.name);
+  const pilot = await getOrCreatePilotState(userId, auth.name);
+  const districtLocked = districtLockedMessage(STATION_DISTRICT.fabrication, pilot.createdAt, new Date());
+  if (districtLocked) {
+    return NextResponse.json({ error: districtLocked, code: "district_locked" }, { status: 403 });
+  }
 
   // MINE action
   if (parsed.data.action === "mine") {
     const now = new Date();
     const cooldownMs = MINE_COOLDOWN_MINUTES * 60_000;
-    const oreGain = Math.floor(Math.random() * (MINE_ORE_MAX - MINE_ORE_MIN + 1)) + MINE_ORE_MIN;
+    const oreGain = Math.floor(secureRandom() * (MINE_ORE_MAX - MINE_ORE_MIN + 1)) + MINE_ORE_MIN;
 
     // Claim the cooldown and pay the ore in one statement: only one of N parallel mines wins.
     const updated = await guardedPilotUpdate(
@@ -104,7 +108,7 @@ export async function POST(request: Request) {
   if (eligible.length === 0) {
     return NextResponse.json({ error: "No crafting templates available for that tier." }, { status: 500 });
   }
-  const template = eligible[Math.floor(Math.random() * eligible.length)];
+  const template = securePick(eligible);
 
   try {
     // Spend the ore first (guarded), create the item only if the spend applied.

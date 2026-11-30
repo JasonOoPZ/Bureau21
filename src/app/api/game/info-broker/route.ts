@@ -1,7 +1,8 @@
-import { authOptions } from "@/auth";
+import { callsignKey } from "@/lib/callsign";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -10,10 +11,10 @@ const INTEL_COST = 150;
 const schema = z.object({ targetCallsign: z.string().min(1).max(50) });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("info-broker", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Provide a callsign." }, { status: 400 });
   }
 
-  const buyer = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
+  const buyer = await prisma.pilotState.findUnique({ where: { userId: auth.userId } });
   if (!buyer) {
     return NextResponse.json({ error: "Pilot not found." }, { status: 400 });
   }
@@ -31,8 +32,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Intel costs ${cost} credits.` }, { status: 400 });
   }
 
-  const target = await prisma.pilotState.findFirst({
-    where: { callsign: { equals: parsed.data.targetCallsign, mode: "insensitive" } },
+  const target = await prisma.pilotState.findUnique({
+    where: { callsignLower: callsignKey(parsed.data.targetCallsign) },
     include: {
       inventory: { where: { equipped: true } },
       syndicateMember: { include: { syndicate: { select: { name: true, tag: true } } } },
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No pilot found with that callsign." }, { status: 404 });
   }
 
-  if (target.userId === session.user.id) {
+  if (target.userId === auth.userId) {
     return NextResponse.json({ error: "You already know your own stats, pilot." }, { status: 400 });
   }
 
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
   // released to a request whose charge actually applied.
   const charged = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { credits: { gte: cost } },
     { credits: { decrement: cost } }
   );

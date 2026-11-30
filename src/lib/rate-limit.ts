@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "crypto";
+import { createHash } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
@@ -10,12 +10,16 @@ import { prisma } from "@/lib/prisma";
  *    and a cold start forgets everything. Fine for cheap per-user gameplay
  *    throttles, NOT for brute-force protection.
  *
- * 2. `durableRateLimit` / `claimOnce` - Postgres-backed, shared by every
- *    instance. Used for login, registration, password reset, quickposts and
- *    board votes. It stores its hits in the NextAuth `VerificationToken`
- *    table (unused otherwise: there is no email provider) so it needs no
- *    schema change. Rows are namespaced with the `rl:` identifier prefix.
- *    Follow-up: a dedicated table or Upstash Redis (see PR notes).
+ * 2. `durableRateLimit` - Postgres-backed, shared by every instance. Used
+ *    for login, registration, password reset, quickposts and board posts and
+ *    votes. One `RateLimitHit` row per hit, keyed by a SHA-256 hash and
+ *    expiring with its window.
+ *
+ * 3. `tryClaim` / `claimOnce` - an atomic "at most once per window" claim
+ *    (the chat cooldown). It needs a UNIQUE column to make concurrent claims
+ *    lose, which `RateLimitHit` does not have, so claims stay in the NextAuth
+ *    `VerificationToken` table under the `rl:` identifier prefix (one row per
+ *    key, replaced once expired). Board votes no longer use it (#9: BoardVote).
  */
 
 export interface RateLimitResult {
@@ -92,7 +96,6 @@ export function rateLimit(key: string, maxRequests: number, windowMs: number): R
 
 // ── Durable (Postgres) limiter ──────────────────────────────────────────────
 
-const DURABLE_PREFIX = "rl:";
 /** Roughly one call in 25 also deletes expired limiter rows. */
 const DURABLE_SWEEP_CHANCE = 0.04;
 
@@ -101,29 +104,33 @@ function sha256(value: string): string {
 }
 
 /** Keys contain emails and IPs; only their hash is stored. */
+function durableKey(key: string): string {
+  return sha256(key);
+}
+
+/** VerificationToken identifier for a claim key (hashed; keys can hold ids). */
 function durableIdentifier(key: string): string {
-  return `${DURABLE_PREFIX}${sha256(key)}`;
+  return `rl:${sha256(key)}`;
 }
 
 function sweepExpired(): void {
   if (Math.random() >= DURABLE_SWEEP_CHANCE) return;
-  prisma.verificationToken
-    .deleteMany({ where: { identifier: { startsWith: DURABLE_PREFIX }, expires: { lt: new Date() } } })
+  prisma.rateLimitHit
+    .deleteMany({ where: { expires: { lt: new Date() } } })
     .catch((error) => console.error("[rate-limit] sweep failed", error));
 }
 
 /** Count live hits for a key without recording one. */
 export async function isRateLimited(key: string, maxRequests: number, windowMs: number): Promise<RateLimitResult> {
-  const identifier = durableIdentifier(key);
   const now = new Date();
-  const live = { identifier, expires: { gt: now } };
+  const live = { key: durableKey(key), expires: { gt: now } };
 
-  const count = await prisma.verificationToken.count({ where: live });
+  const count = await prisma.rateLimitHit.count({ where: live });
   if (count < maxRequests) {
     return { limited: false, remaining: maxRequests - count, retryAfterMs: 0 };
   }
 
-  const oldest = await prisma.verificationToken.findFirst({
+  const oldest = await prisma.rateLimitHit.findFirst({
     where: live,
     orderBy: { expires: "asc" },
     select: { expires: true },
@@ -134,12 +141,8 @@ export async function isRateLimited(key: string, maxRequests: number, windowMs: 
 
 /** Record one hit for a key. It stops counting after `windowMs`. */
 export async function recordRateLimitHit(key: string, windowMs: number): Promise<void> {
-  await prisma.verificationToken.create({
-    data: {
-      identifier: durableIdentifier(key),
-      token: randomBytes(24).toString("hex"),
-      expires: new Date(Date.now() + windowMs),
-    },
+  await prisma.rateLimitHit.create({
+    data: { key: durableKey(key), expires: new Date(Date.now() + windowMs) },
   });
   sweepExpired();
 }
@@ -148,8 +151,8 @@ export async function recordRateLimitHit(key: string, windowMs: number): Promise
  * Shared sliding-window limiter: check, then record when allowed.
  *
  * Check and record are two statements, so K truly simultaneous requests can
- * overshoot the limit by up to K-1. That is acceptable for throttling; use
- * `claimOnce` where exactly-once matters.
+ * overshoot the limit by up to K-1. That is acceptable for throttling; where
+ * exactly-once matters use a unique constraint (as board votes do).
  *
  * If the database is unreachable it degrades to the in-memory limiter rather
  * than failing open.
@@ -173,6 +176,30 @@ export async function durableRateLimit(key: string, maxRequests: number, windowM
  * Returns true when this call won the claim.
  */
 export async function claimOnce(key: string, windowMs: number): Promise<boolean> {
+  return (await tryClaim(key, windowMs)).claimed;
+}
+
+export interface ClaimResult {
+  claimed: boolean;
+  /** When not claimed: how long until the holder's claim expires. 0 when claimed. */
+  retryAfterMs: number;
+}
+
+/**
+ * Time left on an existing claim, clamped to [0, windowMs]. Falls back to the
+ * whole window when the row vanished between the failed insert and the read.
+ */
+export function claimRetryAfterMs(expires: Date | null, now: number, windowMs: number): number {
+  if (!expires) return windowMs;
+  return Math.min(windowMs, Math.max(0, expires.getTime() - now));
+}
+
+/**
+ * `claimOnce` that also reports the time remaining when the claim is held.
+ * The extra read only runs on the rejected path (one indexed lookup by the
+ * unique token).
+ */
+export async function tryClaim(key: string, windowMs: number): Promise<ClaimResult> {
   const identifier = durableIdentifier(key);
   const token = sha256(`once:${key}`);
 
@@ -181,11 +208,18 @@ export async function claimOnce(key: string, windowMs: number): Promise<boolean>
     await prisma.verificationToken.create({
       data: { identifier, token, expires: new Date(Date.now() + windowMs) },
     });
-    return true;
+    return { claimed: true, retryAfterMs: 0 };
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return false;
-    throw error;
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
   }
+
+  const held = await prisma.verificationToken
+    .findUnique({ where: { token }, select: { expires: true } })
+    .catch((error: unknown) => {
+      console.error("[rate-limit] could not read claim expiry", error);
+      return null;
+    });
+  return { claimed: false, retryAfterMs: claimRetryAfterMs(held?.expires ?? null, Date.now(), windowMs) };
 }
 
 /** Release a claim taken with `claimOnce` (the guarded action did not happen). */
@@ -193,23 +227,28 @@ export async function releaseClaim(key: string): Promise<void> {
   await prisma.verificationToken.deleteMany({ where: { token: sha256(`once:${key}`) } });
 }
 
-type HeaderSource = Headers | Record<string, string | string[] | undefined> | undefined | null;
-
-function readHeader(headers: HeaderSource, name: string): string | undefined {
-  if (!headers) return undefined;
-  if (typeof (headers as Headers).get === "function") return (headers as Headers).get(name) ?? undefined;
-  const value = (headers as Record<string, string | string[] | undefined>)[name];
-  return Array.isArray(value) ? value[0] : value;
-}
+/** Default budget for a state-changing gameplay route: far above human click speed. */
+export const GAMEPLAY_MAX_PER_MINUTE = 30;
+const GAMEPLAY_WINDOW_MS = 60_000;
 
 /**
- * Client IP for rate-limit keys. On Vercel `x-forwarded-for` is overwritten
- * by the platform, so its first entry is trustworthy there. Behind any other
- * proxy make sure the header is set by the proxy, not passed through.
+ * Per-user in-memory throttle for gameplay POST/DELETE routes. Returns a 429
+ * response when limited, otherwise null:
+ *
+ *   const limited = throttleUser("armory", auth.userId);
+ *   if (limited) return limited;
+ *
+ * In-memory is enough here: these routes already guard every balance write,
+ * so the throttle only caps scripted request floods per instance.
  */
-export function clientIp(headers: HeaderSource): string {
-  const forwarded = readHeader(headers, "x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || readHeader(headers, "x-real-ip")?.trim() || "unknown";
+export function throttleUser(
+  scope: string,
+  userId: string,
+  maxRequests: number = GAMEPLAY_MAX_PER_MINUTE,
+  windowMs: number = GAMEPLAY_WINDOW_MS
+): Response | null {
+  const result = rateLimit(`${scope}:${userId}`, maxRequests, windowMs);
+  return result.limited ? tooManyRequests("Too many requests. Slow down.", result.retryAfterMs) : null;
 }
 
 export function tooManyRequests(message: string, retryAfterMs: number): Response {

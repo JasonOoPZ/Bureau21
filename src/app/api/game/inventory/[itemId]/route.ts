@@ -1,20 +1,19 @@
-import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 
 export async function DELETE(
   _request: Request,
   { params }: { params: Promise<{ itemId: string }> }
 ) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("inventory-discard", auth.userId);
+  if (limited) return limited;
 
   const { itemId } = await params;
-  const pilot = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
+  const pilot = await prisma.pilotState.findUnique({ where: { userId: auth.userId } });
   if (!pilot) return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
 
   const item = await prisma.inventoryItem.findFirst({

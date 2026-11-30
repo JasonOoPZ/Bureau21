@@ -1,0 +1,3 @@
+# Source art (about 98 MB). Nothing in src/, public/ or the build config reads
+# it; the app serves optimized copies from public/. Keep it out of deploy uploads.
+Artwork/

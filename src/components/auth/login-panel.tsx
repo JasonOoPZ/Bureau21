@@ -155,25 +155,25 @@ export function LoginPanel() {
 
             <div className="mb-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-700 to-transparent" />
-              <span className="font-display text-[9px] uppercase tracking-[0.25em] text-slate-600">or</span>
+              <span className="font-display text-[11px] uppercase tracking-[0.25em] text-slate-400">or</span>
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-slate-700 to-transparent" />
             </div>
 
             {mode === "signin" ? (
               <form onSubmit={handleSignIn} className="space-y-4">
-                <label className="block">
+                <label htmlFor="signin-email" className="block">
                   <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Email</span>
-                  <input type="email" value={signInEmail} onChange={(e) => setSignInEmail(e.target.value)} placeholder="pilot@bureau21.net" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]" required />
+                  <input id="signin-email" name="email" autoComplete="email" type="email" value={signInEmail} onChange={(e) => setSignInEmail(e.target.value)} placeholder="pilot@bureau21.net" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]" required />
                 </label>
-                <label className="block">
+                <label htmlFor="signin-password" className="block">
                   <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Password</span>
-                  <input type="password" value={signInPassword} onChange={(e) => setSignInPassword(e.target.value)} placeholder="At least 8 characters" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]" required />
+                  <input id="signin-password" name="password" autoComplete="current-password" type="password" value={signInPassword} onChange={(e) => setSignInPassword(e.target.value)} placeholder="At least 8 characters" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]" required />
                 </label>
                 <button type="submit" disabled={loading} className="group relative w-full overflow-hidden rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-3.5 font-display text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_0_20px_rgba(6,182,212,0.25)] transition hover:shadow-[0_0_30px_rgba(6,182,212,0.4)] disabled:cursor-not-allowed disabled:opacity-60">
                   <span className="relative z-10">{loading ? "Authenticating..." : "Launch Session"}</span>
                   <span className="absolute inset-0 bg-gradient-to-r from-cyan-400 to-blue-500 opacity-0 transition group-hover:opacity-100" />
                 </button>
-                <a href="/forgot-password" className="block text-center font-display text-[9px] uppercase tracking-[0.25em] text-slate-600 transition hover:text-cyan-400">Forgot credentials?</a>
+                <a href="/forgot-password" className="block text-center font-display text-[11px] uppercase tracking-[0.25em] text-slate-400 transition hover:text-cyan-400">Forgot credentials?</a>
               </form>
             ) : (
               <form onSubmit={handleOnboarding} className="space-y-4">
@@ -181,20 +181,20 @@ export function LoginPanel() {
                   <p className="font-display text-[10px] uppercase tracking-[0.2em] text-fuchsia-300">Alien Model</p>
                   <p className="mt-1 text-xs text-slate-400">Choose your alien on the first loading screen after sign-up.</p>
                 </div>
-                <label className="block">
+                <label htmlFor="onboard-alias" className="block">
                   <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Pilot Alias</span>
-                  <input type="text" value={pilotName} onChange={(e) => setPilotName(e.target.value)} placeholder="Nova-21" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
+                  <input id="onboard-alias" name="alias" autoComplete="nickname" type="text" value={pilotName} onChange={(e) => setPilotName(e.target.value)} placeholder="Nova-21" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition placeholder:text-slate-500 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
                 </label>
-                <label className="block">
+                <label htmlFor="onboard-email" className="block">
                   <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Email</span>
-                  <input type="email" value={onboardEmail} onChange={(e) => setOnboardEmail(e.target.value)} placeholder="newpilot@bureau21.net" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
+                  <input id="onboard-email" name="email" autoComplete="email" type="email" value={onboardEmail} onChange={(e) => setOnboardEmail(e.target.value)} placeholder="newpilot@bureau21.net" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition placeholder:text-slate-500 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
                 </label>
-                <label className="block">
+                <label htmlFor="onboard-password" className="block">
                   <span className="font-display text-[10px] uppercase tracking-[0.2em] text-slate-400">Password</span>
-                  <input type="password" value={onboardPassword} onChange={(e) => setOnboardPassword(e.target.value)} placeholder="Minimum 8 characters" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
+                  <input id="onboard-password" name="password" autoComplete="new-password" type="password" value={onboardPassword} onChange={(e) => setOnboardPassword(e.target.value)} placeholder="Minimum 8 characters" className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70 transition placeholder:text-slate-500 focus:border-amber-500 focus:shadow-[0_0_12px_rgba(245,158,11,0.1)]" required />
                 </label>
-                <label className="flex items-start gap-3 rounded-lg border border-slate-800 bg-black/30 p-3 text-[11px] text-slate-500">
-                  <input type="checkbox" checked={acceptedPrivacy} onChange={(e) => setAcceptedPrivacy(e.target.checked)} className="mt-0.5 accent-amber-400" />
+                <label htmlFor="onboard-consent" className="flex items-start gap-3 rounded-lg border border-slate-800 bg-black/30 p-3 text-[11px] text-slate-500">
+                  <input id="onboard-consent" type="checkbox" checked={acceptedPrivacy} onChange={(e) => setAcceptedPrivacy(e.target.checked)} className="mt-0.5 accent-amber-400" />
                   I consent to account provisioning and secure session telemetry for gameplay.
                 </label>
                 <button type="submit" disabled={!isOnboardingValid || loading} className="group relative w-full overflow-hidden rounded-lg bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-3.5 font-display text-xs font-bold uppercase tracking-[0.2em] text-white shadow-[0_0_20px_rgba(245,158,11,0.2)] transition hover:shadow-[0_0_30px_rgba(245,158,11,0.35)] disabled:cursor-not-allowed disabled:opacity-50">
@@ -205,7 +205,7 @@ export function LoginPanel() {
             )}
 
             {notice ? (
-              <p role="status" className="mt-5 rounded-lg border border-cyan-500/20 bg-cyan-950/20 p-3 font-display text-[10px] uppercase tracking-[0.15em] text-cyan-200/90">{notice}</p>
+              <p role="status" aria-live="polite" className="mt-5 rounded-lg border border-cyan-500/20 bg-cyan-950/20 p-3 font-display text-[10px] uppercase tracking-[0.15em] text-cyan-200/90">{notice}</p>
             ) : null}
           </div>
         </div>

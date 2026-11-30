@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
-
-const QUICK_BETS = [100, 500, 1000, 10000, 25000];
+import { BetControls, CreditsBar } from "@/components/game/casino/bet-controls";
+import { useCreditsBump } from "@/components/game/casino/use-credits-bump";
 
 interface HandState {
   cards: string[];
@@ -57,16 +57,9 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
   const [resultLabel, setResultLabel] = useState<string | null>(null);
   const [totalPayout, setTotalPayout] = useState(0);
   const [loading, setLoading] = useState(false);
-  const [creditsBump, setCreditsBump] = useState(false);
+  const [creditsBump, bumpCredits] = useCreditsBump();
   const [dealKey, setDealKey] = useState(0);
   const [insuranceMsg, setInsuranceMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (creditsBump) {
-      const t = setTimeout(() => setCreditsBump(false), 400);
-      return () => clearTimeout(t);
-    }
-  }, [creditsBump]);
 
   const api = async (action: string, extra?: Record<string, unknown>) => {
     setLoading(true);
@@ -100,7 +93,7 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
 
     // Credits update: payout - totalBet = net (bet was already deducted)
     setCredits((c) => c + payout);
-    setCreditsBump(true);
+    bumpCredits();
   };
 
   const deal = async () => {
@@ -210,7 +203,7 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
 
         <div className="bg-[#0b0f14] border border-emerald-900/40 rounded-xl p-4 sm:p-6">
           <h1 className="text-xl font-bold text-emerald-400 mb-0.5 text-center">🃏 Blackjack</h1>
-          <p className="text-slate-600 text-[10px] text-center mb-4">
+          <p className="text-slate-400 text-[10px] text-center mb-4">
             6-Deck · H17 · BJ 3:2 · DAS · Split to 4
           </p>
 
@@ -247,7 +240,7 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
                       {hand.fromSplitAces && <span className="ml-1 text-purple-400">(Split Ace)</span>}
                     </span>
                     <span className="text-slate-300 font-mono font-bold">({hand.total})</span>
-                    <span className="ml-auto text-[10px] text-slate-600">{hand.bet} ₡</span>
+                    <span className="ml-auto text-[10px] text-slate-400">{hand.bet} ₡</span>
                   </div>
                   <div className="flex gap-1.5 flex-wrap">
                     {hand.cards.map((c, ci) => <Card key={`${dealKey}-h${hi}-c${ci}`} card={c} index={ci} isNew />)}
@@ -309,25 +302,11 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
 
         {/* Controls */}
         <div className="bg-[#0a0d11] border border-slate-800 rounded-xl p-4 space-y-3">
-          <div className="flex justify-between text-xs text-slate-400">
-            <span>Credits</span>
-            <span className={`text-amber-400 font-bold font-mono ${creditsBump ? "animate-credits-bump" : ""}`}>
-              {credits.toLocaleString()} ₡
-            </span>
-          </div>
+          <CreditsBar credits={credits} bump={creditsBump} />
 
           {phase === "betting" && (
             <>
-              <div className="flex gap-2">
-                {QUICK_BETS.map((q) => (
-                  <button key={q} onClick={() => setBet(q)}
-                    className={`flex-1 py-1.5 rounded text-xs font-bold transition ${bet === q ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-400 hover:bg-slate-700"}`}>
-                    {q}
-                  </button>
-                ))}
-              </div>
-              <input type="number" value={bet} onChange={(e) => setBet(Math.max(10, Number(e.target.value)))} min={10}
-                className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-center" />
+              <BetControls bet={bet} onBetChange={setBet} accent="emerald" />
               <button onClick={deal} disabled={loading || bet > credits}
                 className="w-full py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white disabled:opacity-40 transition">
                 Deal ({bet} ₡)
@@ -374,7 +353,7 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
         </div>
 
         {/* Rules reference */}
-        <div className="text-[10px] text-slate-600 text-center space-y-0.5 pb-4">
+        <div className="text-[10px] text-slate-400 text-center space-y-0.5 pb-4">
           <p>6-deck shoe · Dealer hits soft 17 · Blackjack pays 3:2</p>
           <p>Double on any 2 cards · Double after split · Split up to 4 hands</p>
           <p>Split aces receive 1 card · Insurance pays 2:1</p>

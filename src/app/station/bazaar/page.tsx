@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
 const TIER_LABELS: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
@@ -22,7 +23,9 @@ export default async function BazaarPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(session.user.id, session.user.name, { inventory: true });
+  // Server-side twin of the Station page lock: a locked district is not reachable by URL.
+  if (districtLockedMessage(STATION_DISTRICT.bazaar, pilot.createdAt, new Date())) redirect("/station");
 
   // Top items for sale from all pilots (marketplace preview)
   const recentItems = await prisma.inventoryItem.findMany({
@@ -33,11 +36,11 @@ export default async function BazaarPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Hub</Link>
+            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
             <span className="text-slate-700">/</span>
             <Link href="/station" className="text-[11px] text-slate-500 hover:text-cyan-300">← Station</Link>
             <span className="text-slate-700">/</span>
@@ -55,7 +58,7 @@ export default async function BazaarPage() {
               </Link>
             </div>
             {pilot.inventory.length === 0 ? (
-              <p className="text-[11px] text-slate-600">No items in inventory. Head to the Armory or earn drops from field ops.</p>
+              <p className="text-[11px] text-slate-400">No items in inventory. Head to the Armory or earn drops from field ops.</p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {pilot.inventory.map((item) => (
@@ -67,7 +70,7 @@ export default async function BazaarPage() {
                       <p className={`text-[11px] font-medium ${TIER_COLORS[item.tier]}`}>
                         {TYPE_ICONS[item.type]} {item.name}
                       </p>
-                      <p className="text-[10px] text-slate-600">
+                      <p className="text-[10px] text-slate-400">
                         {TIER_LABELS[item.tier]} · {item.equipped ? "Equipped" : "Unequipped"}
                       </p>
                     </div>
@@ -84,7 +87,7 @@ export default async function BazaarPage() {
               Network Drop Feed (Latest 12)
             </p>
             {recentItems.length === 0 ? (
-              <p className="text-[11px] text-slate-600">No items in circulation yet.</p>
+              <p className="text-[11px] text-slate-400">No items in circulation yet.</p>
             ) : (
               <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                 {recentItems.map((item) => (

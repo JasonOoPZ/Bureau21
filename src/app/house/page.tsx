@@ -1,8 +1,14 @@
+import { DAILY_CONTRACT_TITLE_PREFIX } from "@/lib/daily-contracts";
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
 import { HerbUseButton } from "@/components/game/herb-use-button";
 import { StatAllocator } from "@/components/game/stat-allocator";
+import { Panel } from "@/components/ui/panel";
+import { SectionHeader } from "@/components/ui/section-header";
+import { StatTile } from "@/components/ui/stat-tile";
+import { actionButtonClass } from "@/components/ui/action-button";
+import { cx } from "@/components/ui/cx";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { calculateATK, calculateDEF, xpForLevel, GAME_CONSTANTS, getConfidenceCap, getCombatBonuses, hpPerPoint, calculateMotivationRegen } from "@/lib/constants";
 import { getStarterCharacter } from "@/lib/starter-characters";
@@ -12,12 +18,13 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
 const TIER_COLORS: Record<number, string> = {
-  1: "text-slate-300",
-  2: "text-cyan-300",
-  3: "text-amber-300",
+  1: "text-ink",
+  2: "text-accent",
+  3: "text-warning",
 };
 
 const TYPE_ICONS: Record<string, string> = {
@@ -25,6 +32,29 @@ const TYPE_ICONS: Record<string, string> = {
   shield: "🛡",
   engine: "⚡",
 };
+
+/** Sovereigns keep their violet identity; the light theme gets a darker shade so it stays readable on white. */
+const SOVEREIGN_TEXT = "text-purple-300 [[data-theme=light]_&]:text-purple-700";
+
+type Tone = "default" | "accent" | "success" | "warning" | "danger" | "sovereign";
+
+const TONE_TEXT: Record<Tone, string> = {
+  default: "text-ink",
+  accent: "text-accent",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
+  sovereign: SOVEREIGN_TEXT,
+};
+
+const BAR_FILL: Record<string, string> = {
+  emerald: "bg-success",
+  amber: "bg-warning",
+  red: "bg-danger",
+  cyan: "bg-accent",
+};
+
+const SMALL_LINK = actionButtonClass({ variant: "secondary", size: "sm" });
 
 function StatBar({
   label,
@@ -38,25 +68,18 @@ function StatBar({
   color?: string;
 }) {
   const pct = Math.min(100, Math.round((value / max) * 100));
-  const barColor =
-    color === "emerald"
-      ? "bg-emerald-500"
-      : color === "amber"
-      ? "bg-amber-500"
-      : color === "red"
-      ? "bg-red-500"
-      : "bg-cyan-500";
+  const barColor = BAR_FILL[color] ?? BAR_FILL.cyan;
   return (
-    <div className="space-y-0.5">
-      <div className="flex justify-between text-[11px]">
-        <span className="text-slate-400">{label}</span>
-        <span className="text-slate-200">
+    <div className="space-y-1">
+      <div className="flex justify-between text-[12px]">
+        <span className="text-ink-muted">{label}</span>
+        <span className="font-mono tabular-nums text-ink">
           {value} / {max}
         </span>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-slate-800">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-surface-sunken ring-1 ring-inset ring-edge">
         <div
-          className={`h-1.5 rounded-full ${barColor} transition-all`}
+          className={`h-2 rounded-full ${barColor} motion-safe:transition-all`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -64,13 +87,28 @@ function StatBar({
   );
 }
 
-function StatPill({ label, value }: { label: string; value: string | number }) {
+interface StatEntry {
+  label: string;
+  value: ReactNode;
+  tone?: Tone;
+  className?: string;
+}
+
+/** Two-column label/value readout used by the stat panels. */
+function StatGrid({ entries, columns = 4 }: { entries: StatEntry[]; columns?: 2 | 4 }) {
   return (
-    <div className="flex items-center justify-between rounded border border-slate-800 bg-slate-900/60 px-2 py-1">
-      <span className="text-[10px] uppercase tracking-[0.12em] text-slate-500">
-        {label}
-      </span>
-      <span className="font-mono text-[12px] text-cyan-200">{value}</span>
+    <div
+      className={cx(
+        "grid gap-x-6 gap-y-1.5 text-[12px]",
+        columns === 4 ? "grid-cols-[1fr_auto] sm:grid-cols-[1fr_auto_1fr_auto]" : "grid-cols-2",
+      )}
+    >
+      {entries.map(({ label, value, tone = "default", className }) => (
+        <div key={label} className="contents">
+          <span className="font-semibold text-ink-muted">{label}</span>
+          <span className={cx("font-mono tabular-nums", TONE_TEXT[tone], className)}>{value}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -79,7 +117,7 @@ export default async function HousePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  const pilot = await loadPilotForPlay(session.user.id, session.user.name, { inventory: true });
   const character = getStarterCharacter(pilot.characterSlug);
 
   const equipped = pilot.inventory.filter((i) => i.equipped);
@@ -96,7 +134,9 @@ export default async function HousePage() {
   const currentMotivation = calculateMotivationRegen(pilot.lastMotivationAt, pilot.motivation, GAME_CONSTANTS.MOTIVATION_CAP_FREE);
   const currentHpPerPoint = hpPerPoint(pilot.level);
 
-  const missions = await prisma.mission.findMany({ where: { pilotId: pilot.id } });
+  const missions = await prisma.mission.findMany({
+    where: { pilotId: pilot.id, NOT: { title: { startsWith: DAILY_CONTRACT_TITLE_PREFIX } } },
+  });
 
   // Parallel: recent logs, aggregate stats, and daily stats all at once
   // "Today" is the HKT game day, not the server's local midnight.
@@ -148,7 +188,7 @@ export default async function HousePage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           {/* Breadcrumb */}
@@ -158,123 +198,98 @@ export default async function HousePage() {
           <div className="grid gap-3 md:grid-cols-[260px_minmax(0,1fr)]">
             {/* LEFT — Portrait + identity */}
             <div className="space-y-3">
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
+              <Panel variant="raised" glow padding="md">
                 <div className="flex justify-center">
                   <StarterCharacterPortrait slug={pilot.characterSlug} size="lg" />
                 </div>
                 <div className="mt-3 text-center">
-                  <p className="text-lg font-semibold text-cyan-200">{pilot.callsign}</p>
-                  <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
+                  <p className="font-display text-lg font-semibold tracking-[0.04em] text-accent">{pilot.callsign}</p>
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-ink-faint">
                     {character.title}
                   </p>
-                  <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                  <p className="mt-2 text-[12px] leading-relaxed text-ink-muted">
                     {character.summary}
                   </p>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-1 border-t border-slate-800 pt-3 text-[11px]">
-                  <span className="text-slate-500">Role</span>
-                  <span className="text-right capitalize text-slate-300">{session.user.role}</span>
-                  <span className="text-slate-500">Sector</span>
-                  <span className="text-right text-slate-300">{pilot.currentSector}</span>
-                  <span className="text-slate-500">Account Age</span>
-                  <span className="text-right text-slate-300">{accountAgeDays}d</span>
-                  <span className="text-slate-500">Kills</span>
-                  <span className="text-right text-slate-300">{pilot.kills}</span>
-                  <span className="text-slate-500">Bounty</span>
-                  <span className="text-right text-amber-300">{pilot.bounty} Cr</span>
+                <div className="mt-3 grid grid-cols-2 gap-1 border-t border-edge pt-3 text-[12px]">
+                  <span className="text-ink-faint">Role</span>
+                  <span className="text-right capitalize text-ink">{session.user.role}</span>
+                  <span className="text-ink-faint">Sector</span>
+                  <span className="text-right text-ink">{pilot.currentSector}</span>
+                  <span className="text-ink-faint">Account Age</span>
+                  <span className="text-right text-ink">{accountAgeDays}d</span>
+                  <span className="text-ink-faint">Kills</span>
+                  <span className="text-right text-ink">{pilot.kills}</span>
+                  <span className="text-ink-faint">Bounty</span>
+                  <span className="text-right text-warning">{pilot.bounty} Cr</span>
                 </div>
-              </section>
+              </Panel>
 
               {/* Equipment */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-3">
-                <p className="mb-2 text-[10px] uppercase tracking-[0.15em] text-slate-500">
-                  Equipped Loadout
-                </p>
-                {[
-                  { label: "Weapon", item: weaponItem },
-                  { label: "Armor", item: armorItem },
-                  { label: "Engine", item: engineItem },
-                ].map(({ label, item }) => (
-                  <div
-                    key={label}
-                    className="mb-1 flex items-center justify-between rounded border border-slate-800 bg-slate-900/40 px-2 py-1.5"
-                  >
-                    <span className="text-[10px] uppercase tracking-wide text-slate-600">
-                      {label}
-                    </span>
-                    {item ? (
-                      <span className={`text-[11px] font-medium ${TIER_COLORS[item.tier]}`}>
-                        {TYPE_ICONS[item.type]} {item.name}
+              <Panel padding="sm">
+                <SectionHeader level={3} title="Equipped Loadout" className="mb-2" />
+                <ul className="space-y-1.5">
+                  {[
+                    { label: "Weapon", item: weaponItem },
+                    { label: "Armor", item: armorItem },
+                    { label: "Engine", item: engineItem },
+                  ].map(({ label, item }) => (
+                    <li
+                      key={label}
+                      className="flex items-center justify-between gap-2 rounded-control border border-edge bg-surface-sunken/60 px-2.5 py-2"
+                    >
+                      <span className="text-[11px] uppercase tracking-wide text-ink-muted">
+                        {label}
                       </span>
-                    ) : (
-                      <span className="text-[11px] text-slate-700">— empty —</span>
-                    )}
-                  </div>
-                ))}
+                      {item ? (
+                        <span className={`truncate text-[12px] font-medium ${TIER_COLORS[item.tier] ?? "text-ink"}`}>
+                          {TYPE_ICONS[item.type]} {item.name}
+                        </span>
+                      ) : (
+                        <span className="text-[12px] text-ink-faint">— empty —</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
                 <Link
                   href="/inventory"
-                  className="mt-2 block text-center text-[10px] text-cyan-600 hover:text-cyan-300"
+                  className={actionButtonClass({ variant: "secondary", size: "sm", block: true, className: "mt-3" })}
                 >
                   Manage Inventory →
                 </Link>
-              </section>
+              </Panel>
             </div>
 
             {/* RIGHT */}
             <div className="space-y-3">
               {/* Personal Stats */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 underline decoration-slate-700 underline-offset-4">
-                  Personal Stats
-                </p>
-                <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">Level:</span>
-                  <span className="text-slate-200">{pilot.level}</span>
-                  <span className="font-semibold text-slate-400">Experience:</span>
-                  <span className="text-slate-200">{pilot.xp}/{maxXp}</span>
-
-                  <span className="font-semibold text-slate-400">Life Force:</span>
-                  <span className="text-slate-200">{pilot.lifeForce}/{maxLF}</span>
-                  <span className="font-semibold text-slate-400">Motivation:</span>
-                  <span className="text-slate-200">{currentMotivation}/{GAME_CONSTANTS.MOTIVATION_CAP_FREE}</span>
-
-                  <span className="font-semibold text-slate-400">Credits:</span>
-                  <span className="text-amber-300">{pilot.credits.toLocaleString()}</span>
-                  <span className="font-semibold text-slate-400">Sovereigns:</span>
-                  <span className="text-purple-300">{pilot.tokens.toLocaleString()}</span>
-
-                  <span className="font-semibold text-slate-400">Account Age:</span>
-                  <span className="text-slate-200">{accountAgeDays} days</span>
-                  <span className="font-semibold text-slate-400">Sector:</span>
-                  <span className="text-slate-200">{pilot.currentSector}</span>
-
-                  <span className="font-semibold text-slate-400">Kills:</span>
-                  <span className="text-slate-200">{pilot.kills}</span>
-                  <span className="font-semibold text-slate-400">Bounty:</span>
-                  <span className="text-amber-300">{pilot.bounty} Cr</span>
-
-                  <span className="font-semibold text-slate-400">Fuel:</span>
-                  <span className="text-slate-200">{pilot.fuel}/10</span>
-                  <span className="font-semibold text-slate-400">Hull:</span>
-                  <span className="text-slate-200">{pilot.hull}/100</span>
-
-                  <span className="font-semibold text-slate-400">Herbs:</span>
-                  <span className="text-emerald-300">{pilot.herbs ?? 0}</span>
-                  <span className="font-semibold text-slate-400">Ore:</span>
-                  <span className="text-slate-200">{pilot.ore}</span>
-
-                  <span className="font-semibold text-slate-400">Gym Streak:</span>
-                  <span className="text-slate-200">{pilot.gymStreak}d</span>
-                  <span className="font-semibold text-slate-400">Gender:</span>
-                  <span className="capitalize text-slate-200">{pilot.gender}</span>
-                </div>
-              </section>
+              <Panel>
+                <SectionHeader title="Personal Stats" className="mb-3" />
+                <StatGrid
+                  entries={[
+                    { label: "Level:", value: pilot.level },
+                    { label: "Experience:", value: `${pilot.xp}/${maxXp}` },
+                    { label: "Life Force:", value: `${pilot.lifeForce}/${maxLF}` },
+                    { label: "Motivation:", value: `${currentMotivation}/${GAME_CONSTANTS.MOTIVATION_CAP_FREE}` },
+                    { label: "Credits:", value: pilot.credits.toLocaleString("en-US"), tone: "warning" },
+                    { label: "Sovereigns:", value: pilot.tokens.toLocaleString("en-US"), tone: "sovereign" },
+                    { label: "Account Age:", value: `${accountAgeDays} days` },
+                    { label: "Sector:", value: pilot.currentSector },
+                    { label: "Kills:", value: pilot.kills },
+                    { label: "Bounty:", value: `${pilot.bounty} Cr`, tone: "warning" },
+                    { label: "Fuel:", value: `${pilot.fuel}/10` },
+                    { label: "Hull:", value: `${pilot.hull}/100` },
+                    { label: "Herbs:", value: pilot.herbs ?? 0, tone: "success" },
+                    { label: "Ore:", value: pilot.ore },
+                    { label: "Gym Streak:", value: `${pilot.gymStreak}d` },
+                    { label: "Gender:", value: pilot.gender, className: "capitalize" },
+                  ]}
+                />
+              </Panel>
 
               {/* Progress bars */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">
-                  Pilot Status
-                </p>
+              <Panel>
+                <SectionHeader level={3} title="Pilot Status" className="mb-3" />
                 <div className="space-y-3">
                   <StatBar
                     label={`Level ${pilot.level} — XP`}
@@ -295,7 +310,7 @@ export default async function HousePage() {
                     color="amber"
                   />
                 </div>
-              </section>
+              </Panel>
 
               {/* Stat Allocation */}
               {pilot.unspentPoints > 0 && (
@@ -314,136 +329,112 @@ export default async function HousePage() {
               />
 
               {/* Battle Stats */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 underline decoration-slate-700 underline-offset-4">
-                    Battle Stats
-                  </p>
-                  <Link
-                    href="/battle"
-                    className="text-[10px] text-cyan-600 hover:text-cyan-300"
-                  >
-                    → Battle Arena
-                  </Link>
-                </div>
-                <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">ATK/DEF Split:</span>
-                  <span className="text-slate-200">{pilot.atkSplit}%</span>
-                  <span className="font-semibold text-slate-400">Battle Timer:</span>
-                  <span className="text-slate-200">{GAME_CONSTANTS.BATTLE_GAUGE_DEFAULT_MINUTES} min</span>
-
-                  <span className="font-semibold text-slate-400">ATK:</span>
-                  <span className="text-cyan-200">{atk}</span>
-                  <span className="font-semibold text-slate-400">DEF:</span>
-                  <span className="text-cyan-200">{def}</span>
-
-                  <span className="font-semibold text-slate-400">Strength:</span>
-                  <span className="text-slate-200">{pilot.strength.toFixed(2)}</span>
-                  <span className="font-semibold text-slate-400">Speed:</span>
-                  <span className="text-slate-200">{pilot.speed.toFixed(2)}</span>
-
-                  <span className="font-semibold text-slate-400">Endurance:</span>
-                  <span className="text-slate-200">{pilot.endurance.toFixed(4)}</span>
-                  <span className="font-semibold text-slate-400">Panic:</span>
-                  <span className="text-slate-200">{pilot.panic.toFixed(4)}</span>
-
-                  <span className="font-semibold text-slate-400">Confidence:</span>
-                  <span className="text-slate-200">{pilot.confidence}/{getConfidenceCap(pilot.characterSlug)}</span>
-                  <span className="font-semibold text-slate-400">Battles:</span>
-                  <span className="text-slate-200">{totalWins}/{totalLosses}/{totalStalemates}/{totalBattles}</span>
-                </div>
-                <div className="mt-2 border-t border-slate-800 pt-2">
-                  <Link
-                    href="/gym"
-                    className="text-[10px] text-cyan-600 hover:text-cyan-300"
-                  >
+              <Panel>
+                <SectionHeader
+                  title="Battle Stats"
+                  className="mb-3 items-center"
+                  action={
+                    <Link href="/battle" className={SMALL_LINK}>
+                      → Battle Arena
+                    </Link>
+                  }
+                />
+                <StatGrid
+                  entries={[
+                    { label: "ATK/DEF Split:", value: `${pilot.atkSplit}%` },
+                    { label: "Battle Timer:", value: `${GAME_CONSTANTS.BATTLE_GAUGE_DEFAULT_MINUTES} min` },
+                    { label: "ATK:", value: atk, tone: "accent" },
+                    { label: "DEF:", value: def, tone: "accent" },
+                    { label: "Strength:", value: pilot.strength.toFixed(2) },
+                    { label: "Speed:", value: pilot.speed.toFixed(2) },
+                    { label: "Endurance:", value: pilot.endurance.toFixed(4) },
+                    { label: "Panic:", value: pilot.panic.toFixed(4) },
+                    { label: "Confidence:", value: `${pilot.confidence}/${getConfidenceCap(pilot.characterSlug)}` },
+                    { label: "Battles:", value: `${totalWins}/${totalLosses}/${totalStalemates}/${totalBattles}` },
+                  ]}
+                />
+                <div className="mt-3 border-t border-edge pt-3">
+                  <Link href="/gym" className={SMALL_LINK}>
                     → Train at Gym
                   </Link>
                 </div>
-              </section>
+              </Panel>
 
               {/* Daily Battle Stats */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 underline decoration-slate-700 underline-offset-4">
-                  Daily Battle Stats
-                </p>
-                <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">Wins:</span>
-                  <span className="text-emerald-300">{dailyWins}</span>
-                  <span className="font-semibold text-slate-400">Losses:</span>
-                  <span className="text-red-400">{dailyLosses}</span>
-
-                  <span className="font-semibold text-slate-400">Total Today:</span>
-                  <span className="text-slate-200">{dailyLogs.length}</span>
-                  <span className="font-semibold text-slate-400">Success Rate:</span>
-                  <span className="text-slate-200">{dailyLogs.length > 0 ? Math.round((dailyWins / dailyLogs.length) * 100) : 0}%</span>
-
-                  <span className="font-semibold text-slate-400">EXP Earned:</span>
-                  <span className="text-cyan-200">{dailyXp}</span>
-                  <span className="font-semibold text-slate-400">Credits Earned:</span>
-                  <span className="text-amber-300">{dailyCredits}</span>
-                </div>
-              </section>
+              <Panel>
+                <SectionHeader title="Daily Battle Stats" className="mb-3" />
+                <StatGrid
+                  entries={[
+                    { label: "Wins:", value: dailyWins, tone: "success" },
+                    { label: "Losses:", value: dailyLosses, tone: "danger" },
+                    { label: "Total Today:", value: dailyLogs.length },
+                    { label: "Success Rate:", value: `${dailyLogs.length > 0 ? Math.round((dailyWins / dailyLogs.length) * 100) : 0}%` },
+                    { label: "EXP Earned:", value: dailyXp, tone: "accent" },
+                    { label: "Credits Earned:", value: dailyCredits, tone: "warning" },
+                  ]}
+                />
+              </Panel>
 
               {/* Economy */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">
-                    Economy
-                  </p>
-                  <Link
-                    href="/bank"
-                    className="text-[10px] text-cyan-600 hover:text-cyan-300"
-                  >
-                    → Bank
-                  </Link>
-                </div>
+              <Panel>
+                <SectionHeader
+                  level={3}
+                  title="Economy"
+                  className="mb-3 items-center"
+                  action={
+                    <Link href="/bank" className={SMALL_LINK}>
+                      → Bank
+                    </Link>
+                  }
+                />
                 <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded border border-amber-900/40 bg-amber-950/20 p-3 text-center">
-                    <p className="text-[10px] uppercase tracking-wide text-amber-600">Credits</p>
-                    <p className="mt-1 text-2xl font-bold text-amber-300">
-                      {pilot.credits.toLocaleString()}
-                    </p>
-                  </div>
-                  <div className="rounded border border-purple-900/40 bg-purple-950/20 p-3 text-center">
-                    <p className="text-[10px] uppercase tracking-wide text-purple-500">Sovereigns</p>
-                    <p className="mt-1 text-2xl font-bold text-purple-300">{pilot.tokens.toLocaleString()}</p>
-                  </div>
+                  <StatTile
+                    label="Credits"
+                    value={pilot.credits.toLocaleString("en-US")}
+                    tone="warning"
+                    className="border-warning/40 bg-warning/10 py-3 text-center"
+                    valueClassName="mt-1 text-2xl font-bold"
+                  />
+                  <StatTile
+                    label="Sovereigns"
+                    value={pilot.tokens.toLocaleString("en-US")}
+                    className="border-purple-500/40 bg-purple-500/10 py-3 text-center"
+                    valueClassName={`mt-1 text-2xl font-bold ${SOVEREIGN_TEXT}`}
+                  />
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">Total XP Earned:</span>
-                  <span className="text-cyan-200">{totalXpEarned.toLocaleString()}</span>
-                  <span className="font-semibold text-slate-400">Total Credits Earned:</span>
-                  <span className="text-amber-300">{totalCreditsEarned.toLocaleString()}</span>
+                <div className="mt-3">
+                  <StatGrid
+                    columns={2}
+                    entries={[
+                      { label: "Total XP Earned:", value: totalXpEarned.toLocaleString("en-US"), tone: "accent" },
+                      { label: "Total Credits Earned:", value: totalCreditsEarned.toLocaleString("en-US"), tone: "warning" },
+                    ]}
+                  />
                 </div>
-              </section>
+              </Panel>
 
               {/* Missions */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-2 text-[10px] uppercase tracking-[0.15em] text-slate-500">
-                  Active Contracts
-                </p>
+              <Panel>
+                <SectionHeader level={3} title="Active Contracts" className="mb-2" />
                 {missions.length === 0 ? (
-                  <p className="text-[11px] text-slate-600">No active contracts.</p>
+                  <p className="text-[12px] text-ink-muted">No active contracts.</p>
                 ) : (
                   missions.map((m) => (
-                    <div key={m.id} className="mb-2 last:mb-0">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span
-                          className={m.completed ? "text-emerald-400" : "text-slate-300"}
-                        >
+                    <div key={m.id} className="mb-3 last:mb-0">
+                      <div className="flex items-center justify-between gap-2 text-[12px]">
+                        <span className={m.completed ? "text-success" : "text-ink"}>
                           {m.completed ? "✓ " : ""}
                           {m.title}
                         </span>
-                        <span className="text-slate-500">
+                        <span className="font-mono tabular-nums text-ink-faint">
                           {m.currentCount}/{m.targetCount}
                         </span>
                       </div>
-                      <div className="mt-0.5 h-1 w-full rounded-full bg-slate-800">
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-surface-sunken ring-1 ring-inset ring-edge">
                         <div
-                          className={`h-1 rounded-full ${
-                            m.completed ? "bg-emerald-500" : "bg-cyan-600"
-                          } transition-all`}
+                          className={`h-1.5 rounded-full ${
+                            m.completed ? "bg-success" : "bg-accent"
+                          } motion-safe:transition-all`}
                           style={{
                             width: `${Math.min(
                               100,
@@ -453,52 +444,55 @@ export default async function HousePage() {
                         />
                       </div>
                       {!m.completed && (
-                        <p className="mt-0.5 text-[10px] text-slate-600">
+                        <p className="mt-1 text-[11px] text-ink-muted">
                           {m.description} · +{m.rewardXp} XP, +{m.rewardCredits} Cr
                         </p>
                       )}
                     </div>
                   ))
                 )}
-              </section>
+              </Panel>
 
               {/* Battle history */}
               {battleLogs.length > 0 && (
-                <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">
-                      Recent Battles
-                    </p>
-                    <Link
-                      href="/battle"
-                      className="text-[10px] text-cyan-600 hover:text-cyan-300"
-                    >
-                      → Fight
-                    </Link>
-                  </div>
-                  {battleLogs.map((log) => (
-                    <div
-                      key={log.id}
-                      className="mb-1 flex items-center justify-between rounded border border-slate-800/60 bg-slate-900/30 px-2 py-1.5"
-                    >
-                      <div>
-                        <span
-                          className={`mr-2 text-[10px] font-bold uppercase ${
-                            log.result === "win" ? "text-emerald-400" : "text-red-400"
-                          }`}
-                        >
-                          {log.result}
-                        </span>
-                        <span className="text-[11px] text-slate-300">
-                          vs {log.opponentName}
-                        </span>
-                      </div>
-                      <div className="text-right text-[10px] text-slate-500">
-                        +{log.xpGained} XP · {log.roundsCount}r
-                      </div>
-                    </div>
-                  ))}
-                </section>
+                <Panel>
+                  <SectionHeader
+                    level={3}
+                    title="Recent Battles"
+                    className="mb-2 items-center"
+                    action={
+                      <Link href="/battle" className={SMALL_LINK}>
+                        → Fight
+                      </Link>
+                    }
+                  />
+                  <ul className="space-y-1.5">
+                    {battleLogs.map((log) => (
+                      <li
+                        key={log.id}
+                        className="flex items-center justify-between gap-2 rounded-control border border-edge bg-surface-sunken/60 px-2.5 py-2"
+                      >
+                        <div className="min-w-0">
+                          <span
+                            className={`mr-2 rounded-chip px-1.5 py-0.5 text-[11px] font-bold uppercase ${
+                              log.result === "win"
+                                ? "bg-success/10 text-success"
+                                : "bg-danger/10 text-danger"
+                            }`}
+                          >
+                            {log.result}
+                          </span>
+                          <span className="text-[12px] text-ink">
+                            vs {log.opponentName}
+                          </span>
+                        </div>
+                        <div className="shrink-0 text-right font-mono text-[11px] text-ink-faint">
+                          +{log.xpGained} XP · {log.roundsCount}r
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </Panel>
               )}
             </div>
           </div>

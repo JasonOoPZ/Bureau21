@@ -2,6 +2,7 @@ import { authOptions } from "@/auth";
 import { SimulatorClient } from "@/components/game/simulator-client";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { SIMULATOR_BALANCE } from "@/lib/balance";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -29,7 +30,7 @@ export default async function SimulatorPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
@@ -66,7 +67,7 @@ export default async function SimulatorPage() {
                 <p className="text-[11px] text-slate-500">Holographic Training & Tactical Drill Chamber</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-600">Sector</div>
+                <div className="text-[10px] uppercase tracking-widest text-slate-400">Sector</div>
                 <div className="text-sm font-bold text-amber-400">Training Bay</div>
               </div>
             </div>
@@ -76,9 +77,9 @@ export default async function SimulatorPage() {
             initial={{
               trainsRemaining,
               maxTrains: GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY,
-              creditReward: Math.floor(pilot.level * GAME_CONSTANTS.SIM_CREDIT_MULTIPLIER),
-              xpReward: Math.floor(pilot.level * GAME_CONSTANTS.SIM_XP_MULTIPLIER),
-              levelChance: GAME_CONSTANTS.SIM_LEVEL_CHANCE,
+              creditReward: Math.floor(pilot.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER),
+              xpReward: Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER),
+              levelChance: SIMULATOR_BALANCE.LEVEL_CHANCE,
               level: pilot.level,
               xp: pilot.xp,
               credits: pilot.credits,

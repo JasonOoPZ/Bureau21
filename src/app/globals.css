@@ -163,6 +163,137 @@
   --grid-color: rgba(167, 139, 250, 0.05);
 }
 
+/* ───────── Design tokens (UI primitives) ─────────
+ * Extends the theme variables above. Channel triplets, so Tailwind can apply
+ * alpha: rgb(var(--t-ink) / 0.6). Read by tailwind.config.ts (colors surface,
+ * edge, ink, accent, glow, danger, success, warning, backdrop) and by the
+ * .ui-* primitive classes below. Every theme sets the full colour set.
+ *
+ * Radius scale, one for the whole game UI:
+ *   chip 6px     badges, pills, small toggles     (rounded-chip)
+ *   control 10px buttons, inputs, tiles, rows     (rounded-control)
+ *   panel 14px   panels, cards, sheets            (rounded-panel)
+ */
+:root {
+  --t-surface: 10 18 24;
+  --t-surface-raised: 16 27 35;
+  --t-surface-sunken: 4 10 14;
+  --t-edge: 39 56 61;
+  --t-edge-strong: 74 101 110;
+  --t-ink: 234 241 238;
+  --t-ink-muted: 178 194 198;
+  --t-ink-faint: 136 155 161;
+  --t-accent: 103 232 249;
+  --t-accent-ink: 3 20 26;
+  --t-glow: 190 239 223;
+  --t-danger: 248 113 113;
+  --t-success: 110 231 183;
+  --t-warning: 251 191 36;
+  --t-backdrop: 8 15 19;
+  --t-radius-chip: 6px;
+  --t-radius-control: 10px;
+  --t-radius-panel: 14px;
+  --t-shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 24px 48px -28px rgb(0 0 0 / 0.9);
+  --t-panel-blur: 10px;
+  --t-art-dim: 0.42;
+}
+
+[data-theme="light"] {
+  --t-surface: 255 255 255;
+  --t-surface-raised: 248 250 252;
+  --t-surface-sunken: 238 242 247;
+  --t-edge: 214 222 232;
+  --t-edge-strong: 148 163 184;
+  --t-ink: 15 23 42;
+  --t-ink-muted: 51 65 85;
+  --t-ink-faint: 71 85 105;
+  --t-accent: 79 70 229;
+  --t-accent-ink: 255 255 255;
+  --t-glow: 79 70 229;
+  --t-danger: 185 28 28;
+  --t-success: 4 120 87;
+  --t-warning: 180 83 9;
+  --t-backdrop: 241 245 249;
+  --t-shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 12px 28px -18px rgb(15 23 42 / 0.25);
+  --t-panel-blur: 0px;
+  --t-art-dim: 0.3;
+}
+
+[data-theme="dark"] {
+  --t-surface: 10 10 10;
+  --t-surface-raised: 18 18 20;
+  --t-surface-sunken: 4 4 5;
+  --t-edge: 38 38 42;
+  --t-edge-strong: 63 63 70;
+  --t-ink: 212 212 216;
+  --t-ink-muted: 161 161 170;
+  --t-ink-faint: 128 128 138;
+  --t-accent: 186 186 196;
+  --t-accent-ink: 10 10 10;
+  --t-glow: 161 161 170;
+  --t-backdrop: 0 0 0;
+}
+
+[data-theme="neon"] {
+  --t-surface: 18 0 31;
+  --t-surface-raised: 26 0 44;
+  --t-surface-sunken: 10 0 20;
+  --t-edge: 50 0 80;
+  --t-edge-strong: 90 0 140;
+  --t-ink: 200 255 200;
+  --t-ink-muted: 160 230 160;
+  --t-ink-faint: 120 196 120;
+  --t-accent: 57 255 20;
+  --t-accent-ink: 10 0 20;
+  --t-glow: 236 72 153;
+  --t-backdrop: 10 0 20;
+}
+
+[data-theme="hologram"] {
+  --t-surface: 0 16 41;
+  --t-surface-raised: 0 24 58;
+  --t-surface-sunken: 0 10 26;
+  --t-edge: 7 89 133;
+  --t-edge-strong: 14 116 144;
+  --t-ink: 186 230 253;
+  --t-ink-muted: 125 211 252;
+  --t-ink-faint: 96 184 230;
+  --t-accent: 56 189 248;
+  --t-accent-ink: 0 10 26;
+  --t-glow: 125 211 252;
+  --t-backdrop: 0 10 26;
+}
+
+[data-theme="ember"] {
+  --t-surface: 28 15 2;
+  --t-surface-raised: 38 21 4;
+  --t-surface-sunken: 20 8 0;
+  --t-edge: 120 53 15;
+  --t-edge-strong: 146 64 14;
+  --t-ink: 253 230 200;
+  --t-ink-muted: 253 186 116;
+  --t-ink-faint: 230 150 70;
+  --t-accent: 245 158 11;
+  --t-accent-ink: 26 10 0;
+  --t-glow: 251 191 36;
+  --t-backdrop: 26 10 0;
+}
+
+[data-theme="phantom"] {
+  --t-surface: 15 0 26;
+  --t-surface-raised: 24 4 40;
+  --t-surface-sunken: 10 0 21;
+  --t-edge: 76 29 149;
+  --t-edge-strong: 107 33 168;
+  --t-ink: 221 214 254;
+  --t-ink-muted: 196 181 253;
+  --t-ink-faint: 167 139 250;
+  --t-accent: 167 139 250;
+  --t-accent-ink: 10 0 21;
+  --t-glow: 196 181 253;
+  --t-backdrop: 10 0 21;
+}
+
 /* ───────── Global Styles ───────── */
 body {
   font-family: var(--font-body), "Segoe UI", sans-serif;
@@ -270,6 +401,186 @@ body::before {
 }
 [data-theme] [class*="hover:text-cyan-300"]:hover {
   color: var(--accent) !important;
+}
+/* Daylight: pastel stat hues (made for dark panels) darken to stay readable on white. */
+[data-theme="light"] .text-purple-300,
+[data-theme="light"] .text-purple-400 {
+  color: rgb(126 34 206) !important;
+}
+
+/* ───────── UI primitives (src/components/ui) ───────── */
+/* In the components layer so Tailwind utilities passed through className
+   (px-2, rounded-*, sticky, bg-*) still win over these defaults. Class names
+   used here must appear as literals in source so Tailwind keeps them. */
+@layer components {
+/* Glass surface with a soft tone wash and an optional lit top edge.
+   --panel-tone picks the variant colour; every value comes from tokens. */
+.ui-panel {
+  --panel-tone: var(--t-edge-strong);
+  position: relative;
+  border: 1px solid rgb(var(--t-edge));
+  border-radius: var(--t-radius-panel);
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(var(--panel-tone) / 0.08), transparent 62%),
+    linear-gradient(180deg, rgb(var(--t-surface-raised) / 0.94), rgb(var(--t-surface) / 0.9));
+  box-shadow: var(--t-shadow);
+  backdrop-filter: blur(var(--t-panel-blur));
+  -webkit-backdrop-filter: blur(var(--t-panel-blur));
+  color: rgb(var(--t-ink));
+}
+.ui-panel--glow::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(var(--panel-tone) / 0.85) 35%, rgb(var(--t-glow) / 0.6) 65%, transparent);
+}
+.ui-panel--raised {
+  background:
+    radial-gradient(120% 90% at 0% 0%, rgb(var(--panel-tone) / 0.1), transparent 62%),
+    rgb(var(--t-surface-raised));
+}
+.ui-panel--inset {
+  background: rgb(var(--t-surface-sunken) / 0.72);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.18);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.ui-panel--accent  { --panel-tone: var(--t-accent);  border-color: rgb(var(--t-accent) / 0.32); }
+.ui-panel--success { --panel-tone: var(--t-success); border-color: rgb(var(--t-success) / 0.38); }
+.ui-panel--warning { --panel-tone: var(--t-warning); border-color: rgb(var(--t-warning) / 0.38); }
+.ui-panel--danger  { --panel-tone: var(--t-danger);  border-color: rgb(var(--t-danger) / 0.4); }
+
+.ui-tile {
+  border: 1px solid rgb(var(--t-edge));
+  border-radius: var(--t-radius-control);
+  background: rgb(var(--t-surface-sunken) / 0.6);
+}
+
+/* Buttons: 44px minimum target, one radius, tokens only. */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--t-radius-control);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  text-align: center;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.ui-btn:focus-visible {
+  outline: 2px solid rgb(var(--t-accent));
+  outline-offset: 2px;
+}
+.ui-btn:disabled,
+.ui-btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.ui-btn--sm { padding: 0 0.75rem; font-size: 11px; }
+.ui-btn--block { width: 100%; }
+.ui-btn--primary {
+  background: rgb(var(--t-glow));
+  color: rgb(var(--t-accent-ink));
+  box-shadow: 0 8px 24px -14px rgb(var(--t-glow) / 0.9);
+}
+.ui-btn--primary:not(:disabled):hover {
+  box-shadow: 0 0 0 1px rgb(var(--t-glow) / 0.5), 0 10px 30px -10px rgb(var(--t-glow) / 0.7);
+}
+.ui-btn--secondary {
+  background: rgb(var(--t-surface-raised) / 0.7);
+  border-color: rgb(var(--t-edge-strong));
+  color: rgb(var(--t-ink));
+}
+.ui-btn--secondary:not(:disabled):hover {
+  border-color: rgb(var(--t-accent) / 0.7);
+  color: rgb(var(--t-accent));
+}
+.ui-btn--danger {
+  background: rgb(var(--t-danger) / 0.12);
+  border-color: rgb(var(--t-danger) / 0.55);
+  color: rgb(var(--t-danger));
+}
+.ui-btn--danger:not(:disabled):hover {
+  background: rgb(var(--t-danger) / 0.22);
+  box-shadow: 0 0 22px -8px rgb(var(--t-danger) / 0.8);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-btn:not(:disabled):active { transform: translateY(1px) scale(0.99); }
+}
+}
+
+/* Rarity tones for mechas. Daylight swaps in darker inks for contrast on white. */
+.rarity-common    { --rarity: 148 163 184; }
+.rarity-rare      { --rarity: 103 232 249; }
+.rarity-epic      { --rarity: 196 148 255; }
+.rarity-legendary { --rarity: 252 196 76; }
+[data-theme="light"] .rarity-common    { --rarity: 71 85 105; }
+[data-theme="light"] .rarity-rare      { --rarity: 14 116 144; }
+[data-theme="light"] .rarity-epic      { --rarity: 126 34 206; }
+[data-theme="light"] .rarity-legendary { --rarity: 161 98 7; }
+.rarity-text   { color: rgb(var(--rarity)); }
+.rarity-border { border-color: rgb(var(--rarity) / 0.55); }
+.rarity-chip {
+  border: 1px solid rgb(var(--rarity) / 0.5);
+  background: rgb(var(--rarity) / 0.12);
+  color: rgb(var(--rarity));
+  border-radius: var(--t-radius-chip);
+}
+.rarity-bar { background: rgb(var(--rarity)); }
+
+/* Hangar-bay well behind mecha art: dark in every theme (the renders are
+   painted for dark backgrounds), ringed in the rarity colour. */
+.mecha-well {
+  background:
+    radial-gradient(70% 60% at 50% 35%, rgb(var(--rarity, 148 163 184) / 0.28), transparent 70%),
+    linear-gradient(180deg, #0d1a22, #05090c);
+  box-shadow: inset 0 0 0 1px rgb(var(--rarity, 148 163 184) / 0.45), inset 0 -18px 24px -18px rgb(0 0 0 / 0.9);
+}
+
+/* Header art drifts very slowly, only when the OS allows motion. */
+@keyframes ui-art-drift {
+  from { transform: scale(1.06) translateX(0); }
+  to   { transform: scale(1.06) translateX(-2.5%); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-art-drift { animation: ui-art-drift 40s ease-in-out infinite alternate; }
+}
+
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+.ui-spinner {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 9999px;
+  animation: ui-spin 0.7s linear infinite;
+}
+
+@keyframes ui-shimmer {
+  from { background-position: 150% 0; }
+  to   { background-position: -50% 0; }
+}
+.ui-skeleton {
+  border-radius: var(--t-radius-control);
+  background: linear-gradient(90deg, rgb(var(--t-ink) / 0.06) 30%, rgb(var(--t-ink) / 0.12) 50%, rgb(var(--t-ink) / 0.06) 70%);
+  background-size: 200% 100%;
+  animation: ui-shimmer 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-spinner { animation: none; border-top-color: currentColor; opacity: 0.6; }
+  .ui-skeleton { animation: none; }
 }
 
 /* ───────── Bank Animations ───────── */
@@ -463,3 +774,60 @@ body::before {
 .animate-loss-shake   { animation: loss-shake 0.4s ease-out; }
 .animate-credits-bump { animation: credits-bump 0.35s ease-out; }
 .animate-jackpot      { animation: jackpot-rainbow 1.5s ease-in-out infinite; }
+
+/* ───────── Mobile tab bar ───────── */
+/* Reserve room under in-game pages so the fixed bottom tab bar never hides content. */
+@media (max-width: 1023.98px) {
+  body:has([data-mobile-tab-bar]) {
+    padding-bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ───────── Reduced motion ───────── */
+/* Looping and celebratory game animations stop for players who ask the OS for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-coin-spin,
+  .animate-coin-land,
+  .animate-dice-tumble,
+  .animate-dice-land,
+  .animate-reel-spin,
+  .animate-reel-stop,
+  .animate-slot-glow,
+  .animate-card-deal,
+  .animate-card-flip,
+  .animate-crash-shake,
+  .animate-crash-explode,
+  .animate-mult-pulse,
+  .animate-win-glow,
+  .animate-loss-shake,
+  .animate-credits-bump,
+  .animate-jackpot,
+  .animate-bounce,
+  .animate-pulse,
+  .animate-ping,
+  .bank-glow-line,
+  .bank-icon-glow,
+  .bank-icon-glow-cyan,
+  .bank-icon-glow-purple,
+  .bank-icon-glow-orange,
+  .bank-icon-glow-emerald,
+  .bank-icon-glow-gold {
+    animation: none !important;
+  }
+
+  .toast-enter {
+    animation: none !important;
+  }
+}
+
+/* ───────── Toasts ───────── */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.toast-enter { animation: toast-in 0.2s ease-out both; }
+/* Toasts float above the mobile tab bar, and in the corner on desktop. */
+.toaster { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) {
+  .toaster { bottom: 1rem; }
+}

@@ -25,7 +25,7 @@ const DISTRICTS: District[] = [
     name: "Command District:",
     color: "text-cyan-400",
     locations: [
-      { name: "Lobby Hub", href: "/lobby", description: "Central pilot dashboard and network relay.", status: "live" },
+      { name: "Lobby", href: "/lobby", description: "Central pilot dashboard and network relay.", status: "live" },
       { name: "Character Sheet", href: "/house", description: "Your pilot profile, stats, and battle history.", status: "live" },
       { name: "Message Boards", href: "/boards", description: "Public communications and network bulletins.", status: "live" },
       { name: "Town Hall", href: "/chat", description: "Real-time pilot comms channel.", status: "live" },
@@ -40,7 +40,7 @@ const DISTRICTS: District[] = [
       { name: "Battle Arena", href: "/battle", description: "PVP combat against other pilots.", status: "live" },
       { name: "Galaxy Gym", href: "/gym", description: "Train strength, speed, endurance, and confidence.", status: "live" },
       { name: "The Academy", href: "/station/academy", description: "Advanced combat training modules.", status: "live" },
-      { name: "Battle Support Corps", href: "/heroes", description: "Recruit and deploy mecha units for battle bonuses.", status: "live" },
+      { name: "Mechas", href: "/heroes", description: "Recruit and deploy mecha units for battle bonuses.", status: "live" },
       { name: "Training Grounds", href: "/primaris/training-grounds", description: "Sparring matches and practice drills.", status: "live" },
     ],
   },
@@ -120,7 +120,7 @@ export default async function PrimarisPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-6xl">
           {/* Banner */}
@@ -168,7 +168,7 @@ export default async function PrimarisPage() {
                     ) : (
                       <span
                         key={loc.name}
-                        className="text-[12px] leading-relaxed text-slate-600"
+                        className="text-[12px] leading-relaxed text-slate-400"
                         title={loc.description}
                       >
                         {loc.name}

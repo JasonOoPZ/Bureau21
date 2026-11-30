@@ -1,3 +1,5 @@
+import { securePick, secureRandom, type Rng } from "./secure-random";
+
 export type HeroBonusType =
   | "atk_pct"
   | "def_pct"
@@ -123,8 +125,8 @@ export function computeHeroBonuses(
 }
 
 /** Roll a random hero from the pack pool. */
-export function rollHeroPack(): HeroTemplate {
-  const roll = Math.random() * 100;
+export function rollHeroPack(rng: Rng = secureRandom): HeroTemplate {
+  const roll = rng() * 100;
   let rarity: HeroRarity;
   if (roll < RARITY_WEIGHTS.legendary) {
     rarity = "legendary";
@@ -136,7 +138,7 @@ export function rollHeroPack(): HeroTemplate {
     rarity = "common";
   }
   const pool = HERO_TEMPLATES.filter((h) => h.rarity === rarity);
-  return pool[Math.floor(Math.random() * pool.length)];
+  return securePick(pool, rng);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

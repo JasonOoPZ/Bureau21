@@ -1,8 +1,9 @@
-import { authOptions } from "@/auth";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { GAME_CONSTANTS } from "@/lib/constants";
-import { getServerSession } from "next-auth";
+import type { Prisma } from "@prisma/client";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -21,61 +22,68 @@ const scanSchema = z.object({
   page: z.number().int().min(1).optional(),
 });
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("scanner", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = scanSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid filters." }, { status: 400 });
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   const filters = parsed.data;
   const page = filters.page ?? 1;
   const pageSize = GAME_CONSTANTS.SCANNER_PAGE_SIZE;
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const where: any = {
-    userId: { not: session.user.id },
-  };
+  // Each filter adds one clause; Prisma ANDs them.
+  const and: Prisma.PilotStateWhereInput[] = [{ userId: { not: auth.userId } }];
 
   // Level range
-  if (filters.levelMin || filters.levelMax) {
-    where.level = {};
-    if (filters.levelMin) where.level.gte = filters.levelMin;
-    if (filters.levelMax) where.level.lte = filters.levelMax;
-  }
+  if (filters.levelMin) and.push({ level: { gte: filters.levelMin } });
+  if (filters.levelMax) and.push({ level: { lte: filters.levelMax } });
 
   // Account age
   if (filters.minAgeDays) {
-    const cutoff = new Date(Date.now() - filters.minAgeDays * 24 * 60 * 60 * 1000);
-    where.createdAt = { lte: cutoff };
+    const cutoff = new Date(Date.now() - filters.minAgeDays * DAY_MS);
+    and.push({ createdAt: { lte: cutoff } });
   }
 
   // Gender
   if (filters.gender) {
-    where.gender = filters.gender;
+    and.push({ gender: filters.gender });
   }
 
   // Same sector
   if (filters.sameSector) {
-    where.currentSector = pilot.currentSector;
+    and.push({ currentSector: pilot.currentSector });
   }
 
   // Online (active in last 15 minutes)
   if (filters.onlineOnly) {
     const onlineCutoff = new Date(Date.now() - 15 * 60 * 1000);
-    where.lastActionAt = { gte: onlineCutoff };
+    and.push({ lastActionAt: { gte: onlineCutoff } });
   }
 
-  // Attackable only: level 6+ cannot target level 5 or below
-  if (filters.attackableOnly && pilot.level >= 6) {
-    where.level = { ...where.level, gte: Math.max(where.level?.gte ?? 0, 6) };
+  // Attackable only: level 6+ cannot target level 5 or below, and nobody can
+  // target a pilot under newbie protection (young and below the level gate).
+  if (filters.attackableOnly) {
+    if (pilot.level >= 6) and.push({ level: { gte: 6 } });
+    const protectionCutoff = new Date(Date.now() - GAME_CONSTANTS.NEWBIE_PROTECTION_DAYS * DAY_MS);
+    and.push({
+      OR: [
+        { level: { gte: GAME_CONSTANTS.NEWBIE_PROTECTION_LEVEL } },
+        { createdAt: { lte: protectionCutoff } },
+      ],
+    });
   }
 
   // Exclude bureau staff
   if (filters.excludeStaff) {
-    where.user = { role: { not: "admin" } };
+    and.push({ user: { role: { not: "admin" } } });
   }
 
   // Exclude watchlisted pilots
@@ -85,27 +93,29 @@ export async function POST(request: Request) {
       select: { targetPilotId: true },
     });
     if (watchlistIds.length > 0) {
-      where.id = { notIn: watchlistIds.map((w) => w.targetPilotId) };
+      and.push({ id: { notIn: watchlistIds.map((w) => w.targetPilotId) } });
     }
   }
 
   // Syndicate filters
   if (filters.syndicateFilter && filters.syndicateFilter !== "any") {
     if (filters.syndicateFilter === "none") {
-      where.syndicateMember = { is: null };
+      and.push({ syndicateMember: { is: null } });
     } else if (filters.syndicateFilter === "not_mine") {
       const mySyndicate = await prisma.syndicateMember.findUnique({
         where: { pilotId: pilot.id },
         select: { syndicateId: true },
       });
       if (mySyndicate) {
-        where.syndicateMember = { syndicateId: { not: mySyndicate.syndicateId } };
+        and.push({ syndicateMember: { syndicateId: { not: mySyndicate.syndicateId } } });
       }
     } else {
       // Specific syndicate ID
-      where.syndicateMember = { syndicateId: filters.syndicateFilter };
+      and.push({ syndicateMember: { syndicateId: filters.syndicateFilter } });
     }
   }
+
+  const where: Prisma.PilotStateWhereInput = { AND: and };
 
   // Sort
   let orderBy: Record<string, string> = { level: "asc" };

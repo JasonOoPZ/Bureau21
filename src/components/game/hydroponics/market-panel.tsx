@@ -50,7 +50,7 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-bold text-amber-300">Market</h3>
-          <p className="text-[9px] text-slate-500">Prices update every 15 minutes. Buy low, sell high.</p>
+          <p className="text-[11px] text-slate-500">Prices update every 15 minutes. Buy low, sell high.</p>
         </div>
         <button onClick={onClose} className="text-[10px] text-slate-500 hover:text-white" aria-label="Close market">✕</button>
       </div>
@@ -77,7 +77,7 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
                     <span className="text-[11px] font-semibold text-slate-200">{crop.name}</span>
                     <TrendArrow data={history} />
                   </div>
-                  <div className="flex items-center gap-3 text-[9px] text-slate-500">
+                  <div className="flex items-center gap-3 text-[11px] text-slate-500">
                     <span>Now: <span className="text-amber-400 font-mono">{price.toFixed(0)} cr</span></span>
                     <span>Hi: <span className="text-emerald-400 font-mono">{high24.toFixed(0)}</span></span>
                     <span>Lo: <span className="text-red-400 font-mono">{low24.toFixed(0)}</span></span>
@@ -97,10 +97,10 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
                     const unitPrice = getSellPrice(crop.id, q.tier, state.marketPrices, state.activeEvents);
 
                     return (
-                      <div key={q.tier} className="flex items-center gap-2 text-[9px]">
+                      <div key={q.tier} className="flex items-center gap-2 text-[11px]">
                         <span className={`w-16 ${q.color} font-semibold`}>{q.name}</span>
                         <span className="text-slate-500 w-8 text-right font-mono">{have}</span>
-                        <span className="text-slate-600">@</span>
+                        <span className="text-slate-400">@</span>
                         <span className="text-amber-400 font-mono w-12">{unitPrice} cr</span>
                         <input
                           type="number"
@@ -108,13 +108,13 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
                           max={have}
                           value={amt}
                           onChange={(e) => setSellAmounts((prev) => ({ ...prev, [sellKey]: Math.min(have, Math.max(0, parseInt(e.target.value) || 0)) }))}
-                          className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-white border border-slate-700 text-center"
+                          className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-base sm:text-[11px] text-white border border-slate-700 text-center"
                           aria-label={`Amount of ${q.name} ${crop.name} to sell`}
                         />
                         <button
                           onClick={() => { onSell(crop.id, q.tier, amt); setSellAmounts((prev) => ({ ...prev, [sellKey]: 0 })); }}
                           disabled={amt <= 0}
-                          className="rounded bg-amber-700/60 px-2 py-0.5 text-[9px] font-semibold text-amber-200 hover:bg-amber-600/60 disabled:opacity-30 transition-colors"
+                          className="rounded bg-amber-700/60 px-2 py-0.5 text-[11px] font-semibold text-amber-200 hover:bg-amber-600/60 disabled:opacity-30 transition-colors"
                           aria-label={`Sell ${amt} ${q.name} ${crop.name}`}
                         >
                           Sell
@@ -122,7 +122,7 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
                         <button
                           onClick={() => { onSell(crop.id, q.tier, have); setSellAmounts((prev) => ({ ...prev, [sellKey]: 0 })); }}
                           disabled={have <= 0}
-                          className="text-[8px] text-slate-500 hover:text-amber-400"
+                          className="text-[10px] text-slate-500 hover:text-amber-400"
                           aria-label={`Sell all ${q.name} ${crop.name}`}
                         >
                           All
@@ -138,7 +138,7 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
       </div>
 
       {/* Inventory summary */}
-      <div className="rounded border border-slate-800 bg-[#080a0d] p-2 text-[9px] text-slate-500">
+      <div className="rounded border border-slate-800 bg-[#080a0d] p-2 text-[11px] text-slate-500">
         Inventory: {inventoryTotal(state.inventory)} / {getInventoryCap(state.techUnlocked)} units
       </div>
     </div>

@@ -138,7 +138,7 @@ export function FabricationClient() {
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4 text-center">
-          <div className="text-2xl font-bold text-amber-300">{state.credits.toLocaleString()}</div>
+          <div className="text-2xl font-bold text-amber-300">{state.credits.toLocaleString("en-US")}</div>
           <div className="text-xs text-slate-500 mt-1">Credits</div>
         </div>
         <div className="rounded-xl border border-orange-900/40 bg-orange-900/10 p-4 text-center">
@@ -214,7 +214,7 @@ export function FabricationClient() {
                       ? r.tier === 3 ? "bg-amber-700 text-white hover:bg-amber-600" :
                         r.tier === 2 ? "bg-blue-700 text-white hover:bg-blue-600" :
                         "bg-slate-700 text-white hover:bg-slate-600"
-                      : "bg-slate-800 text-slate-600 cursor-not-allowed"}`}
+                      : "bg-slate-800 text-slate-400 cursor-not-allowed"}`}
                 >
                   {crafting ? "…" : `Craft (${r.oreCost} ore)`}
                 </button>

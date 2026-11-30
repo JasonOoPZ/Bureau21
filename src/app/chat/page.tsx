@@ -6,6 +6,7 @@ import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
+import { Panel } from "@/components/ui/panel";
 
 export default async function ChatPage() {
   const session = await getServerSession(authOptions);
@@ -24,11 +25,16 @@ export default async function ChatPage() {
       <TopBar session={session} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Hub</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">Town Hall</span>
-          </div>
+          <Panel as="nav" padding="none" aria-label="Breadcrumb" className="flex items-center gap-2 px-4">
+            <Link
+              href="/lobby"
+              className="inline-flex min-h-[44px] items-center rounded-chip text-[12px] text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            >
+              ← Lobby
+            </Link>
+            <span aria-hidden="true" className="text-ink-faint">/</span>
+            <span className="text-[12px] font-semibold text-accent">Town Hall</span>
+          </Panel>
 
           <PixelBanner scene="chat" title="Town Hall" subtitle="Open comms channel. Refreshes every 10 seconds." />
 

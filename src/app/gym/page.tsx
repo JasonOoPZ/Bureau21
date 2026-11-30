@@ -2,7 +2,9 @@ import { authOptions } from "@/auth";
 import { GymConsole } from "@/components/game/gym-console";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { GAME_CONSTANTS, getConfidenceCap, computeGymEnergy } from "@/lib/constants";
+import { getConfidenceCap, computeGymEnergy } from "@/lib/constants";
+import { guardedPilotUpdate } from "@/lib/economy";
+import { hoursUntilGymReset, resolveGymEnergy } from "@/lib/gym";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -15,28 +17,23 @@ export default async function GymPage() {
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
-  // Resolve gym energy (daily reset)
+  // Gym energy refills at midnight HKT.
   const now = new Date();
-  const hoursSinceReset =
-    (now.getTime() - pilot.lastGymEnergyAt.getTime()) / (1000 * 60 * 60);
   const energyBreakdown = computeGymEnergy(pilot.endurance, pilot.gymStreak);
-  let currentEnergy = pilot.gymEnergy;
-  let didReset = false;
+  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot, now);
 
-  if (hoursSinceReset >= GAME_CONSTANTS.GYM_ENERGY_RESET_HOURS) {
-    currentEnergy = energyBreakdown.max;
-    didReset = true;
-    await prisma.pilotState.update({
-      where: { userId: session.user.id },
-      data: { gymEnergy: currentEnergy, lastGymEnergyAt: now },
-    });
-  } else {
-    currentEnergy = Math.min(pilot.gymEnergy, energyBreakdown.max);
+  if (didReset) {
+    // Compare-and-swap on the snapshot, so a refill never overwrites energy a
+    // concurrent training session already spent.
+    await guardedPilotUpdate(
+      prisma,
+      session.user.id,
+      { gymEnergy: pilot.gymEnergy, lastGymEnergyAt: pilot.lastGymEnergyAt },
+      { gymEnergy: currentEnergy, lastGymEnergyAt: now }
+    );
   }
 
-  const hoursUntilReset = didReset
-    ? GAME_CONSTANTS.GYM_ENERGY_RESET_HOURS
-    : Math.max(0, GAME_CONSTANTS.GYM_ENERGY_RESET_HOURS - hoursSinceReset);
+  const hoursUntilReset = hoursUntilGymReset(now);
 
   // Fetch last 30 days of gym logs
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
@@ -48,12 +45,13 @@ export default async function GymPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           <PixelBanner scene="gym" title="Galaxy Gym" subtitle="Burn energy to train your stats." />
 
           <GymConsole
+            serverNow={now.getTime()}
             initial={{
               gymEnergy: currentEnergy,
               energyBreakdown,

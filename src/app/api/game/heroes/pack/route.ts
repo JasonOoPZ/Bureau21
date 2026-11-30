@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import {
@@ -10,7 +9,8 @@ import {
   rollHeroPack,
 } from "@/lib/hero-data";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -21,10 +21,10 @@ const packSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("hero-pack", auth.userId);
+  if (limited) return limited;
 
   const body = await req.json();
   const parsed = packSchema.safeParse(body);
@@ -32,8 +32,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
 
-  const userId = session.user.id;
-  const pilot = await getOrCreatePilotState(userId, session.user.name);
+  const userId = auth.userId;
+  const pilot = await getOrCreatePilotState(userId, auth.name);
   const isFree = parsed.data.type === "free";
   const cooldownMs = PACK_FREE_COOLDOWN_HOURS * 60 * 60 * 1000;
   const insufficientCredits = `Not enough credits. Need ${PACK_CREDIT_COST} cr.`;

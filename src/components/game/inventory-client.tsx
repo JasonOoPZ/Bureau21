@@ -1,6 +1,10 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { Panel } from "@/components/ui/panel";
+import { SectionHeader } from "@/components/ui/section-header";
+import { ActionButton } from "@/components/ui/action-button";
+import { cx } from "@/components/ui/cx";
 
 interface InventoryItem {
   id: string;
@@ -13,10 +17,10 @@ interface InventoryItem {
 }
 
 const TIER_COLORS: Record<number, string> = {
-  1: "border-slate-600 text-slate-300",
-  2: "border-cyan-800 text-cyan-300",
-  3: "border-amber-700 text-amber-300",
-  4: "border-yellow-500 text-yellow-200",
+  1: "border-edge-strong text-ink",
+  2: "border-accent/50 text-accent",
+  3: "border-warning/50 text-warning",
+  4: "border-warning text-warning",
 };
 
 const TIER_LABELS: Record<number, string> = {
@@ -34,9 +38,16 @@ const TYPE_ICONS: Record<string, string> = {
   special: "🃏",
 };
 
+/** Violet text for God Card details; the light theme gets a darker shade so it stays readable on white. */
+const VIOLET_TEXT = "text-purple-300 [[data-theme=light]_&]:text-purple-700";
+const VIOLET_DIM = "text-purple-400 [[data-theme=light]_&]:text-purple-600";
+
+const FILTER_BASE =
+  "inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-control border px-3 text-[11px] font-semibold uppercase tracking-wider transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60";
+
 function BonusLabel({ bonusType, bonusAmt, itemName }: { bonusType: string; bonusAmt: number; itemName?: string }) {
   // Name-specific overrides
-  if (itemName === "Ring Of Power") return <span className="text-emerald-400 text-[10px]">Exclusive Perks</span>;
+  if (itemName === "Ring Of Power") return <span className="text-success text-[11px]">Exclusive Perks</span>;
 
   const labels: Record<string, string> = {
     credits: `+${bonusAmt}% credits`,
@@ -48,7 +59,7 @@ function BonusLabel({ bonusType, bonusAmt, itemName }: { bonusType: string; bonu
     access: "Exclusive Access",
     yield: "Max Yield",
   };
-  return <span className="text-emerald-400 text-[10px]">{labels[bonusType] ?? bonusType}</span>;
+  return <span className="text-success text-[11px]">{labels[bonusType] ?? bonusType}</span>;
 }
 
 export function InventoryClient({
@@ -110,34 +121,35 @@ export function InventoryClient({
   return (
     <div className="space-y-4">
       {/* Status bar */}
-      <div className="flex items-center justify-between rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
+      <Panel as="div" padding="none" className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
         <div className="flex items-center gap-3">
-          <span className="text-[11px] text-slate-400">
-            Slots: <span className="font-bold text-cyan-300">{items.length}/{slotMax}</span>
+          <span className="text-[12px] text-ink-muted">
+            Slots: <span className="font-mono font-bold tabular-nums text-accent">{items.length}/{slotMax}</span>
           </span>
-          <span className="text-slate-700">|</span>
-          <span className="text-[11px] text-slate-400">
-            Equipped: <span className="font-bold text-emerald-300">{equipped.length}</span>
+          <span aria-hidden="true" className="h-4 w-px bg-edge" />
+          <span className="text-[12px] text-ink-muted">
+            Equipped: <span className="font-mono font-bold tabular-nums text-success">{equipped.length}</span>
           </span>
         </div>
         {msg && (
-          <span className="text-[11px] rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-cyan-300">
+          <span className="rounded-chip border border-accent/40 bg-accent/10 px-2 py-0.5 text-[12px] text-accent">
             {msg}
           </span>
         )}
-      </div>
+      </Panel>
 
       {/* Filters */}
-      <div className="flex gap-1">
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {(["all", "weapon", "armor", "shield", "engine", "special"] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`rounded border px-3 py-1 text-[10px] uppercase tracking-wider transition ${
+            className={cx(
+              FILTER_BASE,
               filter === f
-                ? "border-cyan-700 bg-cyan-900/20 text-cyan-300"
-                : "border-slate-700 text-slate-500 hover:text-slate-300"
-            }`}
+                ? "border-accent/50 bg-accent/10 text-accent"
+                : "border-edge bg-surface/60 text-ink-muted hover:border-edge-strong hover:text-ink",
+            )}
           >
             {f === "all" ? "All" : `${TYPE_ICONS[f]} ${f}`}
           </button>
@@ -146,116 +158,49 @@ export function InventoryClient({
 
       {/* Equipped loadout summary */}
       {equipped.length > 0 && (
-        <div className="rounded-md border border-emerald-900/50 bg-emerald-950/10 p-3">
-          <p className="mb-2 text-[10px] uppercase tracking-[0.12em] text-emerald-600">Active Loadout</p>
+        <Panel variant="success" padding="sm">
+          <SectionHeader level={3} title="Active Loadout" className="mb-2 [&_h3]:text-success" />
           <div className="flex flex-wrap gap-2">
             {equipped.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center gap-1.5 rounded border border-emerald-800/60 bg-emerald-900/20 px-2 py-1"
+                className="flex items-center gap-1.5 rounded-chip border border-success/40 bg-success/10 px-2 py-1"
               >
                 <span className="text-sm">{TYPE_ICONS[item.type]}</span>
-                <span className="text-[11px] text-emerald-200">{item.name}</span>
+                <span className="text-[12px] font-medium text-ink">{item.name}</span>
                 <BonusLabel bonusType={item.bonusType} bonusAmt={item.bonusAmt} itemName={item.name} />
               </div>
             ))}
           </div>
-        </div>
+        </Panel>
       )}
 
       {/* Item grid */}
       {visible.length === 0 ? (
-        <div className="rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-8 text-center">
-          <p className="text-[11px] text-slate-600">
+        <Panel as="div" variant="inset" padding="none" className="px-4 py-8 text-center">
+          <p className="text-[12px] text-ink-muted">
             {items.length === 0
               ? "Your inventory is empty. Complete field ops or buy from the Armory."
               : "No items match this filter."}
           </p>
-        </div>
+        </Panel>
       ) : (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((item) => {
-            const tierClass = TIER_COLORS[item.tier] ?? "border-slate-600 text-slate-300";
-            const busy = loading === item.id;
-
-            return (
-              <div
-                key={item.id}
-                className={`relative rounded-md border bg-[#0a0d11] p-3 transition ${tierClass} ${
-                  item.equipped ? "ring-1 ring-emerald-700/50" : ""
-                }`}
-              >
-                {item.equipped && (
-                  <span className="absolute right-2 top-2 rounded border border-emerald-800/60 bg-emerald-900/40 px-1.5 py-0.5 text-[8px] uppercase tracking-widest text-emerald-400">
-                    Equipped
-                  </span>
-                )}
-
-                {item.type === "special" && !item.equipped && (
-                  <button
-                    onClick={() => setInspecting(item)}
-                    className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border border-yellow-600/50 bg-yellow-900/30 text-[10px] font-bold text-yellow-400 transition hover:border-yellow-400 hover:bg-yellow-800/40"
-                    title="View details"
-                  >
-                    ?
-                  </button>
-                )}
-
-                <div className="flex items-start gap-2 pr-12">
-                  <span className="mt-0.5 text-lg">{TYPE_ICONS[item.type] ?? "?"}</span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[12px] font-semibold leading-tight">{item.name}</p>
-                    <p className="text-[10px] capitalize text-slate-500">
-                      {item.type} · {TIER_LABELS[item.tier] ?? `T${item.tier}`}
-                    </p>
-                    <BonusLabel bonusType={item.bonusType} bonusAmt={item.bonusAmt} itemName={item.name} />
-                  </div>
-                </div>
-
-                <div className="mt-3 flex gap-1.5">
-                  {item.type === "special" ? (
-                    <button
-                      onClick={() => setInspecting(item)}
-                      className="flex-1 rounded border border-yellow-700/50 bg-yellow-900/20 py-1 text-[10px] text-yellow-400 hover:border-yellow-500 transition"
-                    >
-                      🔍 Inspect
-                    </button>
-                  ) : item.equipped ? (
-                    <button
-                      onClick={() => handleEquip(item, false)}
-                      disabled={busy}
-                      className="flex-1 rounded border border-slate-700 bg-slate-900/60 py-1 text-[10px] text-slate-300 hover:border-slate-500 disabled:opacity-50 transition"
-                    >
-                      {busy ? "…" : "Unequip"}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => handleEquip(item, true)}
-                      disabled={busy}
-                      className="flex-1 rounded border border-cyan-800/60 bg-cyan-900/20 py-1 text-[10px] text-cyan-300 hover:border-cyan-600 disabled:opacity-50 transition"
-                    >
-                      {busy ? "…" : "Equip"}
-                    </button>
-                  )}
-                  {item.type !== "special" && (
-                    <button
-                      onClick={() => handleDiscard(item)}
-                      disabled={busy || item.equipped}
-                      title={item.equipped ? "Unequip before discarding" : "Discard item"}
-                      className="rounded border border-red-900/40 bg-red-950/20 px-2 py-1 text-[10px] text-red-500 hover:border-red-700 disabled:cursor-not-allowed disabled:opacity-30 transition"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {visible.map((item) => (
+            <ItemCard
+              key={item.id}
+              item={item}
+              busy={loading === item.id}
+              onInspect={() => setInspecting(item)}
+              onEquip={(equip) => handleEquip(item, equip)}
+              onDiscard={() => handleDiscard(item)}
+            />
+          ))}
         </div>
       )}
 
       {items.length >= slotMax && (
-        <p className="text-center text-[10px] text-amber-500">
+        <p className="text-center text-[12px] font-semibold text-warning">
           Inventory full ({slotMax}/{slotMax}). Discard items to make room.
         </p>
       )}
@@ -270,6 +215,97 @@ export function InventoryClient({
         />
       )}
     </div>
+  );
+}
+
+/* ── Item card ───────────────────────────────────────────────────────── */
+
+function ItemCard({
+  item,
+  busy,
+  onInspect,
+  onEquip,
+  onDiscard,
+}: {
+  item: InventoryItem;
+  busy: boolean;
+  onInspect: () => void;
+  onEquip: (equip: boolean) => void;
+  onDiscard: () => void;
+}) {
+  const tierClass = TIER_COLORS[item.tier] ?? "border-edge-strong text-ink";
+
+  return (
+    <Panel
+      as="div"
+      padding="sm"
+      className={cx(
+        "relative border motion-safe:transition-shadow",
+        tierClass,
+        item.equipped && "ring-1 ring-success/50",
+      )}
+    >
+      {item.equipped && (
+        <span className="absolute right-2 top-2 rounded-chip border border-success/40 bg-success/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-success">
+          Equipped
+        </span>
+      )}
+
+      {item.type === "special" && !item.equipped && (
+        <button
+          onClick={onInspect}
+          className="group absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+          title="View details"
+        >
+          <span className="flex h-6 w-6 items-center justify-center rounded-full border border-warning/50 bg-warning/10 text-[11px] font-bold text-warning transition-colors group-hover:border-warning group-hover:bg-warning/20">
+            ?
+          </span>
+        </button>
+      )}
+
+      <div className="flex items-start gap-2 pr-12">
+        <span className="mt-0.5 text-lg">{TYPE_ICONS[item.type] ?? "?"}</span>
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-semibold leading-tight">{item.name}</p>
+          <p className="text-[11px] capitalize text-ink-faint">
+            {item.type} · {TIER_LABELS[item.tier] ?? `T${item.tier}`}
+          </p>
+          <BonusLabel bonusType={item.bonusType} bonusAmt={item.bonusAmt} itemName={item.name} />
+        </div>
+      </div>
+
+      <div className="mt-3 flex gap-1.5">
+        {item.type === "special" ? (
+          <ActionButton
+            size="sm"
+            onClick={onInspect}
+            className="flex-1 border-warning/50 text-warning"
+          >
+            🔍 Inspect
+          </ActionButton>
+        ) : item.equipped ? (
+          <ActionButton size="sm" onClick={() => onEquip(false)} disabled={busy} className="flex-1">
+            {busy ? "…" : "Unequip"}
+          </ActionButton>
+        ) : (
+          <ActionButton variant="primary" size="sm" onClick={() => onEquip(true)} disabled={busy} className="flex-1">
+            {busy ? "…" : "Equip"}
+          </ActionButton>
+        )}
+        {item.type !== "special" && (
+          <ActionButton
+            variant="danger"
+            size="sm"
+            onClick={onDiscard}
+            disabled={busy || item.equipped}
+            title={item.equipped ? "Unequip before discarding" : "Discard item"}
+            className="min-w-[44px] px-2 disabled:cursor-not-allowed"
+          >
+            ✕
+          </ActionButton>
+        )}
+      </div>
+    </Panel>
   );
 }
 
@@ -293,6 +329,59 @@ const SPECIAL_ITEM_INFO: Record<string, { description: string; icon: string }> =
     icon: "💍",
   },
 };
+
+/**
+ * The physical card illustration. It is an in-world object with its own dark
+ * finish, so its colours are fixed rather than theme tokens.
+ */
+function CardVisual({
+  item,
+  isGodCard,
+  icon,
+  pilotCallsign,
+  maskedId,
+}: {
+  item: InventoryItem;
+  isGodCard: boolean;
+  icon: string;
+  pilotCallsign?: string;
+  maskedId: string;
+}) {
+  const hue = isGodCard ? "168,85,247" : "234,179,8";
+  return (
+    <div
+      className={`relative h-44 w-72 overflow-hidden rounded-panel border-2 ${isGodCard ? "border-purple-600/50" : "border-yellow-600/50"} shadow-xl`}
+      style={{ background: isGodCard ? "linear-gradient(135deg, #0c0010 0%, #1a0828 30%, #0c0010 60%, #1a0828 100%)" : "linear-gradient(135deg, #0c0c0c 0%, #1a1508 30%, #0c0c0c 60%, #1a1508 100%)" }}
+    >
+      {/* Accent lines */}
+      <div className="absolute inset-0 opacity-20" style={{ background: `repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(${hue},0.1) 20px, rgba(${hue},0.1) 21px)` }} />
+      {/* Top bar */}
+      <div className={`absolute left-0 right-0 top-0 flex h-8 items-center px-4 ${isGodCard ? "bg-gradient-to-r from-purple-700/30 via-purple-500/20 to-purple-700/30" : "bg-gradient-to-r from-yellow-700/30 via-yellow-500/20 to-yellow-700/30"}`}>
+        <span className={`text-[10px] font-bold uppercase tracking-[0.3em] ${isGodCard ? "text-purple-400" : "text-yellow-400"}`}>{isGodCard ? "Bureau 21 · Mythic Access" : "Bureau 21 · Private Banking"}</span>
+      </div>
+      {/* Card content */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center pt-4">
+        <span className="mb-1 text-4xl">{icon}</span>
+        <div className={`text-[11px] font-bold uppercase tracking-[0.25em] ${isGodCard ? "text-purple-400" : "text-yellow-400"}`}>{item.name}</div>
+      </div>
+      {/* Bottom details */}
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 px-4 pb-2.5 pt-1">
+        <div className="flex items-end justify-between">
+          <div>
+            <div className={`text-[10px] uppercase tracking-wider ${isGodCard ? "text-purple-400/80" : "text-yellow-500/80"}`}>Cardholder</div>
+            <div className={`font-mono text-[11px] font-bold ${isGodCard ? "text-purple-300" : "text-yellow-300"}`}>{pilotCallsign ?? "——"}</div>
+          </div>
+          <div className="text-right">
+            <div className={`text-[10px] uppercase tracking-wider ${isGodCard ? "text-purple-400/80" : "text-yellow-500/80"}`}>Pilot ID</div>
+            <div className={`font-mono text-[11px] ${isGodCard ? "text-purple-300/90" : "text-yellow-300/90"}`}>{maskedId}</div>
+          </div>
+        </div>
+      </div>
+      {/* Holographic sheen */}
+      <div className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${isGodCard ? "from-purple-500/5 via-transparent to-purple-500/5" : "from-yellow-500/5 via-transparent to-yellow-500/5"}`} />
+    </div>
+  );
+}
 
 function SpecialItemOverlay({
   item,
@@ -318,25 +407,28 @@ function SpecialItemOverlay({
   const info = SPECIAL_ITEM_INFO[item.name];
   const maskedId = pilotId ? pilotId.slice(0, 6) + "••••" + pilotId.slice(-4) : "——";
   const isGodCard = item.name === "God Card";
-  const borderColor = isGodCard ? "border-purple-700/40" : "border-yellow-700/40";
   const glowColor = isGodCard ? "rgba(168,85,247,0.08)" : "rgba(234,179,8,0.08)";
   const glowColor2 = isGodCard ? "rgba(168,85,247,0.04)" : "rgba(234,179,8,0.04)";
   const stripGradient = isGodCard
     ? "from-transparent via-purple-500 to-transparent"
     : "from-transparent via-yellow-500 to-transparent";
-  const accentText = isGodCard ? "text-purple-300" : "text-yellow-300";
-  const accentDim = isGodCard ? "text-purple-600" : "text-yellow-600";
+  const accentText = isGodCard ? VIOLET_TEXT : "text-warning";
+  const accentDim = isGodCard ? VIOLET_DIM : "text-warning";
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      role="presentation"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop/70 backdrop-blur-sm"
       onClick={(e) => {
         if (panelRef.current && !panelRef.current.contains(e.target as Node)) onClose();
       }}
     >
       <div
         ref={panelRef}
-        className="relative mx-4 w-full max-w-md overflow-hidden rounded-2xl border border-yellow-700/40 bg-[#0a0e14] shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Item details"
+        className={`relative mx-4 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-panel border bg-surface-raised shadow-2xl ${isGodCard ? "border-purple-500/40" : "border-warning/40"}`}
         style={{ boxShadow: `0 0 80px ${glowColor}, 0 0 30px ${glowColor2}` }}
       >
         {/* Top glow strip */}
@@ -346,7 +438,7 @@ function SpecialItemOverlay({
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-900/80 text-sm text-slate-400 transition hover:border-red-500 hover:text-red-300"
+          className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-full border border-edge bg-surface-sunken text-sm text-ink-muted transition-colors hover:border-danger/60 hover:text-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
           ✕
         </button>
@@ -354,69 +446,48 @@ function SpecialItemOverlay({
         <div className="p-6">
           {/* Card visual */}
           <div className="mb-5 flex justify-center">
-            <div className={`relative w-72 h-44 rounded-2xl overflow-hidden border-2 ${isGodCard ? "border-purple-600/50" : "border-yellow-600/50"} shadow-xl`} style={{ background: isGodCard ? "linear-gradient(135deg, #0c0010 0%, #1a0828 30%, #0c0010 60%, #1a0828 100%)" : "linear-gradient(135deg, #0c0c0c 0%, #1a1508 30%, #0c0c0c 60%, #1a1508 100%)" }}>
-              {/* Accent lines */}
-              <div className="absolute inset-0 opacity-20" style={{ background: `repeating-linear-gradient(45deg, transparent, transparent 20px, ${isGodCard ? "rgba(168,85,247,0.1)" : "rgba(234,179,8,0.1)"} 20px, ${isGodCard ? "rgba(168,85,247,0.1)" : "rgba(234,179,8,0.1)"} 21px)` }} />
-              {/* Top bar */}
-              <div className={`absolute top-0 left-0 right-0 h-8 ${isGodCard ? "bg-gradient-to-r from-purple-700/30 via-purple-500/20 to-purple-700/30" : "bg-gradient-to-r from-yellow-700/30 via-yellow-500/20 to-yellow-700/30"} flex items-center px-4`}>
-                <span className={`text-[8px] uppercase tracking-[0.3em] ${isGodCard ? "text-purple-500/80" : "text-yellow-500/80"} font-bold`}>{isGodCard ? "Bureau 21 · Mythic Access" : "Bureau 21 · Private Banking"}</span>
-              </div>
-              {/* Card content */}
-              <div className="absolute inset-0 flex flex-col justify-center items-center pt-4">
-                <span className="text-4xl mb-1">{info?.icon ?? "💳"}</span>
-                <div className={`text-[10px] uppercase tracking-[0.25em] ${isGodCard ? "text-purple-500" : "text-yellow-500"} font-bold`}>{item.name}</div>
-              </div>
-              {/* Bottom details */}
-              <div className="absolute bottom-0 left-0 right-0 px-4 pb-2.5 pt-1 bg-gradient-to-t from-black/60">
-                <div className="flex justify-between items-end">
-                  <div>
-                    <div className={`text-[8px] uppercase tracking-wider ${isGodCard ? "text-purple-600/60" : "text-yellow-600/60"}`}>Cardholder</div>
-                    <div className={`text-[11px] font-bold ${accentText} font-mono`}>{pilotCallsign ?? "——"}</div>
-                  </div>
-                  <div className="text-right">
-                    <div className={`text-[8px] uppercase tracking-wider ${isGodCard ? "text-purple-600/60" : "text-yellow-600/60"}`}>Pilot ID</div>
-                    <div className={`text-[9px] font-mono ${isGodCard ? "text-purple-400/80" : "text-yellow-400/80"}`}>{maskedId}</div>
-                  </div>
-                </div>
-              </div>
-              {/* Holographic sheen */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${isGodCard ? "from-purple-500/5 via-transparent to-purple-500/5" : "from-yellow-500/5 via-transparent to-yellow-500/5"} pointer-events-none`} />
-            </div>
+            <CardVisual
+              item={item}
+              isGodCard={isGodCard}
+              icon={info?.icon ?? "💳"}
+              pilotCallsign={pilotCallsign}
+              maskedId={maskedId}
+            />
           </div>
 
           {/* Item info */}
           <div className="mb-4 text-center">
-            <h3 className={`text-lg font-black uppercase tracking-wide ${accentText}`}>
+            <h3 className={`font-display text-lg font-black uppercase tracking-wide ${accentText}`}>
               {item.name}
             </h3>
-            <p className={`mt-0.5 text-[10px] uppercase tracking-[0.2em] ${accentDim}`}>
+            <p className={`mt-0.5 text-[11px] uppercase tracking-[0.2em] ${accentDim}`}>
               {TIER_LABELS[item.tier] ?? "Special"} · {item.type}
             </p>
           </div>
 
-          <p className="text-sm leading-relaxed text-slate-400 text-center mb-4">
+          <p className="mb-4 text-center text-sm leading-relaxed text-ink-muted">
             {info?.description ?? "A unique item."}
           </p>
 
           {/* Cardholder details */}
-          <div className={`rounded-xl border ${isGodCard ? "border-purple-800/30 bg-purple-950/10" : "border-yellow-800/30 bg-yellow-950/10"} p-4 space-y-2`}>
-            <div className={`text-[9px] uppercase tracking-[0.15em] ${accentDim} font-semibold text-center mb-2`}>Cardholder Information</div>
+          <div className={`space-y-2 rounded-control border p-4 ${isGodCard ? "border-purple-500/30 bg-purple-500/10" : "border-warning/30 bg-warning/10"}`}>
+            <div className={`mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.15em] ${accentDim}`}>Cardholder Information</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="text-center">
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Callsign</div>
+                <div className="text-[11px] uppercase tracking-wider text-ink-faint">Callsign</div>
                 <div className={`text-sm font-bold ${accentText}`}>{pilotCallsign ?? "——"}</div>
               </div>
               <div className="text-center">
-                <div className="text-[9px] uppercase tracking-wider text-slate-500">Pilot ID</div>
-                <div className="text-xs font-mono text-slate-400">{maskedId}</div>
+                <div className="text-[11px] uppercase tracking-wider text-ink-faint">Pilot ID</div>
+                <div className="font-mono text-xs text-ink-muted">{maskedId}</div>
               </div>
             </div>
           </div>
 
           <div className="mt-4 text-center">
-            <div className={`inline-flex items-center gap-1.5 rounded-lg border ${isGodCard ? "border-purple-800/30 bg-purple-950/20" : "border-emerald-800/30 bg-emerald-950/20"} px-3 py-1.5`}>
+            <div className={`inline-flex items-center gap-1.5 rounded-chip border px-3 py-1.5 ${isGodCard ? "border-purple-500/30 bg-purple-500/10" : "border-success/30 bg-success/10"}`}>
               <span className="text-xs">{isGodCard ? "⚡" : "✅"}</span>
-              <span className={`text-[10px] ${isGodCard ? "text-purple-400" : "text-emerald-400"} font-semibold`}>{isGodCard ? "All Level & Area Restrictions Bypassed" : "Wealth Management Access Granted"}</span>
+              <span className={`text-[11px] font-semibold ${isGodCard ? VIOLET_DIM : "text-success"}`}>{isGodCard ? "All Level & Area Restrictions Bypassed" : "Wealth Management Access Granted"}</span>
             </div>
           </div>
         </div>

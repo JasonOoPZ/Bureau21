@@ -1,12 +1,13 @@
 import { authOptions } from "@/auth";
+import { ActiveCorps } from "@/components/game/active-corps";
 import { BattleHub } from "@/components/game/battle-hub";
 import { StatAllocator } from "@/components/game/stat-allocator";
 import { TopBar } from "@/components/layout/top-bar";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { hpPerPoint } from "@/lib/constants";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -36,6 +37,12 @@ export default async function BattlePage({
     },
   });
 
+  const activeHeroes = await prisma.playerHero.findMany({
+    where: { pilotId: pilot.id, active: true },
+    orderBy: [{ level: "desc" }, { createdAt: "asc" }],
+    select: { id: true, heroSlug: true, level: true },
+  });
+
   // Watchlist count — model available after prisma generate
   let watchlistCount = 0;
   try {
@@ -45,17 +52,15 @@ export default async function BattlePage({
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Hub</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-red-400">Combat Arena</span>
-          </div>
+          <Breadcrumb tone="danger" items={[{ label: "Lobby", href: "/lobby" }, { label: "Battle Arena" }]} />
 
           {/* ── Combat Arena Banner ── */}
-          <PixelBanner scene="battle" title="Combat Arena" subtitle="Tactical Engagement & Target Acquisition Hub" />
+          <PixelBanner scene="battle" title="Battle Arena" subtitle="Tactical Engagement & Target Acquisition Hub" />
+
+          <ActiveCorps heroes={activeHeroes} />
 
           {/* Stat Allocation */}
           {pilot.unspentPoints > 0 && (

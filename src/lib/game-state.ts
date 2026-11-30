@@ -1,25 +1,54 @@
-import type { Mission } from "@prisma/client";
-import { GAME_CONSTANTS, xpForLevel } from "@/lib/constants";
-import { defaultStarterCharacter } from "@/lib/starter-characters";
+import type { Mission, Prisma } from "@prisma/client";
+import { GAME_CONSTANTS, INVENTORY_CAP, xpForLevel } from "@/lib/constants";
 import { rollItemDrop } from "@/lib/item-data";
+import { provisionPilot } from "@/lib/pilot-provision";
+import type { Rng } from "@/lib/secure-random";
 import { prisma } from "@/lib/prisma";
+import { DAILY_CONTRACT_TITLE_PREFIX } from "@/lib/daily-contracts";
 
 export { applyPassiveRegeneration } from "@/lib/vitals";
 
-export async function getOrCreatePilotState(userId: string, displayName?: string | null) {
-  const callsign = (displayName?.trim() || "Rookie Pilot").slice(0, 24);
+/** Relations a caller can opt into. Most callers need neither. */
+export type PilotInclude = Pick<Prisma.PilotStateInclude, "inventory" | "missions">;
 
-  return prisma.pilotState.upsert({
-    where: { userId },
-    update: {},
-    create: {
-      userId,
-      callsign,
-      characterSlug: defaultStarterCharacter,
-      appearanceNeedsSetup: true,
-    },
-    include: { inventory: true, missions: true },
-  });
+export type PilotWith<I extends PilotInclude> = Prisma.PilotStateGetPayload<{ include: I }>;
+
+/**
+ * Create the pilot row for a user. The ONE lazy creation entry point (#17), so
+ * anything that must happen on creation hooks here. It goes through
+ * `provisionPilot` (#9), which claims a unique callsign exactly like
+ * registration and OAuth sign-in, issues the starter gear (#14) in the same
+ * insert, and is idempotent: a pilot that already exists, or that a parallel
+ * request creates first, is left alone.
+ */
+export async function createPilotState(userId: string, displayName?: string | null): Promise<void> {
+  await provisionPilot(userId, displayName);
+}
+
+/**
+ * The user's pilot, created on first use.
+ *
+ * A plain read on the hot path (this runs on almost every game request); the
+ * old upsert was a write every call, and it always joined the full inventory
+ * and missions. Pass `include` for the relations you actually read, e.g.
+ * `getOrCreatePilotState(id, name, { inventory: true })`.
+ */
+export async function getOrCreatePilotState<I extends PilotInclude = Record<never, never>>(
+  userId: string,
+  displayName?: string | null,
+  include?: I
+): Promise<PilotWith<I>> {
+  const find = () =>
+    prisma.pilotState.findUnique({ where: { userId }, include }) as Promise<PilotWith<I> | null>;
+
+  const existing = await find();
+  if (existing) return existing;
+
+  await createPilotState(userId, displayName);
+
+  const created = await find();
+  if (!created) throw new Error(`Pilot for user ${userId} could not be created.`);
+  return created;
 }
 
 export function applyLevelProgression(xp: number, level: number) {
@@ -55,27 +84,9 @@ export function missionAction(title: string): string | null {
   return MISSION_CONFIGS.find((config) => config.title === title)?.action ?? null;
 }
 
-/** Ranks duplicates of one mission: completed first, then most progress, then oldest. */
-function isBetterMission(candidate: Mission, incumbent: Mission): boolean {
-  if (candidate.completed !== incumbent.completed) return candidate.completed;
-  if (candidate.currentCount !== incumbent.currentCount) {
-    return candidate.currentCount > incumbent.currentCount;
-  }
-  return candidate.createdAt.getTime() < incumbent.createdAt.getTime();
-}
-
-/**
- * One mission per title. Rows duplicated by the old check-then-insert race are
- * collapsed to a single canonical row (a completed copy wins, so a mission
- * that already paid out can never be progressed and paid a second time).
- */
-export function canonicalMissions(missions: Mission[]): Mission[] {
-  const byTitle = new Map<string, Mission>();
-  for (const mission of missions) {
-    const incumbent = byTitle.get(mission.title);
-    if (!incumbent || isBetterMission(mission, incumbent)) byTitle.set(mission.title, mission);
-  }
-  return [...byTitle.values()];
+/** The one-time missions only; daily contracts share the table (daily-contracts.ts). */
+function permanentMissionsOf(pilotId: string) {
+  return { pilotId, NOT: { title: { startsWith: DAILY_CONTRACT_TITLE_PREFIX } } };
 }
 
 function missingMissionConfigs(missions: Mission[]) {
@@ -84,65 +95,75 @@ function missingMissionConfigs(missions: Mission[]) {
 }
 
 /**
- * Idempotent mission setup. There is no unique constraint on (pilotId, title),
- * so creation runs in a transaction that first row-locks the pilot: concurrent
- * callers queue on the lock and each re-reads the missions the previous one
- * created, so a mission is inserted at most once.
+ * Idempotent mission setup. `Mission` is unique on (pilotId, title), so the
+ * insert simply skips rows that already exist: concurrent callers cannot
+ * create a mission twice, and no lock or read-time dedupe is needed.
  */
 export async function getOrCreateMissions(pilotId: string): Promise<Mission[]> {
-  const existing = await prisma.mission.findMany({ where: { pilotId } });
-  if (missingMissionConfigs(existing).length === 0) return canonicalMissions(existing);
+  const existing = await prisma.mission.findMany({ where: permanentMissionsOf(pilotId) });
+  const missing = missingMissionConfigs(existing);
+  if (missing.length === 0) return existing;
+
+  await prisma.mission.createMany({
+    data: missing.map((config) => ({
+      pilotId,
+      title: config.title,
+      description: config.description,
+      targetCount: config.count,
+      rewardXp: config.xp,
+      rewardCredits: config.credits,
+    })),
+    skipDuplicates: true,
+  });
+
+  return prisma.mission.findMany({ where: permanentMissionsOf(pilotId) });
+}
+
+export interface LootDrop {
+  name: string;
+  type: string;
+  tier: number;
+  /** True when the inventory was full and the loot was not stored. */
+  lost: boolean;
+}
+
+/**
+ * Roll for loot after an action. A full inventory loses the NEW item; it
+ * never deletes one the pilot already owns. The pilot row is locked so the
+ * count and create are atomic against parallel drops and purchases.
+ */
+export async function tryDropItem(pilotId: string, action: string, rng?: Rng): Promise<LootDrop | null> {
+  const template = rollItemDrop(action, rng);
+  if (!template) return null;
+
+  const drop = { name: template.name, type: template.type, tier: template.tier };
 
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "PilotState" WHERE "id" = ${pilotId} FOR UPDATE`;
 
-    const current = await tx.mission.findMany({ where: { pilotId } });
-    const missing = missingMissionConfigs(current);
-    if (missing.length === 0) return canonicalMissions(current);
+    const count = await tx.inventoryItem.count({ where: { pilotId } });
+    if (count >= INVENTORY_CAP) return { ...drop, lost: true };
 
-    await tx.mission.createMany({
-      data: missing.map((config) => ({
+    await tx.inventoryItem.create({
+      data: {
         pilotId,
-        title: config.title,
-        description: config.description,
-        targetCount: config.count,
-        rewardXp: config.xp,
-        rewardCredits: config.credits,
-      })),
+        name: template.name,
+        type: template.type,
+        tier: template.tier,
+        bonusType: template.bonusType,
+        bonusAmt: template.bonusAmt,
+      },
     });
-
-    return canonicalMissions(await tx.mission.findMany({ where: { pilotId } }));
+    return { ...drop, lost: false };
   });
 }
 
-export async function tryDropItem(pilotId: string, action: string): Promise<{ name: string; type: string; tier: number } | null> {
-  const template = rollItemDrop(action);
-  if (!template) return null;
-
-  // Cap inventory at 20 items — drop oldest if over limit
-  const count = await prisma.inventoryItem.count({ where: { pilotId } });
-  if (count >= 20) {
-    const oldest = await prisma.inventoryItem.findFirst({
-      where: { pilotId, equipped: false },
-      orderBy: { createdAt: "asc" },
-    });
-    if (oldest) {
-      await prisma.inventoryItem.delete({ where: { id: oldest.id } });
-    }
-  }
-
-  const item = await prisma.inventoryItem.create({
-    data: {
-      pilotId,
-      name: template.name,
-      type: template.type,
-      tier: template.tier,
-      bonusType: template.bonusType,
-      bonusAmt: template.bonusAmt,
-    },
-  });
-
-  return { name: item.name, type: item.type, tier: item.tier };
+/** The action-message suffix for a loot drop. */
+export function describeLootDrop(drop: LootDrop): string {
+  const tierLabel = drop.tier === 3 ? "LEGENDARY" : drop.tier === 2 ? "RARE" : "Common";
+  return drop.lost
+    ? ` [Inventory full, loot lost: ${tierLabel} — ${drop.name}]`
+    : ` [LOOT: ${tierLabel} — ${drop.name}!]`;
 }
 
 export function applyEquipmentBonuses(

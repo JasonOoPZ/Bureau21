@@ -1,10 +1,12 @@
-import { authOptions } from "@/auth";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { GAME_CONSTANTS, xpForLevel } from "@/lib/constants";
+import { secureInt } from "@/lib/secure-random";
+import { SIMULATOR_BALANCE } from "@/lib/balance";
+import { GAME_CONSTANTS, levelGambleMinXp, xpForLevel } from "@/lib/constants";
 import { maxLifeForce } from "@/lib/vitals";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -25,10 +27,10 @@ function resolveSimReset(trainsToday: number, lastTrainAt: Date | null): { train
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   const { trainsToday } = resolveSimReset(pilot.simTrainsToday, pilot.lastSimTrainAt);
   const remaining = Math.max(0, GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY - trainsToday);
 
@@ -36,9 +38,10 @@ export async function GET() {
     trainsToday,
     trainsRemaining: remaining,
     maxTrains: GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY,
-    creditReward: Math.floor(pilot.level * GAME_CONSTANTS.SIM_CREDIT_MULTIPLIER),
-    xpReward: Math.floor(pilot.level * GAME_CONSTANTS.SIM_XP_MULTIPLIER),
-    levelChance: GAME_CONSTANTS.SIM_LEVEL_CHANCE,
+    creditReward: Math.floor(pilot.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER),
+    xpReward: Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER),
+    levelChance: SIMULATOR_BALANCE.LEVEL_CHANCE,
+    levelGambleMinXp: levelGambleMinXp(pilot.level),
     level: pilot.level,
     xp: pilot.xp,
     credits: pilot.credits,
@@ -46,40 +49,50 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("simulator", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   const { trainsToday } = resolveSimReset(pilot.simTrainsToday, pilot.lastSimTrainAt);
 
   if (trainsToday >= GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY) {
     return NextResponse.json({ error: "No training sessions remaining today." }, { status: 429 });
   }
 
-  const newTrainCount = trainsToday + 1;
   const type = parsed.data.type;
+  const gambleMinXp = levelGambleMinXp(pilot.level);
+  if (type === "level" && pilot.xp < gambleMinXp) {
+    return NextResponse.json(
+      { error: `The level gambit needs at least ${gambleMinXp} XP banked (half of this level). You have ${pilot.xp}.` },
+      { status: 400 }
+    );
+  }
+
+  const newTrainCount = trainsToday + 1;
   let message = "";
   let creditsGain = 0;
   let xpGain = 0;
   let leveledUp = false;
 
   if (type === "credits") {
-    creditsGain = Math.floor(pilot.level * GAME_CONSTANTS.SIM_CREDIT_MULTIPLIER);
+    creditsGain = Math.floor(pilot.level * SIMULATOR_BALANCE.CREDIT_MULTIPLIER);
     message = `Combat simulation complete. Earned ${creditsGain.toLocaleString()} credits.`;
   } else if (type === "xp") {
-    xpGain = Math.floor(pilot.level * GAME_CONSTANTS.SIM_XP_MULTIPLIER);
+    xpGain = Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER);
     message = `Training drill finished. Gained ${xpGain} XP.`;
   } else if (type === "level") {
-    const roll = Math.floor(Math.random() * GAME_CONSTANTS.SIM_LEVEL_CHANCE) + 1;
+    const roll = secureInt(1, SIMULATOR_BALANCE.LEVEL_CHANCE);
     if (roll === 1) {
       leveledUp = true;
       message = `Extraordinary performance! You advanced to level ${pilot.level + 1}! All current XP was consumed in the process.`;
     } else {
-      message = `The risky maneuver didn't pay off. Your accumulated XP was lost in the attempt. (Roll: ${roll}/${GAME_CONSTANTS.SIM_LEVEL_CHANCE})`;
+      message = `The risky maneuver didn't pay off. Your accumulated XP was lost in the attempt. (Roll: ${roll}/${SIMULATOR_BALANCE.LEVEL_CHANCE})`;
     }
   }
 
@@ -89,8 +102,13 @@ export async function POST(request: Request) {
   const now = new Date();
   const claimed = await guardedPilotUpdate(
     prisma,
-    session.user.id,
-    { simTrainsToday: pilot.simTrainsToday, lastSimTrainAt: pilot.lastSimTrainAt },
+    auth.userId,
+    {
+      simTrainsToday: pilot.simTrainsToday,
+      lastSimTrainAt: pilot.lastSimTrainAt,
+      // the gamble floor must still hold at write time
+      ...(type === "level" ? { xp: { gte: gambleMinXp } } : {}),
+    },
     {
       credits: { increment: creditsGain },
       // the level gamble consumes all XP, win or lose
@@ -115,13 +133,13 @@ export async function POST(request: Request) {
   }
 
   if (leveledUp) {
-    // Level-up refill: raise LF to the new max, but never lower LF that is
-    // already above it (allocated HP).
-    const newMax = maxLifeForce({ level: claimed.level });
-    await guardedPilotUpdate(prisma, session.user.id, { lifeForce: { lt: newMax } }, { lifeForce: newMax });
+    // Level-up refill: raise LF to the new max (which includes allocated HP),
+    // but never lower LF that is already above it.
+    const newMax = maxLifeForce(claimed);
+    await guardedPilotUpdate(prisma, auth.userId, { lifeForce: { lt: newMax } }, { lifeForce: newMax });
   }
 
-  const settled = type === "xp" ? await settleLevelProgression(prisma, session.user.id) : null;
+  const settled = type === "xp" ? await settleLevelProgression(prisma, auth.userId) : null;
   const progressed = { level: settled?.level ?? claimed.level, xp: settled?.xp ?? claimed.xp };
 
   const remaining = Math.max(0, GAME_CONSTANTS.BATTLE_VILLAGE_TRAINS_PER_DAY - newTrainCount);

@@ -4,7 +4,7 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { HERO_TEMPLATES, PACK_FREE_COOLDOWN_HOURS } from "@/lib/hero-data";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { redirect } from "next/navigation";
 import HeroesClient from "@/components/game/heroes-client";
 import { PixelBanner } from "@/components/layout/pixel-banner";
@@ -35,17 +35,18 @@ export default async function HeroesPage() {
 
   return (
     <>
-      <TopBar session={session} />
-      <main className="min-h-screen bg-[#0a0d11] text-white">
-        <div className="max-w-3xl mx-auto px-4 py-8 space-y-2">
-          <PixelBanner scene="heroes" title="Battle Support Corps" subtitle="AI souls bonded to combat hulls. Active mechas boost your stats every time you fight." />
+      <TopBar session={session} pilot={pilot} />
+      <main className="min-h-screen bg-black px-3 py-4 text-ink">
+        <div className="mx-auto max-w-3xl space-y-3">
+          <Breadcrumb items={[{ label: "Lobby", href: "/lobby" }, { label: "Mechas" }]} />
+          <PixelBanner scene="heroes" title="Mechas" subtitle="Your Battle Support Corps: AI souls bonded to combat hulls. Active mechas boost your stats every time you fight." />
 
-        <HeroesClient
-          initialHeroes={heroes}
-          pilotCredits={pilot.credits}
-          freePackAvailable={freePackAvailable}
-          freePackCooldownMs={freePackCooldownMs}
-        />
+          <HeroesClient
+            initialHeroes={heroes}
+            pilotCredits={pilot.credits}
+            freePackAvailable={freePackAvailable}
+            freePackCooldownMs={freePackCooldownMs}
+          />
         </div>
       </main>
     </>

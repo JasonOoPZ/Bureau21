@@ -73,10 +73,10 @@ export function HerbUseButton({ initialHerbs, initialLf, maxLf }: Props) {
           className={`rounded border px-3 py-1.5 text-[11px] font-medium transition ${
             canUse
               ? "border-emerald-700 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/50"
-              : "border-slate-800 bg-slate-900/20 text-slate-600 cursor-not-allowed"
+              : "border-slate-800 bg-slate-900/20 text-slate-400 cursor-not-allowed"
           }`}
         >
-          {loading ? "..." : herbs === 0 ? "No Herbs" : lf >= maxLf ? "LF Full" : "Use Herb"}
+          {loading ? "..." : herbs === 0 ? "No Herbs" : lf >= maxLf ? "Life Force Full" : "Use Herb"}
         </button>
       </div>
 
@@ -87,7 +87,7 @@ export function HerbUseButton({ initialHerbs, initialLf, maxLf }: Props) {
         <p className="mt-2 text-[10px] text-red-400">{error}</p>
       )}
 
-      <p className="mt-2 text-[10px] text-slate-600">
+      <p className="mt-2 text-[10px] text-slate-400">
         Grow Blue Herbs at the{" "}
         <a href="/station/hydroponics" className="text-emerald-700 hover:text-emerald-400 underline">
           Hydroponics Bay

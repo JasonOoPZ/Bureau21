@@ -28,8 +28,10 @@ export default async function TattooParlor() {
     if (!p || p.credits < cost) return;
     if (p.characterSlug === slug) return;
 
-    await prisma.pilotState.update({
-      where: { userId: sess.user.id },
+    // Guarded in the WHERE clause: parallel submits cannot overdraw (the
+    // "credits >= 0" CHECK would otherwise turn that into a server error).
+    await prisma.pilotState.updateMany({
+      where: { userId: sess.user.id, credits: { gte: cost }, characterSlug: { not: slug } },
       data: { characterSlug: slug, credits: { decrement: cost } },
     });
 
@@ -38,7 +40,7 @@ export default async function TattooParlor() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
@@ -56,7 +58,7 @@ export default async function TattooParlor() {
             </p>
             <p className="mt-2 text-[11px] text-slate-500">
               Current appearance: <span className="font-bold text-cyan-300">{currentChar?.name || pilot.characterSlug}</span>
-              {currentChar && <span className="text-slate-600"> — {currentChar.title}</span>}
+              {currentChar && <span className="text-slate-400"> — {currentChar.title}</span>}
             </p>
           </div>
 

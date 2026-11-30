@@ -2,6 +2,7 @@
 
 import type { EventLogEntry } from "@/lib/hydroponics/types";
 import { useState } from "react";
+import { formatGameTime } from "@/components/format";
 
 interface Props {
   log: EventLogEntry[];
@@ -20,13 +21,13 @@ export function ActivityLog({ log }: Props) {
         aria-label="Toggle activity log"
       >
         <span className="text-slate-500 uppercase tracking-[0.15em]">Activity Log</span>
-        <span className="text-slate-600">{expanded ? "▲" : "▼"}</span>
+        <span className="text-slate-400">{expanded ? "▲" : "▼"}</span>
       </button>
 
       {expanded && (
         <div className="border-t border-slate-800 max-h-48 overflow-y-auto scrollbar-thin">
           {recent.length === 0 ? (
-            <p className="px-3 py-4 text-[9px] text-slate-600 text-center">No activity yet</p>
+            <p className="px-3 py-4 text-[11px] text-slate-400 text-center">No activity yet</p>
           ) : (
             recent.map((entry, i) => (
               <div
@@ -42,9 +43,9 @@ export function ActivityLog({ log }: Props) {
                 `}
               >
                 <span className="text-xs flex-shrink-0">{entry.icon}</span>
-                <p className="text-[9px] leading-snug flex-1">{entry.message}</p>
-                <span className="text-[8px] text-slate-700 flex-shrink-0 tabular-nums font-mono">
-                  {new Date(entry.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                <p className="text-[11px] leading-snug flex-1">{entry.message}</p>
+                <span className="text-[10px] text-slate-400 flex-shrink-0 tabular-nums font-mono">
+                  {formatGameTime(entry.timestamp)}
                 </span>
               </div>
             ))

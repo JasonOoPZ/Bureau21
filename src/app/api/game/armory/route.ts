@@ -1,21 +1,19 @@
-import { authOptions } from "@/auth";
 import { economyErrorResponse, INVENTORY_CAP, purchaseInventoryItem } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { ITEM_TEMPLATES } from "@/lib/item-data";
+import { ARMORY_PRICES, ITEM_TEMPLATES } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-
-const ITEM_PRICES: Record<number, number> = { 1: 120, 2: 300, 3: 750 };
 
 const buySchema = z.object({ itemName: z.string().min(1) });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("armory", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = buySchema.safeParse(body);
@@ -28,8 +26,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Item not found in catalog." }, { status: 404 });
   }
 
-  const price = ITEM_PRICES[template.tier] ?? 999;
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const price = ARMORY_PRICES[template.tier] ?? 999;
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const insufficientCredits = `Not enough credits. Need ${price}, have ${pilot.credits}.`;
   const inventoryFull = `Inventory full (${INVENTORY_CAP}/${INVENTORY_CAP}). Sell or discard an item first.`;
@@ -45,7 +43,7 @@ export async function POST(request: Request) {
 
   try {
     await purchaseInventoryItem(
-      session.user.id,
+      auth.userId,
       price,
       {
         name: template.name,
@@ -68,14 +66,12 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
   const catalog = ITEM_TEMPLATES.map((t) => ({
     ...t,
-    price: ITEM_PRICES[t.tier] ?? 999,
+    price: ARMORY_PRICES[t.tier] ?? 999,
   }));
 
   return NextResponse.json({ catalog });
