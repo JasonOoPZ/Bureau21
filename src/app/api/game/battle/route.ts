@@ -24,6 +24,7 @@ import {
 import type { InventoryItem, PilotState, PlayerHero } from "@prisma/client";
 import { battleContractAction } from "@/lib/daily-contracts";
 import { recordContractProgress } from "@/lib/daily-contracts-store";
+import { hasVerifiedEmail, PVP_UNVERIFIED_MESSAGE } from "@/lib/email-verification-server";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -330,6 +331,15 @@ export async function POST(request: Request) {
 
   if (parsed.data.targetUserId === attackerUserId) {
     return NextResponse.json({ error: "You cannot fight yourself." }, { status: 400 });
+  }
+
+  // A PvP fight moves credits between two players, so starting one needs a
+  // verified email, like a bank transfer (#19). Otherwise throwaway accounts
+  // could attack a main and lose on purpose. Read from the DB, not the
+  // up-to-60s-old session hint. Defending is never gated: an unverified
+  // account must not become immune to attack.
+  if (!(await hasVerifiedEmail(attackerUserId))) {
+    return NextResponse.json({ error: PVP_UNVERIFIED_MESSAGE, code: "email_unverified" }, { status: 403 });
   }
 
   await getOrCreatePilotState(attackerUserId, auth.name);
