@@ -38,9 +38,9 @@ type Mission = {
 };
 
 const actions = [
-  { id: "scan",   label: "Deep Scan",    hint: "+credits +xp" },
+  { id: "scan",   label: "Deep Scan",    hint: "+credits +xp, some fuel" },
   { id: "mine",   label: "Mine Belt",    hint: "-fuel +credits" },
-  { id: "patrol", label: "Patrol Route", hint: "-fuel +xp -hull" },
+  { id: "patrol", label: "Patrol Route", hint: "-fuel +xp -hull (hull 20%+)" },
   { id: "repair", label: "Repair Hull",  hint: "-credits +hull" },
   { id: "jump",   label: "Warp Jump",    hint: "-fuel +xp +credits" },
 ] as const;
