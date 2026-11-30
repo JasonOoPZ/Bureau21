@@ -2,6 +2,7 @@ import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { PawnShopClient } from "@/components/game/pawn-shop-client";
 import { getOrCreatePilotState } from "@/lib/game-state";
+import { pawnValue } from "@/lib/pawn";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
@@ -38,6 +39,7 @@ export default async function PawnShopPage() {
               tier: i.tier,
               bonusType: i.bonusType,
               bonusAmt: i.bonusAmt,
+              pawnValue: pawnValue(i),
             }))}
           />
         </div>

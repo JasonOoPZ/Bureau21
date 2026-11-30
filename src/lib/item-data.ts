@@ -39,6 +39,9 @@ export const ITEM_TEMPLATES: ItemTemplate[] = [
   { name: "Quantum Slipstream Mk III", type: "engine", tier: 3, bonusType: "fuel",  bonusAmt: 70, dropActions: ["jump"],                  dropWeight: 10 },
 ];
 
+/** Armory (Primaris) shop price by item tier. */
+export const ARMORY_PRICES: Record<number, number> = { 1: 120, 2: 300, 3: 750 };
+
 const DROP_CHANCES: Record<string, number> = {
   scan: 0.05,
   mine: 0.25,
