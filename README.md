@@ -48,8 +48,9 @@ See [.env.example](.env.example) for the full annotated list.
 | `npm run typecheck` | `tsc --noEmit`. |
 | `npm test` | Run the Vitest unit tests once. |
 | `npm run test:coverage` | Tests plus a v8 coverage report for `src/lib` (report only, no threshold yet). |
+| `npm run test:integration` | Route handlers against a real, throwaway Postgres with every migration applied. Needs `TEST_DATABASE_URL` (local server) or `npm i --no-save embedded-postgres@17.12.0-beta.19`; see `test/integration/README.md`. |
 
-CI (`.github/workflows/ci.yml`) runs `prisma validate`, typecheck, lint, tests with coverage, and a production build on every push and pull request. The build uses placeholder env values and never connects to a database (every route renders on request).
+CI (`.github/workflows/ci.yml`) runs `prisma validate`, typecheck, lint, tests with coverage, and a production build on every push and pull request, plus a separate `integration` job that runs `npm run test:integration` against a Postgres 17 service container. The build uses placeholder env values and never connects to a database (every route renders on request).
 
 ## Project layout
 
@@ -59,6 +60,7 @@ src/app/               Routes (pages and API route handlers)
 src/components/        UI components
 src/lib/               Game logic, constants, and data tables
 src/lib/__tests__/     Unit tests
+test/integration/      Route integration tests (real Postgres)
 src/auth.ts            NextAuth configuration
 src/proxy.ts           Request proxy: www redirect and the /lobby and /admin sign-in gate
 scripts/               Admin scripts: dry-run by default, --confirm to write (see scripts/_guard.ts); applied one-offs live in scripts/archive/
