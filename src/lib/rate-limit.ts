@@ -193,25 +193,6 @@ export async function releaseClaim(key: string): Promise<void> {
   await prisma.verificationToken.deleteMany({ where: { token: sha256(`once:${key}`) } });
 }
 
-type HeaderSource = Headers | Record<string, string | string[] | undefined> | undefined | null;
-
-function readHeader(headers: HeaderSource, name: string): string | undefined {
-  if (!headers) return undefined;
-  if (typeof (headers as Headers).get === "function") return (headers as Headers).get(name) ?? undefined;
-  const value = (headers as Record<string, string | string[] | undefined>)[name];
-  return Array.isArray(value) ? value[0] : value;
-}
-
-/**
- * Client IP for rate-limit keys. On Vercel `x-forwarded-for` is overwritten
- * by the platform, so its first entry is trustworthy there. Behind any other
- * proxy make sure the header is set by the proxy, not passed through.
- */
-export function clientIp(headers: HeaderSource): string {
-  const forwarded = readHeader(headers, "x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || readHeader(headers, "x-real-ip")?.trim() || "unknown";
-}
-
 export function tooManyRequests(message: string, retryAfterMs: number): Response {
   return Response.json(
     { error: message },

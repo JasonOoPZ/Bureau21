@@ -4,7 +4,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { CallsignTakenError, callsignSchema, claimCallsign } from "@/lib/callsign";
 import { economyTx } from "@/lib/economy";
-import { clientIp, durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/client-ip";
+import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { defaultStarterCharacter, starterCharacters } from "@/lib/starter-characters";
 import { generateWalletAddress } from "@/lib/wallet";
 
@@ -37,10 +38,14 @@ function genericFailure() {
 }
 
 export async function POST(request: Request) {
+  // No trustworthy IP: skip the IP-wide limit (the per-email one below still
+  // applies) rather than pool every such caller into one shared bucket.
   const ip = clientIp(request.headers);
-  const ipLimit = await durableRateLimit(`register:ip:${ip}`, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MS);
-  if (ipLimit.limited) {
-    return tooManyRequests("Too many registration attempts. Try again later.", ipLimit.retryAfterMs);
+  if (ip) {
+    const ipLimit = await durableRateLimit(`register:ip:${ip}`, REGISTER_MAX_PER_IP, REGISTER_WINDOW_MS);
+    if (ipLimit.limited) {
+      return tooManyRequests("Too many registration attempts. Try again later.", ipLimit.retryAfterMs);
+    }
   }
 
   const body = await request.json().catch(() => null);
@@ -57,7 +62,7 @@ export async function POST(request: Request) {
   const { pilotName, email, password, starterCharacter } = parsed.data;
 
   const emailLimit = await durableRateLimit(
-    `register:ip-email:${ip}:${email.toLowerCase()}`,
+    `register:ip-email:${ip ?? "no-ip"}:${email.toLowerCase()}`,
     REGISTER_MAX_PER_EMAIL,
     REGISTER_WINDOW_MS
   );

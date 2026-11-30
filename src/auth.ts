@@ -7,7 +7,8 @@ import { isAccessBlocked, passwordFingerprint } from "@/lib/access";
 import { claimAvailableCallsign } from "@/lib/callsign";
 import { economyTx } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
-import { clientIp, isRateLimited, recordRateLimitHit } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/client-ip";
+import { isRateLimited, recordRateLimitHit } from "@/lib/rate-limit";
 import { defaultStarterCharacter } from "@/lib/starter-characters";
 import {
   getCachedStanding,
@@ -31,14 +32,19 @@ const LOGIN_RATE_LIMIT_ERROR = "TooManyAttempts";
  */
 const TIMING_DUMMY_HASH = "$2b$12$G22ZmnPuiIp3faRWKq1lFOdDveNwE1wKzCaUYMJAajcM.DKdOoL.O";
 
-function loginLimitKeys(ip: string, email: string) {
+/**
+ * With no trustworthy IP only the per-email key applies (an attacker can then
+ * lock one account for the window, but never every unidentified caller at once).
+ */
+function loginLimitKeys(ip: string | null, email: string) {
+  if (!ip) return [{ key: `login:no-ip-email:${email}`, max: LOGIN_MAX_FAILURES_PER_IP_EMAIL }];
   return [
     { key: `login:ip-email:${ip}:${email}`, max: LOGIN_MAX_FAILURES_PER_IP_EMAIL },
     { key: `login:ip:${ip}`, max: LOGIN_MAX_FAILURES_PER_IP },
   ];
 }
 
-async function isLoginLocked(ip: string, email: string): Promise<boolean> {
+async function isLoginLocked(ip: string | null, email: string): Promise<boolean> {
   try {
     const states = await Promise.all(
       loginLimitKeys(ip, email).map(({ key, max }) => isRateLimited(key, max, LOGIN_WINDOW_MS))
@@ -51,7 +57,7 @@ async function isLoginLocked(ip: string, email: string): Promise<boolean> {
   }
 }
 
-async function recordLoginFailure(ip: string, email: string): Promise<void> {
+async function recordLoginFailure(ip: string | null, email: string): Promise<void> {
   try {
     await Promise.all(loginLimitKeys(ip, email).map(({ key }) => recordRateLimitHit(key, LOGIN_WINDOW_MS)));
   } catch (error) {
