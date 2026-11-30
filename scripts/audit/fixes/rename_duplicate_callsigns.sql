@@ -1,4 +1,4 @@
--- !! THIS FILE WRITES. It is the only file under scripts/audit that does. !!
+-- !! THIS FILE WRITES. Only the files under scripts/audit/fixes do. !!
 -- It renames pilots, so run it only after reading the output of
 -- scripts/audit/10_duplicate_callsigns.sql and deciding you agree with it.
 --

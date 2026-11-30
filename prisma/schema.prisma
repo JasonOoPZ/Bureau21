@@ -108,6 +108,7 @@ model PilotState {
   casinoBets        CasinoBet[]
   crashRuns         CrashRun[]
   blackjackHands    BlackjackHand[]
+  seasonStats       SeasonStat[]
   watchlistOwned    Watchlist[]     @relation("WatchlistOwner")
   watchlistTargeted Watchlist[]     @relation("WatchlistTarget")
   createdAt         DateTime        @default(now())
@@ -183,6 +184,9 @@ model InventoryItem {
 
   pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
 
+  /// A partial unique index (hand-written in the migration; Prisma cannot
+  /// express it) allows one equipped item per (pilotId, type):
+  /// InventoryItem_one_equipped_per_slot.
   @@index([pilotId])
 }
 
@@ -484,4 +488,33 @@ model RateLimitHit {
 
   @@index([key, expires])
   @@index([expires])
+}
+
+/// One pilot's numbers for one monthly season. Seasons are HKT calendar months
+/// ("2026-12", see getCurrentSeason); a new month simply starts new rows, so
+/// nothing ever has to close a season. Every write is an INSERT ... ON
+/// CONFLICT DO UPDATE adding a non-negative, Int32-clamped delta
+/// (src/lib/season-stats.ts).
+model SeasonStat {
+  /// "YYYY-MM" in Hong Kong time.
+  seasonId      String
+  pilotId       String
+  /// Real PvP only (attacker and defender of /api/game/battle). Patrols and
+  /// Fight Pit bouts are not counted.
+  pvpWins       Int      @default(0)
+  pvpLosses     Int      @default(0)
+  /// XP granted this season (before it is converted into levels).
+  xpEarned      Int      @default(0)
+  /// Credits earned from play: PvE rewards, missions, contracts, jobs and PvP
+  /// winnings. Transfers, the bank, casino payouts and item sales are not.
+  creditsEarned Int      @default(0)
+  updatedAt     DateTime @default(now()) @updatedAt
+
+  pilot PilotState @relation(fields: [pilotId], references: [id], onDelete: Cascade)
+
+  @@id([seasonId, pilotId])
+  @@index([pilotId])
+  @@index([seasonId, pvpWins])
+  @@index([seasonId, xpEarned])
+  @@index([seasonId, creditsEarned])
 }
