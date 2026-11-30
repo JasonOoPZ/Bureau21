@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { ITEM_TEMPLATES } from "@/lib/item-data";
+import { securePick, secureRandom } from "@/lib/secure-random";
 
 const SALVAGE_MOTIVATION_COST = 10;
 const BUSY_ERROR = "Another action is still resolving. Try again.";
@@ -31,7 +32,7 @@ export async function POST() {
   }
 
   // Random item from templates, weighted toward lower tiers
-  const roll = Math.random();
+  const roll = secureRandom();
   let foundItem = false;
   let itemName = "";
   let itemType = "";
@@ -41,10 +42,10 @@ export async function POST() {
 
   if (roll < 0.45) {
     // Found something
-    const tierRoll = Math.random();
+    const tierRoll = secureRandom();
     const tier = tierRoll < 0.7 ? 1 : tierRoll < 0.95 ? 2 : 3;
     const eligible = ITEM_TEMPLATES.filter((t) => t.tier === tier);
-    const item = eligible[Math.floor(Math.random() * eligible.length)];
+    const item = eligible.length > 0 ? securePick(eligible) : undefined;
     if (item) {
       foundItem = true;
       itemName = item.name;
