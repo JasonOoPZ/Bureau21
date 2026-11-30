@@ -5,6 +5,7 @@ import { StarterCharacterPortrait } from "@/components/game/starter-character-po
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { sideRailLinks } from "@/lib/navigation";
+import { formatUnlocksIn, getAccountAgeDays, getRouteLock } from "@/lib/station-locks";
 import { prisma } from "@/lib/prisma";
 import { getStarterCharacter } from "@/lib/starter-characters";
 import { getServerSession } from "next-auth";
@@ -40,6 +41,7 @@ export default async function LobbyPage() {
     redirect("/onboarding/appearance");
   }
   const starterCharacter = getStarterCharacter(pilotState.characterSlug);
+  const accountAgeDays = getAccountAgeDays(pilotState.createdAt, new Date());
 
   const now = new Date();
   const gameTime = now.toLocaleString("en-GB", {
@@ -55,7 +57,7 @@ export default async function LobbyPage() {
       <TopBar session={session} />
       <main className="min-h-screen bg-black px-2 py-3 sm:px-4">
         <div className="mx-auto grid w-full max-w-7xl gap-3 lg:grid-cols-[220px_minmax(0,1fr)_250px]">
-          <aside className="space-y-3">
+          <aside className="space-y-3" aria-label="Pilot and destinations">
             <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-3">
               <div className="flex flex-col items-center text-center">
                 <div className="mb-2 overflow-hidden rounded-md border border-slate-800 bg-black/50 p-1">
@@ -73,30 +75,45 @@ export default async function LobbyPage() {
               </Link>
             </section>
 
-            <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-2">
-              {sideRailLinks.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className={`flex items-center justify-between border-b border-slate-900 px-2 py-1.5 text-[12px] transition-all duration-150 hover:scale-[1.02] hover:bg-cyan-950/30 hover:text-cyan-300 hover:shadow-[0_0_6px_rgba(34,211,238,0.1)] last:border-b-0 ${
-                    item.label === "Primaris Core" ? "font-black text-cyan-300" : "text-slate-300"
-                  }`}
-                >
-                  <span>{item.label}</span>
-                  <span className={`text-[9px] uppercase ${item.status === "live" ? "text-emerald-300" : "text-slate-500"}`}>
-                    {item.status === "live" ? "live" : "mapped"}
-                  </span>
-                </Link>
-              ))}
+            <nav aria-label="Destinations" className="rounded-md border border-slate-800 bg-[#0a0d11] p-2">
+              {sideRailLinks.map((item) => {
+                const lock = getRouteLock(item.href, accountAgeDays);
+                const rowClass =
+                  "flex min-h-[44px] items-center justify-between gap-2 border-b border-slate-900 px-2 py-1.5 text-[12px] last:border-b-0 lg:min-h-0";
+
+                if (lock.locked) {
+                  return (
+                    <div key={item.href} aria-disabled="true" className={`${rowClass} text-slate-500`}>
+                      <span>{item.label}</span>
+                      <span className="text-[10px] uppercase tracking-wide text-amber-400">
+                        {formatUnlocksIn(lock.daysRemaining)}
+                      </span>
+                    </div>
+                  );
+                }
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`${rowClass} transition-all duration-150 motion-safe:hover:scale-[1.02] hover:bg-cyan-950/30 hover:text-cyan-300 hover:shadow-[0_0_6px_rgba(34,211,238,0.1)] ${
+                      item.href === "/primaris" ? "font-black text-cyan-300" : "text-slate-300"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
               {isAdmin ? (
                 <Link href="/admin" className="mt-2 block rounded bg-amber-500/10 px-2 py-1 text-[12px] text-amber-300">
                   Admin Console
                 </Link>
               ) : null}
-            </section>
+            </nav>
           </aside>
 
-          <section className="space-y-3">
+          {/* On phones the actionable console leads; the rails follow. */}
+          <section className="order-first flex flex-col gap-3 lg:order-none">
             <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-3">
               <h1 className="font-display text-3xl uppercase text-slate-100">Welcome To Bureau 21</h1>
               <p className="mt-2 text-sm text-slate-300">
@@ -133,7 +150,7 @@ export default async function LobbyPage() {
                       }`}
                     >
                       <p className="text-slate-100">{sector.name}</p>
-                      <p className={`text-[11px] uppercase ${isLive ? "text-emerald-300" : isLocked ? "text-amber-300" : isSoon ? "text-slate-500" : "text-red-300"}`}>
+                      <p className={`text-[11px] uppercase ${isLive ? "text-emerald-300" : isLocked ? "text-amber-300" : isSoon ? "text-slate-400" : "text-red-300"}`}>
                         {sector.status}
                       </p>
                     </div>
@@ -142,7 +159,9 @@ export default async function LobbyPage() {
               </div>
             </div>
 
-            <PilotConsole />
+            <div className="order-first lg:order-none">
+              <PilotConsole />
+            </div>
           </section>
 
           <aside className="space-y-3">
@@ -154,11 +173,11 @@ export default async function LobbyPage() {
             <div className="block rounded-md border border-slate-800 bg-[#0a0d11] p-3 transition hover:border-cyan-900/50 hover:bg-[#0b1015]">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-xs uppercase tracking-[0.15em] text-slate-500">Town Hall</span>
-                <Link href="/chat" className="text-[11px] text-cyan-600 hover:text-cyan-400">[open chat →]</Link>
+                <Link href="/chat" className="text-[11px] text-cyan-400 hover:text-cyan-300">[open chat →]</Link>
               </div>
               <div className="space-y-1 text-[12px] text-slate-300">
                 {recentChats.length === 0 ? (
-                  <p className="text-[11px] text-slate-600">No messages yet. Be the first to speak.</p>
+                  <p className="text-[11px] text-slate-400">No messages yet. Be the first to speak.</p>
                 ) : (
                   recentChats.reverse().map((m) => (
                     <p key={m.id} className="truncate">

@@ -44,7 +44,7 @@ export default async function AdminPage() {
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_60%_20%,rgba(245,158,11,0.12),transparent_40%)]" />
         <div className="mx-auto max-w-5xl space-y-8">
           <div className="flex items-center gap-2 text-[11px] text-slate-500">
-            <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Hub</Link>
+            <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Lobby</Link>
           </div>
           <section>
             <p className="text-xs uppercase tracking-[0.35em] text-amber-300/80">Admin Clearance</p>

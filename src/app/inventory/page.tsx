@@ -35,7 +35,7 @@ export default async function InventoryPage() {
         <div className="mx-auto max-w-4xl space-y-3">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Hub</Link>
+            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
             <span className="text-slate-700">/</span>
             <span className="text-[11px] text-cyan-400">Inventory</span>
           </div>
