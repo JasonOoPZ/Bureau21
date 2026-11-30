@@ -1,8 +1,10 @@
 import { authOptions } from "@/auth";
+import { underbellyDice } from "@/lib/casino";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { pilotHasGodCard } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
+import { secureRandom } from "@/lib/secure-random";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -51,12 +53,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const won = Math.random() < WIN_CHANCE;
+  const won = secureRandom() < WIN_CHANCE;
   const creditDelta = won ? Math.floor(bet * WIN_MULTIPLIER) - bet : -bet;
 
-  // Roll dice faces for animation data (client uses these to show the result)
-  const die1 = Math.floor(Math.random() * 6) + 1;
-  const die2 = Math.floor(Math.random() * 6) + 1;
+  // The dice are display only, derived from the decided outcome so they always
+  // agree with it: a win shows 8 or more, a loss 7 or less.
+  const [die1, die2] = underbellyDice(won);
   const diceTotal = die1 + die2;
 
   // Guarded, relative settle: the stake must still be covered at write time.

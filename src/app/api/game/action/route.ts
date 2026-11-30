@@ -7,6 +7,7 @@ import {
   getOrCreateMissions,
   getOrCreatePilotState,
   missionAction,
+  describeLootDrop,
   tryDropItem,
 } from "@/lib/game-state";
 import { GAME_CONSTANTS } from "@/lib/constants";
@@ -203,10 +204,7 @@ export async function POST(request: Request) {
 
   // Try item drop (only for the request that actually claimed the action)
   const drop = await tryDropItem(current.id, action);
-  if (drop) {
-    const tierLabel = drop.tier === 3 ? "LEGENDARY" : drop.tier === 2 ? "RARE" : "Common";
-    message += ` [LOOT: ${tierLabel} — ${drop.name}!]`;
-  }
+  if (drop) message += describeLootDrop(drop);
 
   // Track mission progress (one canonical mission per title)
   const missions = await getOrCreateMissions(current.id);

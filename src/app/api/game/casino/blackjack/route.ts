@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
+import { secureInt } from "@/lib/secure-random";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
@@ -30,7 +31,7 @@ function buildShoe(): string[] {
   for (let d = 0; d < NUM_DECKS; d++)
     for (const s of SUITS) for (const r of RANKS) shoe.push(`${r}${s}`);
   for (let i = shoe.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = secureInt(0, i);
     [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
   }
   return shoe;

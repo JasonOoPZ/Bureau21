@@ -1,18 +1,33 @@
 import { prisma } from "@/lib/prisma";
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 
+const PREVIEW_MAX_PER_MINUTE = 60;
+const MINUTE_MS = 60_000;
+const ONLINE_WINDOW_MS = 5 * MINUTE_MS;
+
+/**
+ * Public hover-card data for another pilot. Combat stats (strength), the
+ * account role and exact activity times are deliberately left out: those are
+ * what the paid Info Broker sells. Suspended pilots are not shown.
+ */
 export async function GET(request: Request) {
   const auth = await requireUser();
   if (!auth.ok) return auth.response;
 
+  const limit = rateLimit(`pilot-preview:${auth.userId}`, PREVIEW_MAX_PER_MINUTE, MINUTE_MS);
+  if (limit.limited) {
+    return tooManyRequests("Too many lookups. Try again shortly.", limit.retryAfterMs);
+  }
+
   const { searchParams } = new URL(request.url);
   const userId = searchParams.get("userId");
-  if (!userId)
+  if (!userId || userId.length > 64)
     return NextResponse.json({ error: "Missing userId." }, { status: 400 });
 
   const pilot = await prisma.pilotState.findFirst({
-    where: { userId },
+    where: { userId, user: { suspended: false } },
     select: {
       callsign: true,
       level: true,
@@ -22,16 +37,13 @@ export async function GET(request: Request) {
       characterSlug: true,
       lastActionAt: true,
       bounty: true,
-      strength: true,
-      user: { select: { role: true } },
     },
   });
 
   if (!pilot)
     return NextResponse.json({ error: "Pilot not found." }, { status: 404 });
 
-  const isOnline =
-    (Date.now() - new Date(pilot.lastActionAt).getTime()) / 1000 < 300;
+  const isOnline = Date.now() - pilot.lastActionAt.getTime() < ONLINE_WINDOW_MS;
 
   return NextResponse.json(
     {
@@ -42,8 +54,6 @@ export async function GET(request: Request) {
       sector: pilot.currentSector,
       characterSlug: pilot.characterSlug,
       bounty: pilot.bounty,
-      strength: pilot.strength,
-      role: pilot.user.role,
       isOnline,
     },
     { headers: { "Cache-Control": "private, no-store" } },
