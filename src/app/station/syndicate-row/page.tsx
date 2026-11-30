@@ -58,7 +58,7 @@ export default async function SyndicateRowPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {/* Breadcrumb */}

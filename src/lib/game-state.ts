@@ -1,4 +1,5 @@
-import type { Mission } from "@prisma/client";
+import type { Mission, Prisma } from "@prisma/client";
+import { isUniqueViolation } from "@/lib/prisma-errors";
 import { GAME_CONSTANTS, INVENTORY_CAP, xpForLevel } from "@/lib/constants";
 import { defaultStarterCharacter } from "@/lib/starter-characters";
 import { rollItemDrop } from "@/lib/item-data";
@@ -7,20 +8,60 @@ import { prisma } from "@/lib/prisma";
 
 export { applyPassiveRegeneration } from "@/lib/vitals";
 
-export async function getOrCreatePilotState(userId: string, displayName?: string | null) {
-  const callsign = (displayName?.trim() || "Rookie Pilot").slice(0, 24);
+/** Relations a caller can opt into. Most callers need neither. */
+export type PilotInclude = Pick<Prisma.PilotStateInclude, "inventory" | "missions">;
 
-  return prisma.pilotState.upsert({
-    where: { userId },
-    update: {},
-    create: {
+export type PilotWith<I extends PilotInclude> = Prisma.PilotStateGetPayload<{ include: I }>;
+
+/**
+ * Create the pilot row for a user. The ONE place a pilot is created lazily, so
+ * anything that must happen on creation (starter gear, contracts) hooks here.
+ * Throws P2002 when another request created the pilot first.
+ */
+export async function createPilotState(userId: string, displayName?: string | null): Promise<void> {
+  const callsign = (displayName?.trim() || "Rookie Pilot").slice(0, 24);
+  await prisma.pilotState.create({
+    data: {
       userId,
       callsign,
       characterSlug: defaultStarterCharacter,
       appearanceNeedsSetup: true,
     },
-    include: { inventory: true, missions: true },
+    select: { id: true },
   });
+}
+
+/**
+ * The user's pilot, created on first use.
+ *
+ * A plain read on the hot path (this runs on almost every game request); the
+ * old upsert was a write every call, and it always joined the full inventory
+ * and missions. Pass `include` for the relations you actually read, e.g.
+ * `getOrCreatePilotState(id, name, { inventory: true })`.
+ *
+ * Race-safe: two first requests may both miss and both try to create; the
+ * loser gets P2002 (unique userId) and re-reads the winner's row.
+ */
+export async function getOrCreatePilotState<I extends PilotInclude = Record<never, never>>(
+  userId: string,
+  displayName?: string | null,
+  include?: I
+): Promise<PilotWith<I>> {
+  const find = () =>
+    prisma.pilotState.findUnique({ where: { userId }, include }) as Promise<PilotWith<I> | null>;
+
+  const existing = await find();
+  if (existing) return existing;
+
+  try {
+    await createPilotState(userId, displayName);
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+  }
+
+  const created = await find();
+  if (!created) throw new Error(`Pilot for user ${userId} could not be created.`);
+  return created;
 }
 
 export function applyLevelProgression(xp: number, level: number) {

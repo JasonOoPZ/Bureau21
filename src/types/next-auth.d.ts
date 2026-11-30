@@ -18,5 +18,7 @@ declare module "next-auth/jwt" {
     revoked?: boolean;
     /** Fingerprint of the password hash at sign-in. */
     pwv?: string;
+    /** Epoch ms of the last database read of the account's standing. */
+    standingCheckedAt?: number;
   }
 }
