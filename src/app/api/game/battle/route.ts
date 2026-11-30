@@ -1,3 +1,4 @@
+import { secureRandom } from "@/lib/secure-random";
 import { authOptions } from "@/auth";
 import {
   economyErrorResponse,
@@ -243,7 +244,8 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
     toBattleInput(attacker),
     { ...toBattleInput(defender), maxLoss: defenderMaxLoss },
     computeHeroBonuses(attackerHeroes),
-    computeHeroBonuses(defenderHeroes)
+    computeHeroBonuses(defenderHeroes),
+    secureRandom
   );
   const attackerWon = outcome.winner === "attacker";
 

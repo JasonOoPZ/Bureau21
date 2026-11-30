@@ -98,7 +98,7 @@ describe("casino house edge (exact, enumerated)", () => {
 
     const ev = winChance * cashOut.payout;
     const edge = 1 - ev / BET;
-    expect(edge).toBeCloseTo(0.03, 2);
+    expect(edge).toBeCloseTo(0.03, 3);
     expectEdgeInBand(edge);
   });
 });

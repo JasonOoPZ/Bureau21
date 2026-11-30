@@ -52,8 +52,8 @@ export async function POST() {
     inventory: pilot.inventory,
   };
 
-  const odds = simulateWinChance(fighter, opponent, undefined, undefined, FIGHT_PIT_BALANCE.ODDS_SIMULATIONS);
-  const outcome = resolvePvpBattle(fighter, opponent);
+  const odds = simulateWinChance(fighter, opponent, undefined, undefined, FIGHT_PIT_BALANCE.ODDS_SIMULATIONS, secureRandom);
+  const outcome = resolvePvpBattle(fighter, opponent, undefined, undefined, secureRandom);
   const won = outcome.winner === "attacker";
 
   // The engine's credit purse is PvP-only; the pit pays its own purse.

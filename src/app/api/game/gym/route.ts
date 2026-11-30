@@ -78,7 +78,13 @@ export async function POST(request: Request) {
   } else if (training === "endurance") {
     statGain = { endurance: { increment: effectiveGain } };
   } else {
-    statGain = pilot.panic + effectiveGain >= 0 ? { panic: { increment: effectiveGain } } : { panic: 0 };
+    // Relative, never an absolute 0: a fight loss landing between our read and
+    // write only ever raises panic, so decrementing by at most the panic we read
+    // can't go below zero and can't erase that loss.
+    statGain =
+      effectiveGain >= 0
+        ? { panic: { increment: effectiveGain } }
+        : { panic: { decrement: Math.min(pilot.panic, -effectiveGain) } };
   }
 
   // Energy (with its daily reset) is derived from (gymEnergy, lastGymEnergyAt).

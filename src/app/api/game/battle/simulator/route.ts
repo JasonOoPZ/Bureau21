@@ -2,6 +2,7 @@ import { authOptions } from "@/auth";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
+import { secureInt } from "@/lib/secure-random";
 import { SIMULATOR_BALANCE } from "@/lib/balance";
 import { GAME_CONSTANTS, levelGambleMinXp, xpForLevel } from "@/lib/constants";
 import { maxLifeForce } from "@/lib/vitals";
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
     xpGain = Math.floor(pilot.level * SIMULATOR_BALANCE.XP_MULTIPLIER);
     message = `Training drill finished. Gained ${xpGain} XP.`;
   } else if (type === "level") {
-    const roll = Math.floor(Math.random() * SIMULATOR_BALANCE.LEVEL_CHANCE) + 1;
+    const roll = secureInt(1, SIMULATOR_BALANCE.LEVEL_CHANCE);
     if (roll === 1) {
       leveledUp = true;
       message = `Extraordinary performance! You advanced to level ${pilot.level + 1}! All current XP was consumed in the process.`;
