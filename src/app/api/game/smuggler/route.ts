@@ -1,3 +1,4 @@
+import { recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { pickWeighted, SMUGGLER_BALANCE } from "@/lib/balance";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { recordContractProgress } from "@/lib/daily-contracts-store";
@@ -71,6 +72,8 @@ export async function POST() {
     );
   }
 
+  // A bust's fine is negative and counts as 0.
+  await recordSeasonGainAfterCommit(updated.id, { creditsEarned: creditsGained });
   if (success) await recordContractProgress(pilot.id, "smuggle");
 
   return NextResponse.json({

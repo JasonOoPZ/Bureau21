@@ -1,3 +1,4 @@
+import { recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { EXPLORATION_BALANCE, pickWeighted } from "@/lib/balance";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { explorationXp } from "@/lib/course-effects";
@@ -77,6 +78,7 @@ export async function POST() {
     );
   }
 
+  await recordSeasonGainAfterCommit(updated.id, { xpEarned: xpGained, creditsEarned: creditsGained });
   await settleLevelProgression(prisma, auth.userId);
   await recordContractProgress(pilot.id, "explore");
 

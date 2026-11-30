@@ -1,3 +1,4 @@
+import { recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { FIGHT_PIT_BALANCE } from "@/lib/balance";
 import { panicGainOnLoss, resolvePvpBattle, simulateWinChance, type PvpPilotInput } from "@/lib/battle-engine";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
@@ -91,6 +92,9 @@ export async function POST() {
     );
   }
 
+  // Fight Pit bouts are against the house, not players: XP and net winnings
+  // count for the season, wins do not count as PvP.
+  await recordSeasonGainAfterCommit(updated.id, { xpEarned: xpReward, creditsEarned: creditsDelta });
   await settleLevelProgression(prisma, auth.userId);
   if (won) await recordContractProgress(pilot.id, "pit_win");
 

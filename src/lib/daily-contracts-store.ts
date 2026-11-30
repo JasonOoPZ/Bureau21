@@ -12,6 +12,7 @@ import {
 import { EconomyError, economyTx, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { hktDateKey } from "@/lib/hkt";
 import { prisma } from "@/lib/prisma";
+import { recordSeasonGain } from "@/lib/season-stats";
 
 /**
  * Daily contract persistence on the existing Mission table (see
@@ -25,34 +26,30 @@ function todaysRows(pilotId: string, dateKey: string): Promise<Mission[]> {
 }
 
 /**
- * Idempotently create today's contract rows. Mission has no unique
- * constraint on (pilotId, title), so creation row-locks the pilot first:
- * concurrent callers queue and re-read, so each title is inserted once.
+ * Idempotently create today's contract rows. Mission is unique on
+ * (pilotId, title), and the title carries the HKT date, so concurrent callers
+ * can all insert: `skipDuplicates` (ON CONFLICT DO NOTHING) lets exactly one
+ * row per title through and the losers' inserts become no-ops. No lock and no
+ * transaction are needed; the final read sees every winner's row.
  */
 async function ensureTodaysRows(pilotId: string, dateKey: string): Promise<Mission[]> {
   const picks = pickDailyContracts(pilotId, dateKey);
   const existing = await todaysRows(pilotId, dateKey);
-  if (missingDailyTemplates(existing, picks, dateKey).length === 0) return existing;
+  const missing = missingDailyTemplates(existing, picks, dateKey);
+  if (missing.length === 0) return existing;
 
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT "id" FROM "PilotState" WHERE "id" = ${pilotId} FOR UPDATE`;
-    const prefix = dailyContractDayPrefix(dateKey);
-    const current = await tx.mission.findMany({ where: { pilotId, title: { startsWith: prefix } } });
-    const missing = missingDailyTemplates(current, picks, dateKey);
-    if (missing.length === 0) return current;
-
-    await tx.mission.createMany({
-      data: missing.map((t) => ({
-        pilotId,
-        title: dailyContractTitle(dateKey, t.key),
-        description: t.description,
-        targetCount: t.target,
-        rewardXp: t.rewardXp,
-        rewardCredits: t.rewardCredits,
-      })),
-    });
-    return tx.mission.findMany({ where: { pilotId, title: { startsWith: prefix } } });
+  await prisma.mission.createMany({
+    data: missing.map((t) => ({
+      pilotId,
+      title: dailyContractTitle(dateKey, t.key),
+      description: t.description,
+      targetCount: t.target,
+      rewardXp: t.rewardXp,
+      rewardCredits: t.rewardCredits,
+    })),
+    skipDuplicates: true,
   });
+  return todaysRows(pilotId, dateKey);
 }
 
 /** Today's contracts for the lobby, creating them on first view of the day. */
@@ -138,6 +135,7 @@ export async function claimDailyContract(
       { credits: { increment: row.rewardCredits }, xp: { increment: row.rewardXp } }
     );
     if (!paid) throw new EconomyError("Pilot not found.", 404);
+    await recordSeasonGain(tx, pilotId, { xpEarned: row.rewardXp, creditsEarned: row.rewardCredits }, now);
 
     const view = dailyContractViews([row], pickDailyContracts(pilotId, dateKey), dateKey)[0];
     return { rewardXp: row.rewardXp, rewardCredits: row.rewardCredits, name: view?.name ?? "Daily contract" };

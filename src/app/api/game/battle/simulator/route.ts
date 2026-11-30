@@ -1,3 +1,4 @@
+import { recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
@@ -131,6 +132,10 @@ export async function POST(request: Request) {
       { status: 409 }
     );
   }
+  await recordSeasonGainAfterCommit(claimed.id, {
+    xpEarned: type === "level" ? 0 : xpGain,
+    creditsEarned: creditsGain,
+  }, now);
 
   if (leveledUp) {
     // Level-up refill: raise LF to the new max (which includes allocated HP),

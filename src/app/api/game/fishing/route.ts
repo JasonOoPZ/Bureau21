@@ -1,3 +1,4 @@
+import { recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { FISHING_BALANCE, pickWeighted } from "@/lib/balance";
 import { adjustCatchRoll } from "@/lib/course-effects";
 import { getCoursePoints } from "@/lib/course-progress";
@@ -49,6 +50,7 @@ export async function POST() {
     );
   }
 
+  await recordSeasonGainAfterCommit(updated.id, { creditsEarned: catchValue });
   await recordContractProgress(pilot.id, "fish");
 
   return NextResponse.json({

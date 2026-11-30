@@ -1,3 +1,4 @@
+import { recordSeasonGainAfterCommit } from "@/lib/season-stats";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { pilotHasGodCard } from "@/lib/item-data";
@@ -99,6 +100,7 @@ export async function POST(request: Request) {
       { status: 429 }
     );
   }
+  await recordSeasonGainAfterCommit(paid.id, { xpEarned: job.xpReward, creditsEarned: job.creditReward }, now);
 
   // Level-ups (and their stat points) are awarded by a compare-and-swap on level.
   const settled = await settleLevelProgression(prisma, auth.userId);
