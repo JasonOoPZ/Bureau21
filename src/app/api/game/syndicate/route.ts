@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
+import { isUniqueViolation } from "@/lib/prisma-errors";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -79,16 +80,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "That name or tag is already taken." }, { status: 400 });
   }
 
-  const syndicate = await prisma.syndicate.create({
-    data: {
-      name,
-      tag: tag.toUpperCase(),
-      description: description ?? "",
-      leaderId: pilot.id,
-      members: { create: { pilotId: pilot.id, role: "leader" } },
-    },
-    include: { members: true },
-  });
+  // The checks above are friendly early exits; the unique constraints on
+  // name, tag and membership are the real guard against a parallel request.
+  try {
+    const syndicate = await prisma.syndicate.create({
+      data: {
+        name,
+        tag: tag.toUpperCase(),
+        description: description ?? "",
+        leaderId: pilot.id,
+        members: { create: { pilotId: pilot.id, role: "leader" } },
+      },
+      include: { members: true },
+    });
 
-  return NextResponse.json({ syndicate });
+    return NextResponse.json({ syndicate });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return NextResponse.json(
+        { error: "That name or tag is already taken, or you are already in a syndicate." },
+        { status: 400 }
+      );
+    }
+    throw error;
+  }
 }

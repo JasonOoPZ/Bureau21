@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
+import { isUniqueViolation } from "@/lib/prisma-errors";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -33,9 +34,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "No syndicate found with that tag." }, { status: 404 });
   }
 
-  await prisma.syndicateMember.create({
-    data: { syndicateId: syndicate.id, pilotId: pilot.id, role: "member" },
-  });
+  try {
+    await prisma.syndicateMember.create({
+      data: { syndicateId: syndicate.id, pilotId: pilot.id, role: "member" },
+    });
+  } catch (error) {
+    // A parallel join (or create) claimed this pilot's membership first.
+    if (isUniqueViolation(error)) {
+      return NextResponse.json({ error: "Leave your current syndicate first." }, { status: 400 });
+    }
+    throw error;
+  }
 
   return NextResponse.json({ success: true, syndicate });
 }
