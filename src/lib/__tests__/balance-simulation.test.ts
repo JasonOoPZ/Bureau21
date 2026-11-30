@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolvePvpBattle } from "@/lib/battle-engine";
-import { referencePilot } from "@/lib/fight-pit";
+import { pitEntryFee, pitOpponent, pitPurse, referencePilot } from "@/lib/fight-pit";
 import type { Rng } from "@/lib/secure-random";
 
 /**
@@ -87,6 +87,23 @@ describe("PvP balance simulation (seeded, 10k fights per matchup)", () => {
       [20, 20],
       [30, 30],
     ].map(([a, d]) => ({ attacker: a, defender: d, ...simulate(a, d) }));
-    process.stdout.write(`${JSON.stringify(rows, null, 1)}\n`);
+    process.stdout.write(`${JSON.stringify(rows)}\n`);
+
+    // Fight Pit: win rate against each opponent offset, and net credits per fight.
+    for (const level of [1, 10]) {
+      const offsets = [-2, -1, 0, 1, 2].map((offset) => Math.max(1, level + offset));
+      const winRates = offsets.map((opp) => {
+        const rng = mulberry32(SEED);
+        let wins = 0;
+        for (let i = 0; i < FIGHTS; i++) {
+          if (resolvePvpBattle(referencePilot(level), pitOpponent(opp), undefined, undefined, rng).winner === "attacker") wins++;
+        }
+        return wins / FIGHTS;
+      });
+      const fee = pitEntryFee(level);
+      const netPerFight =
+        offsets.reduce((sum, opp, i) => sum + winRates[i] * pitPurse(opp) - (1 - winRates[i]) * fee, 0) / offsets.length;
+      process.stdout.write(`${JSON.stringify({ pitLevel: level, offsets, winRates, fee, netPerFight })}\n`);
+    }
   });
 });
