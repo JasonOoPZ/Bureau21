@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { GYM_TRAINING } from "@/lib/balance";
 import { GAME_CONSTANTS } from "@/lib/constants";
 
 interface TrainingOption {
@@ -44,10 +45,10 @@ interface Props {
 }
 
 const TRAINING_DATA = {
-  strength: { label: "Strength", description: "ATK/DEF power", icon: "💪", cost: 8, gain: 0.3 },
-  speed: { label: "Speed", description: "Turn order advantage", icon: "⚡", cost: 8, gain: 0.3 },
-  endurance: { label: "Endurance", description: "Long-fight resilience + energy pool", icon: "🛡️", cost: 5, gain: 0.02 },
-  panic_control: { label: "Panic Control", description: "Reduce panic buildup", icon: "🧘", cost: 10, gain: -0.05 },
+  strength: { ...GYM_TRAINING.strength, description: "ATK/DEF power", icon: "💪" },
+  speed: { ...GYM_TRAINING.speed, description: "First strike + dodge chance", icon: "⚡" },
+  endurance: { ...GYM_TRAINING.endurance, description: "Gym energy pool", icon: "🛡️" },
+  panic_control: { ...GYM_TRAINING.panic_control, description: "Fewer crits taken", icon: "🧘" },
 } as const;
 
 /* ─── Helpers ─────────────────────────────────────────────────────────── */

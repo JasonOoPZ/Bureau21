@@ -14,7 +14,6 @@ const STATS = [
   { key: "strength", label: "Strength", color: "text-red-400" },
   { key: "speed", label: "Speed", color: "text-cyan-400" },
   { key: "endurance", label: "Endurance", color: "text-amber-400" },
-  { key: "panic", label: "Panic", color: "text-purple-400" },
   { key: "confidence", label: "Confidence (max 50)", color: "text-yellow-400" },
 ] as const;
 
