@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { FISHING_BALANCE, pickWeighted } from "@/lib/balance";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
@@ -6,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
-const MOTIVATION_COST = 10;
+const MOTIVATION_COST = FISHING_BALANCE.MOTIVATION_COST;
 
 export async function POST() {
   const session = await getServerSession(authOptions);
@@ -19,29 +20,13 @@ export async function POST() {
   const spend = planMotivationSpend(pilot, MOTIVATION_COST);
 
   if (spend.available < MOTIVATION_COST) {
-    return NextResponse.json({ error: "Need 10 motivation to fish." }, { status: 400 });
+    return NextResponse.json({ error: `Need ${MOTIVATION_COST} motivation to fish.` }, { status: 400 });
   }
 
-  const roll = Math.random();
-  let catchName: string;
-  let catchValue: number;
-  let rarity: string;
-
-  if (roll < 0.01) {
-    catchName = "Void Leviathan Fragment"; catchValue = 500; rarity = "legendary";
-  } else if (roll < 0.05) {
-    catchName = "Prismatic Eel"; catchValue = 150; rarity = "rare";
-  } else if (roll < 0.12) {
-    catchName = "Nebula Jellyfish"; catchValue = 80; rarity = "uncommon";
-  } else if (roll < 0.25) {
-    catchName = "Astral Carp"; catchValue = 40; rarity = "common";
-  } else if (roll < 0.45) {
-    catchName = "Drift Minnow"; catchValue = 15; rarity = "common";
-  } else if (roll < 0.70) {
-    catchName = "Space Plankton"; catchValue = 5; rarity = "junk";
-  } else {
-    catchName = "Nothing"; catchValue = 0; rarity = "miss";
-  }
+  const caught = pickWeighted(FISHING_BALANCE.CATCHES, Math.random());
+  const catchName = caught.name;
+  const catchValue = caught.credits;
+  const rarity = caught.rarity;
 
   // Compare-and-swap on the motivation snapshot: N parallel casts computed
   // from the same snapshot pay for, and land, exactly one.
