@@ -8,13 +8,14 @@ import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { secureRandom } from "@/lib/secure-random";
 import { NextResponse } from "next/server";
 
 const MOTIVATION_COST = MINING_BALANCE.MOTIVATION_COST;
 
 /** Uniform integer in [min, max]. */
 function rollBetween(min: number, max: number): number {
-  return min + Math.floor(Math.random() * (max - min + 1));
+  return min + Math.floor(secureRandom() * (max - min + 1));
 }
 
 export async function POST() {
@@ -31,7 +32,7 @@ export async function POST() {
     return NextResponse.json({ error: `Need ${MOTIVATION_COST} motivation to mine.` }, { status: 400 });
   }
 
-  const found = pickWeighted(MINING_BALANCE.FINDS, Math.random());
+  const found = pickWeighted(MINING_BALANCE.FINDS, secureRandom());
   const baseOre = rollBetween(MINING_BALANCE.ORE_MIN, MINING_BALANCE.ORE_MAX) + found.ore;
   // Asteroid Mining course: up to +10% ore at mastery (#14), on #18's rebalanced yield.
   const totalOre = mineOreYield(baseOre, await getCoursePoints(pilot.id, "asteroid_mining"));

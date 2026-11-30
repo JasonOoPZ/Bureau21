@@ -8,6 +8,7 @@ import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { secureRandom } from "@/lib/secure-random";
 import { NextResponse } from "next/server";
 
 const MOTIVATION_COST = FISHING_BALANCE.MOTIVATION_COST;
@@ -28,7 +29,7 @@ export async function POST() {
 
   // #18's rebalanced catch table (read low-is-rare by pickWeighted); the Void
   // Fishing course (#14) shifts the roll up to 10% toward the rare end.
-  const roll = adjustCatchRoll(Math.random(), await getCoursePoints(pilot.id, "void_fishing"));
+  const roll = adjustCatchRoll(secureRandom(), await getCoursePoints(pilot.id, "void_fishing"));
   const caught = pickWeighted(FISHING_BALANCE.CATCHES, roll);
   const catchName = caught.name;
   const catchValue = caught.credits;

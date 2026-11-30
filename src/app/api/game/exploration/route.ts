@@ -8,6 +8,7 @@ import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { secureRandom } from "@/lib/secure-random";
 import { NextResponse } from "next/server";
 
 const MOTIVATION_COST = EXPLORATION_BALANCE.MOTIVATION_COST;
@@ -44,7 +45,7 @@ export async function POST() {
   }
 
   // Random exploration event (table in EXPLORATION_BALANCE).
-  const rolled = pickWeighted(EXPLORATION_BALANCE.EVENTS, Math.random());
+  const rolled = pickWeighted(EXPLORATION_BALANCE.EVENTS, secureRandom());
   const event = EVENT_TEXT[rolled.key].text;
   const eventType = EVENT_TEXT[rolled.key].type;
   const creditsGained = rolled.credits;
