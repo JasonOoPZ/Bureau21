@@ -95,7 +95,7 @@ export function WatchlistClient({ initialEntries }: Props) {
           onChange={(e) => setAddCallsign(e.target.value)}
           placeholder="Add pilot by callsign..."
           maxLength={40}
-          className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+          className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder:text-slate-500 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
         />
         <button
           type="submit"
@@ -138,8 +138,8 @@ export function WatchlistClient({ initialEntries }: Props) {
                     <Link href={`/pilot/${entry.targetPilot.userId}`} className="text-cyan-400 hover:text-cyan-300 font-semibold">
                       {entry.targetPilot.callsign}
                     </Link>
-                    <span className="ml-2 text-slate-600">Lv {entry.targetPilot.level}</span>
-                    <span className="ml-1 text-slate-700">{entry.targetPilot.gender === "male" ? "♂" : entry.targetPilot.gender === "female" ? "♀" : ""}</span>
+                    <span className="ml-2 text-slate-400">Lv {entry.targetPilot.level}</span>
+                    <span className="ml-1 text-slate-400">{entry.targetPilot.gender === "male" ? "♂" : entry.targetPilot.gender === "female" ? "♀" : ""}</span>
                   </td>
                   <td className="px-3 py-2 text-center">
                     <button

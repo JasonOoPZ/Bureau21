@@ -143,7 +143,7 @@ export function BattleSettingsClient({ initial }: Props) {
           <div className="bg-red-500 transition-all" style={{ width: `${atkSplit}%` }} />
           <div className="bg-emerald-500 transition-all" style={{ width: `${100 - atkSplit}%` }} />
         </div>
-        <div className="flex justify-between text-[9px] text-slate-600">
+        <div className="flex justify-between text-[11px] text-slate-400">
           <span>Attack ({atkSplit}%)</span>
           <span>Defense ({100 - atkSplit}%)</span>
         </div>

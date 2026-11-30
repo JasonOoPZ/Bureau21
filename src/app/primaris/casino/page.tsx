@@ -470,7 +470,7 @@ export default async function CasinoPage() {
                   <p className="text-slate-400 text-xs leading-relaxed">{game.tagline}</p>
                   <div className="mt-2 text-amber-400 text-xs font-bold">{game.odds}</div>
                 </div>
-                <div className="text-slate-600 group-hover:text-red-500 text-xl transition-colors">→</div>
+                <div className="text-slate-400 group-hover:text-red-500 text-xl transition-colors">→</div>
               </Link>
             ))}
           </div>
@@ -508,7 +508,7 @@ export default async function CasinoPage() {
                 </svg>
                 <p className="text-[10px] text-amber-500/70 uppercase tracking-wider font-semibold">Casino Revenue</p>
                 <p className="text-xl font-black text-amber-400 font-mono mt-1">{casinoRevenue.toLocaleString("en-US")} ₡</p>
-                <p className="text-[9px] text-slate-600 mt-0.5">All-time house earnings</p>
+                <p className="text-[11px] text-slate-400 mt-0.5">All-time house earnings</p>
               </div>
               <div className="relative overflow-hidden rounded-lg border border-red-900/40 bg-gradient-to-br from-red-950/30 to-black/40 p-4 text-center">
                 <svg className="absolute -right-1 -bottom-1 w-10 h-10 opacity-[0.08]" viewBox="0 0 40 40" fill="none">
@@ -520,10 +520,10 @@ export default async function CasinoPage() {
                 {highRoller ? (
                   <>
                     <p className="text-base font-black text-red-300 mt-1">{highRoller.callsign}</p>
-                    <p className="text-[10px] text-slate-600 font-mono">{highRoller.wagered.toLocaleString("en-US")} ₡ wagered</p>
+                    <p className="text-[10px] text-slate-400 font-mono">{highRoller.wagered.toLocaleString("en-US")} ₡ wagered</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-600 mt-2">No bets yet</p>
+                  <p className="text-xs text-slate-400 mt-2">No bets yet</p>
                 )}
               </div>
               <div className="relative overflow-hidden rounded-lg border border-purple-900/40 bg-gradient-to-br from-purple-950/30 to-black/40 p-4 text-center">
@@ -535,17 +535,17 @@ export default async function CasinoPage() {
                 {biggestLoser && biggestLoser.net < 0 ? (
                   <>
                     <p className="text-base font-black text-purple-300 mt-1">{biggestLoser.callsign}</p>
-                    <p className="text-[10px] text-slate-600 font-mono">{Math.abs(biggestLoser.net).toLocaleString("en-US")} ₡ lost</p>
+                    <p className="text-[10px] text-slate-400 font-mono">{Math.abs(biggestLoser.net).toLocaleString("en-US")} ₡ lost</p>
                   </>
                 ) : (
-                  <p className="text-xs text-slate-600 mt-2">No losses yet</p>
+                  <p className="text-xs text-slate-400 mt-2">No losses yet</p>
                 )}
               </div>
             </div>
             {/* Bottom line */}
             <div className="flex items-center gap-2 justify-center">
               <svg width="60" height="4" viewBox="0 0 60 4" className="opacity-20"><line x1="0" y1="2" x2="60" y2="2" stroke="#ef4444" strokeWidth="0.5" strokeDasharray="2 3" /></svg>
-              <p className="text-[9px] text-slate-600 italic">All figures public. The house always keeps score.</p>
+              <p className="text-[11px] text-slate-400 italic">All figures public. The house always keeps score.</p>
               <svg width="60" height="4" viewBox="0 0 60 4" className="opacity-20"><line x1="0" y1="2" x2="60" y2="2" stroke="#ef4444" strokeWidth="0.5" strokeDasharray="2 3" /></svg>
             </div>
           </div>
@@ -576,7 +576,7 @@ export default async function CasinoPage() {
                   <p className="text-[10px] text-slate-500">Wins / Losses</p>
                   <p className="text-sm font-mono">
                     <span className="text-emerald-400 font-bold">{stats.wins}</span>
-                    <span className="text-slate-600"> / </span>
+                    <span className="text-slate-400"> / </span>
                     <span className="text-red-400 font-bold">{stats.losses}</span>
                   </p>
                 </div>

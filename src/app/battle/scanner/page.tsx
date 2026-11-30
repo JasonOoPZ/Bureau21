@@ -53,7 +53,7 @@ export default async function ScannerPage() {
                 <p className="text-[11px] text-slate-500">Long-Range Pilot Detection & Analysis Array</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-600">Mode</div>
+                <div className="text-[10px] uppercase tracking-widest text-slate-400">Mode</div>
                 <div className="text-sm font-bold text-emerald-400">Scanning</div>
               </div>
             </div>

@@ -143,3 +143,6 @@ prisma/*.db
 prisma/*.db-journal
 prisma/*.db-wal
 prisma/*.db-shm
+
+# Local copies of source art for scripts/build-game-assets.mjs
+.asset-src/

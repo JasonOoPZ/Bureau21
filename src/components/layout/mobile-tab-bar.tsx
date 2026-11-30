@@ -42,7 +42,7 @@ function TabIcon({ name }: { name: MobileTabIcon | "more" }) {
 }
 
 const TAB_CLASS =
-  "flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70";
+  "flex min-h-[44px] min-w-[44px] flex-1 flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70";
 
 /**
  * Bottom tab bar for in-game pages below the lg breakpoint, where the top nav
@@ -88,7 +88,7 @@ export function MobileTabBar({ isAdmin, quicklinks }: MobileTabBarProps) {
       <nav
         aria-label="Primary"
         data-mobile-tab-bar
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-black/95 px-2 pt-1 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-edge bg-backdrop/95 px-2 pt-1 backdrop-blur lg:hidden"
         style={{ paddingBottom: "max(0.25rem, env(safe-area-inset-bottom))" }}
       >
         <ul className="mx-auto flex max-w-lg items-stretch gap-1">
@@ -99,7 +99,7 @@ export function MobileTabBar({ isAdmin, quicklinks }: MobileTabBarProps) {
                 <Link
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
-                  className={`${TAB_CLASS} ${active ? "text-cyan-300" : "text-slate-400 hover:text-slate-200"}`}
+                  className={`${TAB_CLASS} ${active ? "text-accent" : "text-ink-muted hover:text-ink"}`}
                 >
                   <TabIcon name={tab.icon} />
                   <span>{tab.label}</span>
@@ -114,7 +114,7 @@ export function MobileTabBar({ isAdmin, quicklinks }: MobileTabBarProps) {
               aria-haspopup="dialog"
               aria-expanded={sheetOpen}
               aria-controls="mobile-more-sheet"
-              className={`${TAB_CLASS} ${moreActive ? "text-cyan-300" : "text-slate-400 hover:text-slate-200"}`}
+              className={`${TAB_CLASS} ${moreActive ? "text-accent" : "text-ink-muted hover:text-ink"}`}
             >
               <TabIcon name="more" />
               <span>More</span>
@@ -132,16 +132,16 @@ export function MobileTabBar({ isAdmin, quicklinks }: MobileTabBarProps) {
           // A click on the backdrop lands on the <dialog> element itself.
           if (event.target === event.currentTarget) closeSheet();
         }}
-        className="m-0 mt-auto max-h-[80dvh] overscroll-contain w-full max-w-none overflow-y-auto rounded-t-2xl border border-b-0 border-slate-700 bg-[#0a0d11] p-0 text-slate-200 backdrop:bg-black/70"
+        className="m-0 mt-auto max-h-[80dvh] overscroll-contain w-full max-w-none overflow-y-auto rounded-t-panel border border-b-0 border-edge-strong bg-surface-raised p-0 text-ink backdrop:bg-black/70"
       >
-        <div className="sticky top-0 flex items-center justify-between border-b border-slate-800 bg-[#0a0d11] px-4 py-2">
-          <h2 id="mobile-more-title" className="font-display text-sm uppercase tracking-[0.2em] text-cyan-300">
+        <div className="sticky top-0 flex items-center justify-between border-b border-edge bg-surface-raised px-4 py-2">
+          <h2 id="mobile-more-title" className="font-display text-sm uppercase tracking-[0.2em] text-accent">
             All destinations
           </h2>
           <button
             type="button"
             onClick={closeSheet}
-            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-slate-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             <span aria-hidden="true">✕</span>
             <span className="sr-only">Close menu</span>
@@ -159,10 +159,10 @@ export function MobileTabBar({ isAdmin, quicklinks }: MobileTabBarProps) {
                   href={link.href}
                   onClick={closeSheet}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-[44px] items-center rounded-md border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 ${
+                  className={`flex min-h-[44px] items-center rounded-control border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 ${
                     active
-                      ? "border-cyan-700/60 bg-cyan-950/40 text-cyan-200"
-                      : "border-slate-800 bg-slate-900/40 text-slate-300 hover:border-slate-600 hover:text-white"
+                      ? "border-accent/50 bg-accent/10 text-accent"
+                      : "border-edge bg-surface-sunken/60 text-ink-muted hover:border-edge-strong hover:text-ink"
                   }`}
                 >
                   {link.label}

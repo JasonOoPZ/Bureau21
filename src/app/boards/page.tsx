@@ -5,6 +5,7 @@ import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
+import { Panel } from "@/components/ui/panel";
 
 const BOARD_SECTIONS = [
   {
@@ -55,24 +56,29 @@ export default async function BoardsPage() {
       <TopBar session={session} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-4">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">Message Boards</span>
-          </div>
+          <Panel as="nav" padding="none" aria-label="Breadcrumb" className="flex items-center gap-2 px-4">
+            <Link
+              href="/lobby"
+              className="inline-flex min-h-[44px] items-center rounded-chip text-[12px] text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            >
+              ← Lobby
+            </Link>
+            <span aria-hidden="true" className="text-ink-faint">/</span>
+            <span className="text-[12px] font-semibold text-accent">Message Boards</span>
+          </Panel>
 
           <PixelBanner scene="boards" title="Message Boards" subtitle="Bureau 21 network communications hub" />
 
           {BOARD_SECTIONS.map((section) => (
-            <div key={section.header} className="rounded-lg border border-slate-800 bg-[#0a0d11] overflow-hidden">
+            <Panel key={section.header} padding="none" className="overflow-hidden">
               {/* Section Header */}
-              <div className="flex items-center justify-between bg-[#0d1117] border-b border-slate-800 px-4 py-2.5">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-cyan-400">
+              <div className="flex items-center justify-between border-b border-edge bg-surface-raised/60 px-4 py-2.5">
+                <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-accent">
                   {section.header}
                 </span>
-                <div className="flex gap-8 text-[10px] uppercase tracking-wider text-slate-600">
-                  <span className="w-16 text-right">Topics</span>
-                  <span className="w-16 text-right">Posts</span>
+                <div className="flex gap-4 text-[11px] uppercase tracking-wider text-ink-faint sm:gap-8">
+                  <span className="w-12 text-right sm:w-16">Topics</span>
+                  <span className="w-12 text-right sm:w-16">Posts</span>
                 </div>
               </div>
 
@@ -83,25 +89,30 @@ export default async function BoardsPage() {
                   <Link
                     key={board.slug}
                     href={`/boards/${board.slug}`}
-                    className={`flex items-center gap-3 px-4 py-3 transition hover:bg-slate-800/40 group ${
-                      idx < section.boards.length - 1 ? "border-b border-slate-800/50" : ""
+                    className={`group flex min-h-[44px] items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60 ${
+                      idx < section.boards.length - 1 ? "border-b border-edge/60" : ""
                     }`}
                   >
-                    <div className="text-2xl w-8 text-center shrink-0">{board.icon}</div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[13px] font-semibold text-slate-200 group-hover:text-cyan-300 transition-colors">
+                    <div
+                      aria-hidden="true"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control border border-edge bg-surface-sunken text-xl transition-colors group-hover:border-accent/40"
+                    >
+                      {board.icon}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-semibold text-ink transition-colors group-hover:text-accent">
                         {board.name}
                       </div>
-                      <div className="text-[11px] text-slate-500 leading-tight">{board.desc}</div>
+                      <div className="text-[12px] leading-tight text-ink-muted">{board.desc}</div>
                     </div>
-                    <div className="flex gap-8 shrink-0">
-                      <span className="w-16 text-right text-[12px] font-mono text-slate-400">{topicCount.toLocaleString("en-US")}</span>
-                      <span className="w-16 text-right text-[12px] font-mono text-slate-500">{topicCount.toLocaleString("en-US")}</span>
+                    <div className="flex shrink-0 gap-4 sm:gap-8">
+                      <span className="w-12 text-right font-mono text-[12px] tabular-nums text-ink sm:w-16">{topicCount.toLocaleString("en-US")}</span>
+                      <span className="w-12 text-right font-mono text-[12px] tabular-nums text-ink-muted sm:w-16">{topicCount.toLocaleString("en-US")}</span>
                     </div>
                   </Link>
                 );
               })}
-            </div>
+            </Panel>
           ))}
         </div>
       </main>

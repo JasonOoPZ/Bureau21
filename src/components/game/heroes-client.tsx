@@ -12,7 +12,14 @@ import {
   heroXpForLevel,
   type HeroTemplate,
 } from "@/lib/hero-data";
+import { springs } from "@/lib/motion-tokens";
+import { motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
+import { useMotionPreference } from "@/components/auth/use-motion-preference";
+import { ActionButton } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
+import { SectionHeader } from "@/components/ui/section-header";
+import { MechaPortrait } from "./mecha-portrait";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -68,6 +75,16 @@ function formatMs(ms: number) {
   return `${s}s`;
 }
 
+function formatBonus(template: HeroTemplate, level: number): string {
+  const bonusVal = heroEffectiveBonus(template, level);
+  const bonusLabel = BONUS_LABELS[template.bonusType];
+  if (template.bonusType === "speed_flat") return `+${bonusVal.toFixed(1)} ${bonusLabel}`;
+  if (template.bonusType === "confidence_flat") return `+${bonusVal.toFixed(0)} ${bonusLabel}`;
+  return `+${bonusVal.toFixed(1)}% ${bonusLabel}`;
+}
+
+const RARITY_ODDS = { common: "60%", rare: "28%", epic: "10%", legendary: "2%" } as const;
+
 // ─── Single hero card ─────────────────────────────────────────────────────────
 
 function HeroCard({
@@ -87,122 +104,111 @@ function HeroCard({
   const rd = RARITY_DISPLAY[template.rarity];
   const xpNeeded = heroXpForLevel(record.level);
   const xpPct = record.level >= HERO_MAX_LEVEL ? 100 : Math.min(100, Math.round((record.xp / xpNeeded) * 100));
-  const bonusVal = heroEffectiveBonus(template, record.level);
-  const bonusLabel = BONUS_LABELS[template.bonusType];
-  const bonusStr =
-    template.bonusType === "speed_flat"
-      ? `+${bonusVal.toFixed(1)} ${bonusLabel}`
-      : template.bonusType === "confidence_flat"
-      ? `+${bonusVal.toFixed(0)} ${bonusLabel}`
-      : `+${bonusVal.toFixed(1)}% ${bonusLabel}`;
+  const bonusStr = formatBonus(template, record.level);
 
   const canActivate = !record.active && activeCount < HERO_MAX_ACTIVE;
   const isToggling = toggling === record.id;
 
   return (
-    <div
-      className={`rounded-lg border p-3 bg-black/40 flex flex-col gap-2 transition-all ${
-        record.active ? `${rd.border} shadow-sm` : "border-slate-800"
-      }`}
+    <article
+      className={`ui-panel rarity-${template.rarity} flex flex-col gap-3 p-3 ${record.active ? "rarity-border ui-panel--glow" : ""}`}
+      style={record.active ? ({ "--panel-tone": "var(--rarity)" } as React.CSSProperties) : undefined}
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-2xl">{template.icon}</span>
-          <div>
-            <p className={`font-semibold text-sm leading-tight ${rd.color}`}>{template.name}</p>
-            <p className="text-xs text-slate-500">{template.soul} · {template.hull}</p>
-          </div>
+      <div className="flex items-start gap-3">
+        <MechaPortrait slug={template.slug} rarity={template.rarity} alt="" size="md" />
+        <div className="min-w-0 flex-1">
+          <span className="rarity-chip inline-block px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider">
+            {rd.label}
+          </span>
+          <h3 className="mt-1 text-sm font-semibold leading-tight rarity-text">{template.name}</h3>
+          <p className="mt-0.5 text-[11px] text-ink-faint">{template.soul} · {template.hull}</p>
+          <p className="mt-1.5 font-mono text-[12px] text-success">{bonusStr}</p>
         </div>
-        <span className={`text-xs px-1.5 py-0.5 rounded ${rd.badge} shrink-0`}>
-          {rd.label}
-        </span>
       </div>
 
       {/* Level + XP */}
       <div>
-        <div className="flex justify-between text-xs text-slate-400 mb-1">
+        <div className="mb-1 flex justify-between text-[11px] text-ink-muted">
           <span>Lvl {record.level}{record.level >= HERO_MAX_LEVEL ? " (MAX)" : ""}</span>
-          <span>
+          <span className="tabular-nums">
             {record.level >= HERO_MAX_LEVEL ? "MAX" : `${record.xp} / ${xpNeeded} XP`}
           </span>
         </div>
-        <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-          <div
-            className={`h-full rounded-full transition-all ${
-              template.rarity === "legendary"
-                ? "bg-amber-500"
-                : template.rarity === "epic"
-                ? "bg-purple-500"
-                : template.rarity === "rare"
-                ? "bg-cyan-500"
-                : "bg-slate-500"
-            }`}
-            style={{ width: `${xpPct}%` }}
-          />
+        <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
+          <div className="rarity-bar h-full rounded-full transition-all" style={{ width: `${xpPct}%` }} />
         </div>
       </div>
 
-      {/* Bonus */}
-      <p className="text-xs text-emerald-400 font-mono">{bonusStr}</p>
-
       {/* Toggle button */}
-      <button
+      <ActionButton
         onClick={() => onToggle(record.id, !record.active)}
         disabled={isToggling || (!record.active && !canActivate)}
-        className={`mt-auto text-xs px-3 py-1.5 rounded border transition-colors ${
-          record.active
-            ? "bg-slate-800 border-slate-600 text-slate-300 hover:bg-red-900/40 hover:border-red-700 hover:text-red-300"
-            : canActivate
-            ? "bg-slate-800 border-slate-600 text-slate-300 hover:bg-emerald-900/40 hover:border-emerald-700 hover:text-emerald-300"
-            : "opacity-40 cursor-not-allowed bg-slate-900 border-slate-800 text-slate-600"
-        }`}
+        variant={record.active ? "danger" : "secondary"}
+        size="sm"
+        block
+        className="mt-auto"
       >
         {isToggling ? "…" : record.active ? "Deactivate" : activeCount >= HERO_MAX_ACTIVE ? "Squad Full" : "Activate"}
-      </button>
-    </div>
+      </ActionButton>
+    </article>
   );
 }
 
 // ─── Pack reveal card ─────────────────────────────────────────────────────────
 
 function PackReveal({ result, onDismiss }: { result: PackResult; onDismiss: () => void }) {
+  const reduceMotion = useMotionPreference();
   const rd = RARITY_DISPLAY[result.template.rarity];
-  const bonusVal = heroEffectiveBonus(result.template, 1);
-  const bonusLabel = BONUS_LABELS[result.template.bonusType];
-  const bonusStr =
-    result.template.bonusType === "speed_flat"
-      ? `+${bonusVal.toFixed(1)} ${bonusLabel}`
-      : result.template.bonusType === "confidence_flat"
-      ? `+${bonusVal.toFixed(0)} ${bonusLabel}`
-      : `+${bonusVal.toFixed(1)}% ${bonusLabel}`;
+  const bonusStr = formatBonus(result.template, 1);
+
+  // Escape closes; Confirm is the only control, so Tab stays on it.
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onDismiss();
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+    }
+  }
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-      <div
-        className={`rounded-2xl border-2 ${rd.border} bg-[#0a0d11] p-6 max-w-xs w-full text-center animate-fade-in shadow-2xl`}
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pack-reveal-title"
+        onKeyDown={handleKeyDown}
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.92, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={reduceMotion ? { duration: 0 } : springs.gentle}
+        className={`ui-panel ui-panel--raised ui-panel--glow rarity-${result.template.rarity} rarity-border w-full max-w-xs p-6 text-center`}
+        style={{ "--panel-tone": "var(--rarity)" } as React.CSSProperties}
       >
-        <p className="text-xs uppercase tracking-widest text-slate-500 mb-4">
+        <p className="mb-4 text-[11px] uppercase tracking-widest text-ink-faint">
           {result.isNew ? "New Mecha Acquired!" : "Duplicate — Bonus XP Awarded"}
         </p>
-        <span className="text-6xl block mb-3">{result.template.icon}</span>
-        <h2 className={`text-xl font-bold mb-1 ${rd.color}`}>{result.template.name}</h2>
-        <p className="text-sm text-slate-400 mb-1">{result.template.soul} · {result.template.hull}</p>
-        <span className={`inline-block text-xs px-2 py-0.5 rounded ${rd.badge} mb-3`}>{rd.label}</span>
-        <p className="text-sm text-slate-400 italic mb-3">&ldquo;{result.template.description}&rdquo;</p>
-        <p className="text-emerald-400 font-mono text-sm mb-4">
+        <MechaPortrait
+          slug={result.template.slug}
+          rarity={result.template.rarity}
+          alt=""
+          size="lg"
+          className="mx-auto mb-4"
+        />
+        <h2 id="pack-reveal-title" className="mb-1 text-xl font-bold rarity-text">{result.template.name}</h2>
+        <p className="mb-2 text-sm text-ink-muted">{result.template.soul} · {result.template.hull}</p>
+        <span className="rarity-chip mb-3 inline-block px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider">{rd.label}</span>
+        <p className="mb-3 text-sm italic text-ink-muted">&ldquo;{result.template.description}&rdquo;</p>
+        <p className="mb-4 font-mono text-sm text-success">
           {bonusStr} per level
         </p>
         {!result.isNew && (
-          <p className="text-amber-400 text-xs mb-4">+{result.xpGain} XP added to existing mecha</p>
+          <p className="mb-4 text-[12px] text-warning">+{result.xpGain} XP added to existing mecha</p>
         )}
-        <button
-          onClick={onDismiss}
-          className="w-full py-2 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 hover:bg-slate-700 transition-colors text-sm"
-        >
+        <ActionButton variant="primary" block onClick={onDismiss} autoFocus>
           Confirm
-        </button>
-      </div>
+        </ActionButton>
+      </motion.div>
     </div>
   );
 }
@@ -286,82 +292,83 @@ export default function HeroesClient({
     }
   }, []);
 
+  const freeOnCooldown = packUsed && cooldownMs > 0;
+
   return (
     <div className="space-y-6">
       {/* ── Pack Depot ─────────────────────────────────────────────── */}
-      <section>
-        <h2 className="text-xs uppercase tracking-widest text-slate-500 mb-3">Pack Depot</h2>
+      <section aria-labelledby="pack-depot-title" className="space-y-3">
+        <SectionHeader id="pack-depot-title" level={2} eyebrow="Recruitment" title="Pack Depot" />
         <div className="grid gap-3 sm:grid-cols-2">
           {/* Free Pack */}
-          <div className="rounded-xl border border-slate-700 bg-black/40 p-4 flex flex-col gap-3">
+          <Panel variant="accent" glow className="flex flex-col gap-3">
             <div>
-              <p className="font-semibold text-slate-200 text-sm">Daily Free Pack</p>
-              <p className="text-xs text-slate-500 mt-0.5">1 free pack every {PACK_FREE_COOLDOWN_HOURS}h</p>
+              <h3 className="text-sm font-semibold text-ink">Daily Free Pack</h3>
+              <p className="mt-0.5 text-[12px] text-ink-faint">1 free pack every {PACK_FREE_COOLDOWN_HOURS}h</p>
             </div>
-            {packUsed && cooldownMs > 0 ? (
-              <p className="text-xs text-amber-400 font-mono">Ready in {formatMs(cooldownMs)}</p>
+            {freeOnCooldown ? (
+              <p className="font-mono text-[12px] text-warning">Ready in {formatMs(cooldownMs)}</p>
             ) : (
-              <p className="text-xs text-emerald-400">Ready!</p>
+              <p className="text-[12px] text-success">Ready!</p>
             )}
-            <button
+            <ActionButton
+              variant="primary"
               onClick={() => ripPack("free")}
-              disabled={
-                (packUsed && cooldownMs > 0) ||
-                ripLoading !== null ||
-                heroes.length >= 15
-              }
-              className="text-sm px-4 py-2 rounded-lg border border-cyan-700 bg-cyan-900/30 text-cyan-300 hover:bg-cyan-900/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              disabled={freeOnCooldown || ripLoading !== null || heroes.length >= 15}
+              loading={ripLoading === "free"}
+              loadingLabel="Opening…"
             >
-              {ripLoading === "free" ? "Opening…" : "Rip Free Pack"}
-            </button>
-          </div>
+              Rip Free Pack
+            </ActionButton>
+          </Panel>
 
           {/* Credit Pack */}
-          <div className="rounded-xl border border-slate-700 bg-black/40 p-4 flex flex-col gap-3">
+          <Panel variant="warning" className="flex flex-col gap-3">
             <div>
-              <p className="font-semibold text-slate-200 text-sm">Credit Pack</p>
-              <p className="text-xs text-slate-500 mt-0.5">{PACK_CREDIT_COST} cr per pull</p>
+              <h3 className="text-sm font-semibold text-ink">Credit Pack</h3>
+              <p className="mt-0.5 text-[12px] text-ink-faint">{PACK_CREDIT_COST} cr per pull</p>
             </div>
-            <p className="text-xs text-slate-400">Balance: <span className="text-amber-300">{credits} cr</span></p>
-            <button
+            <p className="text-[12px] text-ink-muted">
+              Balance: <span className="font-semibold tabular-nums text-warning">{credits} cr</span>
+            </p>
+            <ActionButton
+              variant="secondary"
               onClick={() => ripPack("credit")}
-              disabled={
-                credits < PACK_CREDIT_COST ||
-                ripLoading !== null ||
-                heroes.length >= 15
-              }
-              className="text-sm px-4 py-2 rounded-lg border border-amber-700 bg-amber-900/30 text-amber-300 hover:bg-amber-900/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              disabled={credits < PACK_CREDIT_COST || ripLoading !== null || heroes.length >= 15}
+              loading={ripLoading === "credit"}
+              loadingLabel="Opening…"
             >
-              {ripLoading === "credit" ? "Opening…" : `Rip Pack (${PACK_CREDIT_COST} cr)`}
-            </button>
-          </div>
+              {`Rip Pack (${PACK_CREDIT_COST} cr)`}
+            </ActionButton>
+          </Panel>
         </div>
 
         {/* Odds table */}
-        <div className="mt-3 rounded-lg border border-slate-800 bg-black/20 px-4 py-3 grid grid-cols-4 gap-2 text-center text-xs">
-          {(["common", "rare", "epic", "legendary"] as const).map((r) => {
-            const rd = RARITY_DISPLAY[r];
-            const odds = r === "common" ? "60%" : r === "rare" ? "28%" : r === "epic" ? "10%" : "2%";
-            return (
-              <div key={r}>
-                <p className={`font-semibold ${rd.color}`}>{rd.label}</p>
-                <p className="text-slate-400">{odds}</p>
+        <Panel variant="inset" padding="sm">
+          <dl className="grid grid-cols-4 gap-2 text-center text-[12px]">
+            {(["common", "rare", "epic", "legendary"] as const).map((r) => (
+              <div key={r} className={`rarity-${r}`}>
+                <dt className="font-semibold rarity-text">{RARITY_DISPLAY[r].label}</dt>
+                <dd className="tabular-nums text-ink-muted">{RARITY_ODDS[r]}</dd>
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </dl>
+        </Panel>
 
         {ripError && (
-          <p className="mt-2 text-xs text-red-400">{ripError}</p>
+          <p role="alert" className="text-[12px] text-danger">{ripError}</p>
         )}
       </section>
 
       {/* ── Active Battle Corps ─────────────────────────────────────── */}
-      <section>
-        <h2 className="text-xs uppercase tracking-widest text-slate-500 mb-3">
-          Active Battle Corps ({activeHeroes.length}/{HERO_MAX_ACTIVE})
-        </h2>
-        <div className="grid grid-cols-3 gap-3">
+      <section aria-labelledby="active-corps-title" className="space-y-3">
+        <SectionHeader
+          id="active-corps-title"
+          level={2}
+          eyebrow="Deployed"
+          title={`Active Battle Corps (${activeHeroes.length}/${HERO_MAX_ACTIVE})`}
+        />
+        <div className="grid gap-3 sm:grid-cols-3">
           {Array.from({ length: HERO_MAX_ACTIVE }).map((_, i) => {
             const hero = activeHeroes[i];
             if (hero) {
@@ -378,24 +385,23 @@ export default function HeroesClient({
             return (
               <div
                 key={i}
-                className="rounded-lg border border-dashed border-slate-800 bg-black/20 p-4 flex items-center justify-center min-h-[120px]"
+                className="flex min-h-[120px] flex-col items-center justify-center gap-1 rounded-panel border border-dashed border-edge-strong bg-surface-sunken/40 p-4 text-center"
               >
-                <span className="text-3xl text-slate-700">+</span>
+                <span aria-hidden="true" className="text-2xl text-ink-faint">+</span>
+                <span className="text-[11px] uppercase tracking-wider text-ink-faint">Empty bay</span>
               </div>
             );
           })}
         </div>
         {toggleError && (
-          <p className="mt-2 text-xs text-red-400">{toggleError}</p>
+          <p role="alert" className="text-[12px] text-danger">{toggleError}</p>
         )}
       </section>
 
       {/* ── Full Roster ─────────────────────────────────────────────── */}
       {inactiveHeroes.length > 0 && (
-        <section>
-          <h2 className="text-xs uppercase tracking-widest text-slate-500 mb-3">
-            Roster — Reserve ({inactiveHeroes.length})
-          </h2>
+        <section aria-labelledby="reserve-title" className="space-y-3">
+          <SectionHeader id="reserve-title" level={2} eyebrow="Hangar" title={`Roster — Reserve (${inactiveHeroes.length})`} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {inactiveHeroes.map((hero) => (
               <HeroCard
@@ -411,7 +417,7 @@ export default function HeroesClient({
       )}
 
       {heroes.length === 0 && (
-        <p className="text-slate-500 text-sm text-center py-8">
+        <p className="py-8 text-center text-sm text-ink-muted">
           No mechas yet — rip your first pack to recruit support!
         </p>
       )}

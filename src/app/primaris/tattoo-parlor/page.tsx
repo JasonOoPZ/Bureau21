@@ -56,7 +56,7 @@ export default async function TattooParlor() {
             </p>
             <p className="mt-2 text-[11px] text-slate-500">
               Current appearance: <span className="font-bold text-cyan-300">{currentChar?.name || pilot.characterSlug}</span>
-              {currentChar && <span className="text-slate-600"> — {currentChar.title}</span>}
+              {currentChar && <span className="text-slate-400"> — {currentChar.title}</span>}
             </p>
           </div>
 

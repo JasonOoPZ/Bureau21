@@ -134,7 +134,7 @@ export function OuterRingClient({ pilotLevel, pilotLf, pilotCredits, hasGodCard 
           <ul className="space-y-1 text-xs text-slate-400">
             {BOTS.map((b) => (
               <li key={b.slug} className="flex justify-between">
-                <span>{b.name} <span className="text-slate-600">(Lv {b.levelReq}+)</span></span>
+                <span>{b.name} <span className="text-slate-400">(Lv {b.levelReq}+)</span></span>
                 <span className="text-amber-400">+{b.creditReward} cr / +{b.xpReward} XP</span>
               </li>
             ))}

@@ -50,7 +50,7 @@ export default async function BattleSettingsPage() {
                 <p className="text-[11px] text-slate-500">Tactical Configuration & Combat Parameters</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-600">System</div>
+                <div className="text-[10px] uppercase tracking-widest text-slate-400">System</div>
                 <div className="text-sm font-bold text-slate-400">Calibration</div>
               </div>
             </div>

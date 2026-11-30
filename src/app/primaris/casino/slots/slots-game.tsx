@@ -144,7 +144,7 @@ export function SlotsGame({ initialCredits }: { initialCredits: number }) {
           </button>
         </div>
 
-        <div className="text-xs text-slate-600 text-center space-y-0.5">
+        <div className="text-xs text-slate-400 text-center space-y-0.5">
           <p>Triple 🎰 = {T["🎰"]}x | Triple 💎 = {T["💎"]}x | Triple ⚡ = {T["⚡"]}x</p>
           <p>Triple 🔥 = {T["🔥"]}x | Triple 💀 = {T["💀"]}x | Triple 🪙 = {T["🪙"]}x | Pair = {CASINO_PAYOUTS.SLOTS_PAIR}x</p>
         </div>

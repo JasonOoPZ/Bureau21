@@ -7,6 +7,7 @@ import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
+import { actionButtonClass } from "@/components/ui/action-button";
 
 export default async function InventoryPage() {
   const session = await getServerSession(authOptions);
@@ -34,17 +35,22 @@ export default async function InventoryPage() {
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-4xl space-y-3">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">Inventory</span>
-          </div>
+          <nav aria-label="Breadcrumb" className="ui-panel flex items-center gap-1 px-2 text-[12px]">
+            <Link
+              href="/lobby"
+              className="inline-flex min-h-[44px] items-center rounded-control px-2 text-ink-muted transition-colors hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+            >
+              ← Lobby
+            </Link>
+            <span aria-hidden="true" className="text-ink-faint">/</span>
+            <span aria-current="page" className="px-2 font-semibold text-accent">Inventory</span>
+          </nav>
 
           {/* Header */}
           <PixelBanner scene="inventory" title="Gear Room" subtitle={`Equip one weapon, one shield, and one engine. Slots: ${items.length}/20.`}>
             <Link
               href="/station/armory"
-              className="rounded border border-cyan-800/60 bg-cyan-900/20 px-3 py-1.5 text-[10px] text-cyan-300 hover:border-cyan-600 transition"
+              className={actionButtonClass({ variant: "primary", size: "sm" })}
             >
               Visit Armory →
             </Link>
