@@ -1,20 +1,20 @@
-import { authOptions } from "@/auth";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 
 const CLAIM_COOLDOWN_HOURS = 24;
 const MS_PER_HOUR = 1000 * 60 * 60;
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("outpost", auth.userId);
+  if (limited) return limited;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   // Income scales with level
   const baseIncome = 50;
@@ -28,7 +28,7 @@ export async function POST() {
   const cutoff = new Date(now.getTime() - CLAIM_COOLDOWN_HOURS * MS_PER_HOUR);
   const updated = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { OR: [{ lastOutpostClaim: null }, { lastOutpostClaim: { lte: cutoff } }] },
     {
       credits: { increment: income },
@@ -44,7 +44,7 @@ export async function POST() {
     return NextResponse.json({ error: `Outpost supplies replenish in ${hoursLeft}h.` }, { status: 400 });
   }
 
-  await settleLevelProgression(prisma, session.user.id);
+  await settleLevelProgression(prisma, auth.userId);
 
   return NextResponse.json({
     creditsClaimed: income,

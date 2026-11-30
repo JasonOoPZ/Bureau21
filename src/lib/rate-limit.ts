@@ -224,6 +224,30 @@ export async function releaseClaim(key: string): Promise<void> {
   await prisma.verificationToken.deleteMany({ where: { token: sha256(`once:${key}`) } });
 }
 
+/** Default budget for a state-changing gameplay route: far above human click speed. */
+export const GAMEPLAY_MAX_PER_MINUTE = 30;
+const GAMEPLAY_WINDOW_MS = 60_000;
+
+/**
+ * Per-user in-memory throttle for gameplay POST/DELETE routes. Returns a 429
+ * response when limited, otherwise null:
+ *
+ *   const limited = throttleUser("armory", auth.userId);
+ *   if (limited) return limited;
+ *
+ * In-memory is enough here: these routes already guard every balance write,
+ * so the throttle only caps scripted request floods per instance.
+ */
+export function throttleUser(
+  scope: string,
+  userId: string,
+  maxRequests: number = GAMEPLAY_MAX_PER_MINUTE,
+  windowMs: number = GAMEPLAY_WINDOW_MS
+): Response | null {
+  const result = rateLimit(`${scope}:${userId}`, maxRequests, windowMs);
+  return result.limited ? tooManyRequests("Too many requests. Slow down.", result.retryAfterMs) : null;
+}
+
 export function tooManyRequests(message: string, retryAfterMs: number): Response {
   return Response.json(
     { error: message },

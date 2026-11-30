@@ -84,6 +84,30 @@ describe("rateLimit", () => {
   });
 });
 
+describe("throttleUser", () => {
+  it("returns null under the budget and a 429 with Retry-After once it is spent", async () => {
+    vi.resetModules();
+    const { throttleUser } = await import("@/lib/rate-limit");
+
+    expect(throttleUser("armory", "u1", 2, 60_000)).toBeNull();
+    expect(throttleUser("armory", "u1", 2, 60_000)).toBeNull();
+    const limited = throttleUser("armory", "u1", 2, 60_000);
+
+    expect(limited?.status).toBe(429);
+    expect(limited?.headers.get("Retry-After")).toBe("60");
+  });
+
+  it("keeps scopes and users apart", async () => {
+    vi.resetModules();
+    const { throttleUser } = await import("@/lib/rate-limit");
+    throttleUser("armory", "u1", 1, 60_000);
+
+    expect(throttleUser("pawn", "u1", 1, 60_000)).toBeNull();
+    expect(throttleUser("armory", "u2", 1, 60_000)).toBeNull();
+    expect(throttleUser("armory", "u1", 1, 60_000)?.status).toBe(429);
+  });
+});
+
 describe("claimRetryAfterMs", () => {
   it("returns the time left until the existing claim expires", async () => {
     const { claimRetryAfterMs } = await import("@/lib/rate-limit");

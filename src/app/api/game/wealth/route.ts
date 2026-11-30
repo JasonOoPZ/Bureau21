@@ -1,9 +1,10 @@
-import { authOptions } from "@/auth";
+import { INT32_MAX } from "@/lib/casino-crash";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
-import { getServerSession } from "next-auth";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 const MAX_INVESTMENTS = 5;
 const MAX_AMOUNT = 3_000_000;   // max sovereigns per issuance
@@ -20,6 +21,14 @@ const WEALTH_RATES: Record<number, { rate: number; name: string }> = {
   365: { rate: 275,  name: "Sovereign Wealth Fund" },
 };
 
+/** `amount` is loosely typed on purpose; see the bank route. */
+const wealthSchema = z.object({
+  action: z.enum(["check_status", "buy_investment", "claim_yield", "collect_investment", "early_withdraw"]),
+  amount: z.number().max(INT32_MAX).nullish(),
+  investmentDays: z.number().int().optional(),
+  investmentId: z.string().max(64).optional(),
+});
+
 function json(data: Record<string, unknown>, status = 200) {
   return NextResponse.json(data, { status });
 }
@@ -33,21 +42,19 @@ export async function POST(request: Request) {
 }
 
 async function handlePost(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return json({ error: "Unauthorized." }, 401);
-  const userId = session.user.id;
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const userId = auth.userId;
 
-  const rl = rateLimit(`wealth:${session.user.id}`, 20, 60_000);
+  const rl = rateLimit(`wealth:${auth.userId}`, 20, 60_000);
   if (rl.limited) return json({ error: "Too many requests." }, 429);
 
-  const body = await request.json().catch(() => null);
-  if (!body?.action) return json({ error: "Invalid request." }, 400);
+  const parsed = wealthSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ error: "Invalid request." }, 400);
 
-  const { action, amount, investmentDays, investmentId } = body as {
-    action: string; amount?: number; investmentDays?: number; investmentId?: string;
-  };
+  const { action, amount, investmentDays, investmentId } = parsed.data;
 
-  const pilot = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
+  const pilot = await prisma.pilotState.findUnique({ where: { userId: auth.userId } });
   if (!pilot) return json({ error: "Pilot not found." }, 404);
 
   // Verify Centurion Venture Card ownership

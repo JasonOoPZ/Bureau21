@@ -1,11 +1,11 @@
-import { authOptions } from "@/auth";
 import { underbellyDice } from "@/lib/casino";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { pilotHasGodCard } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
 import { secureRandom } from "@/lib/secure-random";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -20,13 +20,13 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("underbelly", auth.userId);
+  if (limited) return limited;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-  const godCard = await pilotHasGodCard(session.user.id);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const godCard = await pilotHasGodCard(auth.userId);
 
   if (!godCard && pilot.level < UNLOCK_LEVEL) {
     return NextResponse.json(
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
   // Guarded, relative settle: the stake must still be covered at write time.
   const settled = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { credits: { gte: bet } },
     { credits: { increment: creditDelta } }
   );
