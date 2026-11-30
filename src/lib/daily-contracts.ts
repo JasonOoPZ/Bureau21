@@ -60,7 +60,8 @@ export const DAILY_CONTRACT_POOL: readonly ContractTemplate[] = [
   { key: "refine", action: "refine", name: "Refinery Run", description: "Sell ore at the refinery once.", target: 1, rewardXp: 50, rewardCredits: 150 },
 ];
 
-const TITLE_PREFIX = "Daily:";
+export const DAILY_CONTRACT_TITLE_PREFIX = "Daily:";
+const TITLE_PREFIX = DAILY_CONTRACT_TITLE_PREFIX;
 const TITLE_PATTERN = /^Daily:(\d{4}-\d{2}-\d{2}):([^:]+)$/;
 
 export function dailyContractTitle(dateKey: string, key: string): string {

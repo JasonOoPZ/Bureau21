@@ -1,5 +1,6 @@
 import { authOptions } from "@/auth";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
@@ -85,6 +86,7 @@ export async function POST() {
         });
         return row;
       });
+      await recordContractProgress(pilot.id, "salvage");
 
       return NextResponse.json({
         found: true,
@@ -101,6 +103,7 @@ export async function POST() {
   if (!charged) {
     return NextResponse.json({ error: BUSY_ERROR }, { status: 409 });
   }
+  await recordContractProgress(pilot.id, "salvage");
 
   return NextResponse.json({
     found: false,

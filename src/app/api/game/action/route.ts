@@ -1,4 +1,6 @@
 import { authOptions } from "@/auth";
+import type { ContractAction } from "@/lib/daily-contracts";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { economyTx, guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import {
   applyEquipmentBonuses,
@@ -23,6 +25,14 @@ const schema = z.object({
 });
 
 type Action = z.infer<typeof schema>["action"];
+
+/** Console actions that count toward daily contracts. */
+const CONTRACT_ACTIONS: Partial<Record<Action, ContractAction>> = {
+  scan: "scan",
+  patrol: "patrol",
+  jump: "jump",
+  mine: "mine_belt",
+};
 
 const RECHARGING_ERROR = "Recharging... try again in a moment.";
 const REPAIR_COST = 20;
@@ -216,6 +226,9 @@ export async function POST(request: Request) {
       message += ` [MISSION COMPLETE: ${mission.title}! +${mission.rewardXp} XP, +${mission.rewardCredits} credits]`;
     }
   }
+
+  const contractAction = CONTRACT_ACTIONS[action];
+  if (contractAction) await recordContractProgress(current.id, contractAction);
 
   // Convert banked XP (action + mission rewards) into levels and stat points.
   await settleLevelProgression(prisma, userId);

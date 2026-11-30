@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { calculateATK, calculateDEF, getCombatBonuses } from "@/lib/constants";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
@@ -101,6 +102,7 @@ export async function POST() {
   }
 
   await settleLevelProgression(prisma, session.user.id);
+  if (won) await recordContractProgress(pilot.id, "pit_win");
 
   return NextResponse.json({
     won,

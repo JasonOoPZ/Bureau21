@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { getDailyContracts } from "@/lib/daily-contracts-store";
 import { getOrCreateMissions } from "@/lib/game-state";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { prisma } from "@/lib/prisma";
@@ -15,6 +16,7 @@ export async function GET() {
   // Persists passive regeneration, so the console shows current vitals.
   const state = await loadPilotForPlay(session.user.id, session.user.name);
   const missions = await getOrCreateMissions(state.id);
+  const dailyContracts = await getDailyContracts(state.id);
 
   // Re-fetch with inventory included
   const fullState = await prisma.pilotState.findUnique({
@@ -22,5 +24,5 @@ export async function GET() {
     include: { missions: true, inventory: { orderBy: { createdAt: "desc" } } },
   });
 
-  return NextResponse.json({ state: fullState, missions });
+  return NextResponse.json({ state: fullState, missions, dailyContracts });
 }

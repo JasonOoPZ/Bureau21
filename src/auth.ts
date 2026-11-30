@@ -9,6 +9,7 @@ import { economyTx } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
 import { clientIp, isRateLimited, recordRateLimitHit } from "@/lib/rate-limit";
 import { defaultStarterCharacter } from "@/lib/starter-characters";
+import { starterGearItems } from "@/lib/starter-gear";
 import { generateWalletAddress } from "@/lib/wallet";
 
 /** Failed credential sign-ins allowed per window before the key is locked. */
@@ -58,7 +59,13 @@ async function provisionPilot(userId: string, displayName: string | null | undef
     const callsign = await claimAvailableCallsign(tx, displayName, userId);
     await tx.user.update({ where: { id: userId }, data: { name: callsign } });
     await tx.pilotState.create({
-      data: { userId, callsign, characterSlug: defaultStarterCharacter, appearanceNeedsSetup: true },
+      data: {
+        userId,
+        callsign,
+        characterSlug: defaultStarterCharacter,
+        appearanceNeedsSetup: true,
+        inventory: { create: starterGearItems() },
+      },
     });
   });
 }
