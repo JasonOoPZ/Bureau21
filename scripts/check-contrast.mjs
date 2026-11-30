@@ -10,9 +10,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 
-// Owned by another workstream and still below the floor. Remove an entry once
-// that file is brought up to it.
-const ALLOWLIST = new Set(["src/components/game/bank-client.tsx"]);
+// Files temporarily exempt from the floor. Empty: every file meets it. Add an
+// entry only with a follow-up to remove it.
+const ALLOWLIST = new Set([]);
 
 const RULES = [
   { pattern: /text-\[(8|9)px\]/g, message: "text below 10px" },
