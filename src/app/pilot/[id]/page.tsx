@@ -9,7 +9,6 @@ import { simulateWinChance } from "@/lib/battle-engine";
 import { prisma } from "@/lib/prisma";
 import { displayMaxLifeForce } from "@/lib/vitals";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -96,9 +95,9 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
   }
 
   const TIER_COLORS: Record<number, string> = {
-    1: "text-slate-300",
-    2: "text-cyan-300",
-    3: "text-amber-300",
+    1: "text-ink-muted",
+    2: "text-accent",
+    3: "text-warning",
   };
   const TYPE_ICONS: Record<string, string> = {
     weapon: "⚔",
@@ -109,7 +108,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {/* Breadcrumb */}
           <PixelBanner scene="house" title="Pilot Profile" subtitle={pilot.callsign} />
@@ -117,95 +116,95 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
           {/* Profile card */}
           <div className="grid gap-3 md:grid-cols-[220px_minmax(0,1fr)]">
             {/* LEFT — Portrait */}
-            <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
+            <section className="ui-panel p-4">
               <div className="flex justify-center">
                 <StarterCharacterPortrait slug={pilot.characterSlug} size="lg" />
               </div>
               <div className="mt-3 text-center">
                 <div className="flex items-center justify-center gap-2">
-                  <p className="text-lg font-semibold text-cyan-200">{pilot.callsign}</p>
+                  <p className="text-lg font-semibold text-accent">{pilot.callsign}</p>
                   {isOnline && (
                     <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.6)]" />
                   )}
                 </div>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-slate-500">
+                <p className="text-[10px] uppercase tracking-[0.18em] text-ink-faint">
                   {character.title}
                 </p>
-                <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
                   {character.summary}
                 </p>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-1 border-t border-slate-800 pt-3 text-[11px]">
-                <span className="text-slate-500">Level</span>
-                <span className="text-right text-slate-300">{pilot.level}</span>
-                <span className="text-slate-500">Role</span>
-                <span className="text-right capitalize text-slate-300">{pilot.user.role}</span>
-                <span className="text-slate-500">Sector</span>
-                <span className="text-right text-slate-300">{pilot.currentSector}</span>
-                <span className="text-slate-500">Account Age</span>
-                <span className="text-right text-slate-300">{accountAgeDays}d</span>
-                <span className="text-slate-500">Kills</span>
-                <span className="text-right text-slate-300">{pilot.kills}</span>
-                <span className="text-slate-500">Bounty</span>
-                <span className="text-right text-amber-300">{pilot.bounty} Cr</span>
+              <div className="mt-3 grid grid-cols-2 gap-1 border-t border-edge pt-3 text-[11px]">
+                <span className="text-ink-faint">Level</span>
+                <span className="text-right text-ink-muted">{pilot.level}</span>
+                <span className="text-ink-faint">Role</span>
+                <span className="text-right capitalize text-ink-muted">{pilot.user.role}</span>
+                <span className="text-ink-faint">Sector</span>
+                <span className="text-right text-ink-muted">{pilot.currentSector}</span>
+                <span className="text-ink-faint">Account Age</span>
+                <span className="text-right text-ink-muted">{accountAgeDays}d</span>
+                <span className="text-ink-faint">Kills</span>
+                <span className="text-right text-ink-muted">{pilot.kills}</span>
+                <span className="text-ink-faint">Bounty</span>
+                <span className="text-right text-warning">{pilot.bounty} Cr</span>
               </div>
             </section>
 
             {/* RIGHT — Stats */}
             <div className="space-y-3">
               {/* Combat overview */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 underline decoration-slate-700 underline-offset-4">
+              <section className="ui-panel p-4">
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-ink-muted underline decoration-slate-700 underline-offset-4">
                   Combat Profile
                 </p>
                 <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">ATK:</span>
-                  <span className="text-cyan-200">{atk}</span>
-                  <span className="font-semibold text-slate-400">DEF:</span>
-                  <span className="text-cyan-200">{def}</span>
+                  <span className="font-semibold text-ink-muted">ATK:</span>
+                  <span className="text-accent">{atk}</span>
+                  <span className="font-semibold text-ink-muted">DEF:</span>
+                  <span className="text-accent">{def}</span>
 
-                  <span className="font-semibold text-slate-400">Strength:</span>
-                  <span className="text-slate-200">{pilot.strength.toFixed(2)}</span>
-                  <span className="font-semibold text-slate-400">Speed:</span>
-                  <span className="text-slate-200">{pilot.speed.toFixed(2)}</span>
+                  <span className="font-semibold text-ink-muted">Strength:</span>
+                  <span className="text-ink">{pilot.strength.toFixed(2)}</span>
+                  <span className="font-semibold text-ink-muted">Speed:</span>
+                  <span className="text-ink">{pilot.speed.toFixed(2)}</span>
 
-                  <span className="font-semibold text-slate-400">Confidence:</span>
-                  <span className="text-slate-200">{pilot.confidence}/{getConfidenceCap(pilot.characterSlug)}</span>
-                  <span className="font-semibold text-slate-400">Gym Streak:</span>
-                  <span className="text-slate-200">{pilot.gymStreak}d</span>
+                  <span className="font-semibold text-ink-muted">Confidence:</span>
+                  <span className="text-ink">{pilot.confidence}/{getConfidenceCap(pilot.characterSlug)}</span>
+                  <span className="font-semibold text-ink-muted">Gym Streak:</span>
+                  <span className="text-ink">{pilot.gymStreak}d</span>
                 </div>
               </section>
 
               {/* Battle record */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-slate-400 underline decoration-slate-700 underline-offset-4">
+              <section className="ui-panel p-4">
+                <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-ink-muted underline decoration-slate-700 underline-offset-4">
                   Battle Record
                 </p>
                 <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">Wins:</span>
-                  <span className="text-emerald-300">{totalWins}</span>
-                  <span className="font-semibold text-slate-400">Losses:</span>
-                  <span className="text-red-400">{totalLosses}</span>
+                  <span className="font-semibold text-ink-muted">Wins:</span>
+                  <span className="text-success">{totalWins}</span>
+                  <span className="font-semibold text-ink-muted">Losses:</span>
+                  <span className="text-danger">{totalLosses}</span>
 
-                  <span className="font-semibold text-slate-400">Stalemates:</span>
-                  <span className="text-slate-200">{totalStalemates}</span>
-                  <span className="font-semibold text-slate-400">Total:</span>
-                  <span className="text-slate-200">{battleLogs.length}</span>
+                  <span className="font-semibold text-ink-muted">Stalemates:</span>
+                  <span className="text-ink">{totalStalemates}</span>
+                  <span className="font-semibold text-ink-muted">Total:</span>
+                  <span className="text-ink">{battleLogs.length}</span>
 
-                  <span className="font-semibold text-slate-400">Win Rate:</span>
-                  <span className="text-slate-200">
+                  <span className="font-semibold text-ink-muted">Win Rate:</span>
+                  <span className="text-ink">
                     {battleLogs.length > 0 ? Math.round((totalWins / battleLogs.length) * 100) : 0}%
                   </span>
-                  <span className="font-semibold text-slate-400">K/D:</span>
-                  <span className="text-slate-200">
+                  <span className="font-semibold text-ink-muted">K/D:</span>
+                  <span className="text-ink">
                     {totalLosses > 0 ? (totalWins / totalLosses).toFixed(2) : totalWins.toFixed(2)}
                   </span>
                 </div>
               </section>
 
               {/* Equipped gear */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-3">
-                <p className="mb-2 text-[10px] uppercase tracking-[0.15em] text-slate-500">
+              <section className="ui-tile p-3">
+                <p className="mb-2 text-[10px] uppercase tracking-[0.15em] text-ink-faint">
                   Equipped Loadout
                 </p>
                 {[
@@ -215,9 +214,9 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                 ].map(({ label, item }) => (
                   <div
                     key={label}
-                    className="mb-1 flex items-center justify-between rounded border border-slate-800 bg-slate-900/40 px-2 py-1.5"
+                    className="mb-1 flex items-center justify-between rounded-chip border border-edge bg-surface-sunken/40 px-2 py-1.5"
                   >
-                    <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                    <span className="text-[10px] uppercase tracking-wide text-ink-muted">
                       {label}
                     </span>
                     {item ? (
@@ -225,27 +224,27 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                         {TYPE_ICONS[item.type]} {item.name}
                       </span>
                     ) : (
-                      <span className="text-[11px] text-slate-400">— empty —</span>
+                      <span className="text-[11px] text-ink-muted">— empty —</span>
                     )}
                   </div>
                 ))}
               </section>
 
               {/* Status */}
-              <section className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-                <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-slate-500">
+              <section className="ui-panel p-4">
+                <p className="mb-3 text-[10px] uppercase tracking-[0.15em] text-ink-faint">
                   Status
                 </p>
                 <div className="grid grid-cols-[1fr_auto_1fr_auto] gap-x-6 gap-y-1 text-[11px]">
-                  <span className="font-semibold text-slate-400">Life Force:</span>
-                  <span className="text-emerald-300">{pilot.lifeForce}/{maxLF}</span>
-                  <span className="font-semibold text-slate-400">XP:</span>
-                  <span className="text-cyan-200">{pilot.xp}/{maxXp}</span>
+                  <span className="font-semibold text-ink-muted">Life Force:</span>
+                  <span className="text-success">{pilot.lifeForce}/{maxLF}</span>
+                  <span className="font-semibold text-ink-muted">XP:</span>
+                  <span className="text-accent">{pilot.xp}/{maxXp}</span>
 
-                  <span className="font-semibold text-slate-400">Gender:</span>
-                  <span className="capitalize text-slate-200">{pilot.gender}</span>
-                  <span className="font-semibold text-slate-400">Status:</span>
-                  <span className={isOnline ? "text-emerald-300" : "text-slate-400"}>
+                  <span className="font-semibold text-ink-muted">Gender:</span>
+                  <span className="capitalize text-ink">{pilot.gender}</span>
+                  <span className="font-semibold text-ink-muted">Status:</span>
+                  <span className={isOnline ? "text-success" : "text-ink-muted"}>
                     {isOnline ? "Online" : "Offline"}
                   </span>
                 </div>

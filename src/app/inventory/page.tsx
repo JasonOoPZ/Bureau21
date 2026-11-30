@@ -32,7 +32,7 @@ export default async function InventoryPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-4xl space-y-3">
           {/* Breadcrumb */}
           <nav aria-label="Breadcrumb" className="ui-panel flex items-center gap-1 px-2 text-[12px]">

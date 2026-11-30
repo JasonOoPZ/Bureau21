@@ -26,7 +26,7 @@ export function PropertySelector({ owned, selectedId, credits, onSelect, onBuy }
 
   return (
     <div className="space-y-2">
-      <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">Properties ({owned.length}/15)</p>
+      <p className="text-[10px] uppercase tracking-[0.15em] text-ink-faint">Properties ({owned.length}/15)</p>
       <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin">
         {PROPERTIES.map((p) => {
           const isOwned = ownedIds.has(p.id);
@@ -40,39 +40,39 @@ export function PropertySelector({ owned, selectedId, credits, onSelect, onBuy }
               onClick={() => isOwned ? onSelect(p.id) : (canUnlock && canAfford ? onBuy(p.id) : undefined)}
               disabled={!isOwned && (!canUnlock || !canAfford)}
               className={`
-                relative flex-shrink-0 w-40 rounded-lg border p-3 text-left transition-all
-                ${isSelected ? "border-emerald-500 bg-emerald-950/30 ring-1 ring-emerald-500/30" : ""}
-                ${isOwned && !isSelected ? "border-slate-700 bg-[#0a0d11] hover:border-emerald-700" : ""}
-                ${!isOwned && canUnlock ? "border-dashed border-amber-800/60 bg-[#0d0b08] hover:border-amber-600" : ""}
-                ${!isOwned && !canUnlock ? "border-slate-800/40 bg-[#080808] opacity-40 cursor-not-allowed" : ""}
+                relative flex-shrink-0 w-40 rounded-control border p-3 text-left transition-all
+                ${isSelected ? "border-success/60 bg-success/10 ring-1 ring-success/30" : ""}
+                ${isOwned && !isSelected ? "border-edge-strong bg-surface-sunken hover:border-success/40" : ""}
+                ${!isOwned && canUnlock ? "border-dashed border-warning/40 bg-surface-sunken hover:border-warning/60" : ""}
+                ${!isOwned && !canUnlock ? "border-edge/40 bg-surface-sunken opacity-40 cursor-not-allowed" : ""}
               `}
               aria-label={isOwned ? `Select ${p.name}` : `Purchase ${p.name}`}
             >
               {/* Tier badge */}
               <span className={`
                 absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold
-                ${isOwned ? "bg-emerald-600 text-white" : "bg-slate-700 text-slate-400"}
+                ${isOwned ? "bg-emerald-600 text-white" : "bg-edge text-ink-muted"}
               `}>
                 {p.tier}
               </span>
 
               <span className="text-lg">{typeIcon(p.type)}</span>
-              <p className="mt-1 text-[11px] font-semibold text-slate-200 leading-tight truncate">{p.name}</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">{p.plotCount} plots · {p.type}</p>
+              <p className="mt-1 text-[11px] font-semibold text-ink leading-tight truncate">{p.name}</p>
+              <p className="text-[11px] text-ink-faint mt-0.5">{p.plotCount} plots · {p.type}</p>
 
               {isOwned ? (
                 <div className="mt-1.5 flex gap-1">
-                  {p.growthBonus > 0 && <span className="rounded bg-cyan-900/40 px-1 py-0.5 text-[10px] text-cyan-400">+{Math.round(p.growthBonus * 100)}% SPD</span>}
-                  {p.qualityBonus > 0 && <span className="rounded bg-purple-900/40 px-1 py-0.5 text-[10px] text-purple-400">+{Math.round(p.qualityBonus * 100)}% QTY</span>}
+                  {p.growthBonus > 0 && <span className="rounded-chip bg-accent/15 px-1 py-0.5 text-[10px] text-accent">+{Math.round(p.growthBonus * 100)}% SPD</span>}
+                  {p.qualityBonus > 0 && <span className="rounded-chip bg-purple-500/15 px-1 py-0.5 text-[10px] text-purple-400">+{Math.round(p.qualityBonus * 100)}% QTY</span>}
                 </div>
               ) : (
                 <div className="mt-1.5">
                   {p.cost > 0 ? (
-                    <span className={`text-[10px] font-mono ${canAfford ? "text-amber-400" : "text-red-500"}`}>
+                    <span className={`text-[10px] font-mono ${canAfford ? "text-warning" : "text-danger"}`}>
                       {p.cost.toLocaleString("en-US")} cr
                     </span>
                   ) : (
-                    <span className="text-[10px] text-emerald-400">FREE</span>
+                    <span className="text-[10px] text-success">FREE</span>
                   )}
                 </div>
               )}

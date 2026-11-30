@@ -53,7 +53,7 @@ export default async function BattlePage({
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           <Breadcrumb tone="danger" items={[{ label: "Lobby", href: "/lobby" }, { label: "Battle Arena" }]} />
 

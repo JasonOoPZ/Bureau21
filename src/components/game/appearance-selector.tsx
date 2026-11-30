@@ -103,32 +103,32 @@ export function AppearanceSelector({
     <div className="space-y-4">
       {/* ── Pilot Identity (setup mode only) ── */}
       {setupMode && (
-        <div className="grid gap-4 sm:grid-cols-2 rounded-md border border-slate-800 bg-slate-900/40 p-4">
+        <div className="grid gap-4 sm:grid-cols-2 rounded-control border border-edge bg-surface-sunken/40 p-4">
           <label className="block">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Pilot Name</span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Pilot Name</span>
             <input
               type="text"
               value={callsign}
               onChange={(e) => setCallsign(e.target.value)}
               placeholder="Enter your callsign"
               maxLength={24}
-              className="mt-1.5 w-full rounded-lg border border-slate-700/80 bg-black/40 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-500 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
+              className="mt-1.5 w-full rounded-control border border-edge-strong/80 bg-surface-sunken/60 px-4 py-3 text-base sm:text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent/70 transition placeholder:text-ink-faint focus:border-accent/60 focus:shadow-[0_0_12px_rgba(34,211,238,0.1)]"
             />
-            <p className="mt-1 text-[10px] text-slate-400">{callsign.length}/24 characters</p>
+            <p className="mt-1 text-[10px] text-ink-muted">{callsign.length}/24 characters</p>
           </label>
 
           <fieldset>
-            <legend className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Gender</legend>
+            <legend className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-muted">Gender</legend>
             <div className="mt-1.5 grid grid-cols-2 gap-2">
               {(["male", "female", "non-binary", "unspecified"] as Gender[]).map((g) => (
                 <button
                   key={g}
                   type="button"
                   onClick={() => setGender(g)}
-                  className={`rounded-lg border px-3 py-2.5 text-xs capitalize transition ${
+                  className={`rounded-control border px-3 py-2.5 text-xs capitalize transition ${
                     gender === g
-                      ? "border-cyan-500 bg-cyan-500/15 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.1)]"
-                      : "border-slate-700 bg-black/30 text-slate-400 hover:border-slate-500 hover:text-slate-300"
+                      ? "border-accent/60 bg-accent/15 text-accent shadow-[0_0_10px_rgba(34,211,238,0.1)]"
+                      : "border-edge-strong bg-surface-sunken/60 text-ink-muted hover:border-edge-strong hover:text-ink-muted"
                   }`}
                 >
                   {g === "non-binary" ? "Non-Binary" : g === "unspecified" ? "Prefer not to say" : g}
@@ -139,13 +139,13 @@ export function AppearanceSelector({
         </div>
       )}
 
-      <div className="rounded-md border border-slate-800 bg-slate-900/40 p-3 text-[11px] text-slate-300">
-        <p className="uppercase tracking-[0.15em] text-slate-500">Appearance Change Policy</p>
+      <div className="rounded-control border border-edge bg-surface-sunken/40 p-3 text-[11px] text-ink-muted">
+        <p className="uppercase tracking-[0.15em] text-ink-faint">Appearance Change Policy</p>
         <p className="mt-1">
-          First model lock-in is <span className="text-emerald-400">free</span>. Every change after that costs
-          <span className="text-amber-300"> {CHANGE_COST} credits</span>.
+          First model lock-in is <span className="text-success">free</span>. Every change after that costs
+          <span className="text-warning"> {CHANGE_COST} credits</span>.
         </p>
-        <p className="mt-1 text-slate-400">Current credits: <span className="text-cyan-300">{credits}</span></p>
+        <p className="mt-1 text-ink-muted">Current credits: <span className="text-accent">{credits}</span></p>
       </div>
 
       <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 justify-items-center">
@@ -156,17 +156,17 @@ export function AppearanceSelector({
               <button
                 type="button"
                 onClick={() => setSelectedSlug(character.slug)}
-                className={`flex h-full w-full flex-col items-center rounded-xl border-2 p-4 text-center transition ${
+                className={`flex h-full w-full flex-col items-center rounded-panel border-2 p-4 text-center transition ${
                   selected
-                    ? "border-cyan-400 bg-cyan-400/10 shadow-lg shadow-cyan-500/20"
-                    : "border-slate-800 bg-[#0c1118] hover:border-slate-600"
+                    ? "border-accent bg-accent/10 shadow-lg shadow-cyan-500/20"
+                    : "border-edge bg-surface-sunken hover:border-edge-strong"
                 }`}
               >
                 <div className="mb-3 flex justify-center">
                   <StarterCharacterPortrait slug={character.slug} size="sm" />
                 </div>
-                <p className="text-base font-bold text-slate-200">{character.name}</p>
-                <p className="text-[11px] uppercase tracking-[0.15em] text-slate-500">{character.title}</p>
+                <p className="text-base font-bold text-ink">{character.name}</p>
+                <p className="text-[11px] uppercase tracking-[0.15em] text-ink-faint">{character.title}</p>
                 <p
                   className="mt-auto pt-1.5 text-[10px] font-semibold uppercase tracking-[0.12em]"
                   style={{ color: character.perk.color }}
@@ -178,7 +178,7 @@ export function AppearanceSelector({
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setInspecting(character); }}
-                className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border border-slate-700 bg-slate-900/80 text-[11px] font-bold text-slate-400 transition hover:border-cyan-500 hover:text-cyan-300"
+                className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border border-edge-strong bg-surface-sunken/80 text-[11px] font-bold text-ink-muted transition hover:border-accent/60 hover:text-accent"
                 title="View stats"
               >
                 ?
@@ -191,12 +191,12 @@ export function AppearanceSelector({
       {/* ── Stats overlay ── */}
       {inspecting && <CharacterStatsOverlay character={inspecting} onClose={() => setInspecting(null)} />}
 
-      <div className="flex flex-wrap items-center gap-3 rounded-md border border-slate-800 bg-[#0a0d11] p-3">
+      <div className="flex flex-wrap items-center gap-3 ui-tile p-3">
         <button
           type="button"
           onClick={saveAppearance}
           disabled={loading || (!setupMode && !hasChanged) || !canAfford}
-          className="rounded-md border border-cyan-700 bg-cyan-900/30 px-4 py-2 text-xs uppercase tracking-[0.15em] text-cyan-200 transition hover:bg-cyan-900/50 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-control border border-accent/40 bg-accent/15 px-4 py-2 text-xs uppercase tracking-[0.15em] text-accent transition hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading
             ? "Saving..."
@@ -208,11 +208,11 @@ export function AppearanceSelector({
         </button>
 
         {!canAfford && currentCost > 0 ? (
-          <p className="text-xs text-red-400">Not enough credits for this change.</p>
+          <p className="text-xs text-danger">Not enough credits for this change.</p>
         ) : null}
 
-        {notice ? <p className="text-xs text-emerald-400">{notice}</p> : null}
-        {error ? <p className="text-xs text-red-400">{error}</p> : null}
+        {notice ? <p className="text-xs text-success">{notice}</p> : null}
+        {error ? <p className="text-xs text-danger">{error}</p> : null}
       </div>
     </div>
   );
@@ -243,7 +243,7 @@ function CharacterStatsOverlay({
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop/80 backdrop-blur-sm"
       onClick={(e) => {
         if (panelRef.current && !panelRef.current.contains(e.target as Node)) onClose();
       }}
@@ -253,7 +253,7 @@ function CharacterStatsOverlay({
         role="dialog"
         aria-modal="true"
         aria-label={`${character.name} details`}
-        className="relative mx-4 w-full max-w-md overflow-hidden rounded-2xl border border-slate-700 bg-[#0a0e14] shadow-2xl"
+        className="relative mx-4 w-full max-w-md overflow-hidden rounded-panel border border-edge-strong bg-surface-sunken shadow-2xl"
         style={{ boxShadow: `0 0 80px ${perk.color}22, 0 0 30px ${perk.color}11` }}
       >
         {/* Top glow strip */}
@@ -263,7 +263,7 @@ function CharacterStatsOverlay({
         <button
           type="button"
           onClick={onClose}
-          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full border border-slate-700 bg-slate-900/80 text-sm text-slate-400 transition hover:border-red-500 hover:text-red-300"
+          className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full border border-edge-strong bg-surface-sunken/80 text-sm text-ink-muted transition hover:border-danger/60 hover:text-danger"
         >
           ✕
         </button>
@@ -272,7 +272,7 @@ function CharacterStatsOverlay({
           {/* Character portrait */}
           <div className="mb-4 flex justify-center">
             <div
-              className="rounded-xl border border-slate-800 bg-slate-900/50 p-3"
+              className="rounded-panel border border-edge bg-surface-sunken/50 p-3"
               style={{ boxShadow: `0 0 40px ${perk.color}18` }}
             >
               <StarterCharacterPortrait slug={character.slug} size="md" />
@@ -281,20 +281,20 @@ function CharacterStatsOverlay({
 
           {/* Name & Title */}
           <div className="mb-4 text-center">
-            <h3 className="font-display text-2xl font-bold uppercase text-slate-100">
+            <h3 className="font-display text-2xl font-bold uppercase text-ink">
               {character.name}
             </h3>
-            <p className="mt-0.5 text-xs uppercase tracking-[0.2em] text-slate-500">
+            <p className="mt-0.5 text-xs uppercase tracking-[0.2em] text-ink-faint">
               {character.title}
             </p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-ink-muted">
               {character.summary}
             </p>
           </div>
 
           {/* Perk card */}
           <div
-            className="rounded-xl border p-4"
+            className="rounded-panel border p-4"
             style={{
               borderColor: `${perk.color}40`,
               background: `${perk.color}08`,
@@ -305,7 +305,7 @@ function CharacterStatsOverlay({
                 className="inline-block h-2 w-2 rounded-full"
                 style={{ backgroundColor: perk.color, boxShadow: `0 0 8px ${perk.color}` }}
               />
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">
                 Passive Perk
               </p>
             </div>
@@ -314,13 +314,13 @@ function CharacterStatsOverlay({
               {perk.name}
             </h4>
 
-            <p className="mt-1 text-sm leading-relaxed text-slate-300">
+            <p className="mt-1 text-sm leading-relaxed text-ink-muted">
               {perk.description}
             </p>
 
             {/* Stat bar */}
-            <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
-              <span className="text-xs uppercase tracking-[0.15em] text-slate-500">
+            <div className="mt-3 flex items-center justify-between rounded-control border border-edge bg-surface-sunken/60 px-3 py-2">
+              <span className="text-xs uppercase tracking-[0.15em] text-ink-faint">
                 {perk.stat}
               </span>
               <span

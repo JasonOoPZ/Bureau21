@@ -11,10 +11,10 @@ interface Props {
 }
 
 const BRANCH_COLORS: Record<string, { border: string; bg: string; text: string }> = {
-  agronomy: { border: "border-emerald-800/60", bg: "bg-emerald-950/20", text: "text-emerald-400" },
-  genetics: { border: "border-purple-800/60", bg: "bg-purple-950/20", text: "text-purple-400" },
-  logistics: { border: "border-amber-800/60", bg: "bg-amber-950/20", text: "text-amber-400" },
-  security: { border: "border-blue-800/60", bg: "bg-blue-950/20", text: "text-blue-400" },
+  agronomy: { border: "border-success/40", bg: "bg-success/10", text: "text-success" },
+  genetics: { border: "border-purple-500/40", bg: "bg-purple-500/10", text: "text-purple-400" },
+  logistics: { border: "border-warning/40", bg: "bg-warning/10", text: "text-warning" },
+  security: { border: "border-blue-500/40", bg: "bg-blue-500/10", text: "text-blue-400" },
 };
 
 export function TechTreePanel({ state, onUnlock, onClose }: Props) {
@@ -26,12 +26,12 @@ export function TechTreePanel({ state, onUnlock, onClose }: Props) {
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-bold text-purple-300">Tech Tree</h3>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-ink-faint">
             Research Points: <span className="text-purple-400 font-mono">{state.researchPoints}</span>
             &nbsp;· {unlocked.size}/{TECH_TREE.length} unlocked
           </p>
         </div>
-        <button onClick={onClose} className="text-[10px] text-slate-500 hover:text-white" aria-label="Close tech tree">✕</button>
+        <button onClick={onClose} className="text-[10px] text-ink-faint hover:text-ink" aria-label="Close tech tree">✕</button>
       </div>
 
       {branches.map((branch) => {
@@ -52,24 +52,24 @@ export function TechTreePanel({ state, onUnlock, onClose }: Props) {
                   <div
                     key={tech.id}
                     className={`
-                      relative flex-shrink-0 w-36 rounded-lg border p-2.5 transition-all
+                      relative flex-shrink-0 w-36 rounded-control border p-2.5 transition-all
                       ${isUnlocked ? `${colors.border} ${colors.bg}` : ""}
-                      ${!isUnlocked && canBuy ? "border-dashed border-slate-600 bg-[#0a0d11] hover:border-slate-500" : ""}
-                      ${!isUnlocked && !canBuy ? "border-slate-800/30 bg-[#080808] opacity-50" : ""}
+                      ${!isUnlocked && canBuy ? "border-dashed border-edge-strong bg-surface-sunken hover:border-edge-strong" : ""}
+                      ${!isUnlocked && !canBuy ? "border-edge/30 bg-surface-sunken opacity-50" : ""}
                     `}
                   >
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-slate-400">{tech.rpCost} RP</span>
-                      <p className="text-[10px] font-semibold text-slate-200 leading-tight">{tech.name}</p>
+                      <span className="text-[11px] text-ink-muted">{tech.rpCost} RP</span>
+                      <p className="text-[10px] font-semibold text-ink leading-tight">{tech.name}</p>
                     </div>
-                    <p className="mt-1 text-[10px] text-slate-500 leading-snug">{tech.description}</p>
+                    <p className="mt-1 text-[10px] text-ink-faint leading-snug">{tech.description}</p>
                     {isUnlocked ? (
-                      <span className="mt-1.5 inline-block text-[10px] font-bold text-emerald-500">✓ Unlocked</span>
+                      <span className="mt-1.5 inline-block text-[10px] font-bold text-success">✓ Unlocked</span>
                     ) : (
                       <button
                         onClick={() => onUnlock(tech.id)}
                         disabled={!canBuy}
-                        className="mt-1.5 rounded bg-purple-800/50 px-2 py-0.5 text-[10px] font-semibold text-purple-200 hover:bg-purple-700/50 disabled:opacity-30 transition-colors"
+                        className="mt-1.5 rounded-chip bg-purple-500/20 px-2 py-0.5 text-[10px] font-semibold text-purple-200 hover:bg-purple-700/50 disabled:opacity-30 transition-colors"
                         aria-label={`Research ${tech.name} for ${tech.rpCost} RP`}
                       >
                         {tech.rpCost} RP
@@ -78,7 +78,7 @@ export function TechTreePanel({ state, onUnlock, onClose }: Props) {
 
                     {/* Connector line */}
                     {tech.requires && (
-                      <div className="absolute -left-2 top-1/2 h-px w-2 bg-slate-700" aria-hidden="true" />
+                      <div className="absolute -left-2 top-1/2 h-px w-2 bg-edge" aria-hidden="true" />
                     )}
                   </div>
                 );

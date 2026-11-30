@@ -1,11 +1,11 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { SimulatorClient } from "@/components/game/simulator-client";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { SIMULATOR_BALANCE } from "@/lib/balance";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 /** Reset daily training count if a new HKT day has started */
@@ -31,16 +31,12 @@ export default async function SimulatorPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/battle" className="text-[11px] text-slate-500 hover:text-cyan-300">← Combat Arena</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-amber-400">Combat Simulator</span>
-          </div>
+          <Breadcrumb items={[{ label: "Combat Arena", href: "/battle" }, { label: "Combat Simulator" }]} />
 
           {/* ── Simulator Banner ── */}
-          <div className="relative overflow-hidden rounded-xl border border-amber-900/40 bg-gradient-to-r from-[#0f0d08] via-[#11100a] to-[#0f0d08]">
+          <div className="relative overflow-hidden rounded-panel border border-warning/40 bg-gradient-to-r from-surface-raised via-surface to-surface-sunken">
             <div className="absolute inset-0 opacity-[0.06]" style={{ background: "repeating-linear-gradient(45deg, transparent, transparent 30px, rgba(245,158,11,0.1) 30px, rgba(245,158,11,0.1) 31px)" }} />
             <div className="relative flex items-center gap-4 p-5">
               {/* Target Practice / Hologram SVG */}
@@ -63,12 +59,12 @@ export default async function SimulatorPage() {
                 </svg>
               </div>
               <div>
-                <h1 className="text-lg font-black uppercase tracking-wider text-amber-300">Combat Simulator</h1>
-                <p className="text-[11px] text-slate-500">Holographic Training & Tactical Drill Chamber</p>
+                <h1 className="text-lg font-black uppercase tracking-wider text-warning">Combat Simulator</h1>
+                <p className="text-[11px] text-ink-faint">Holographic Training & Tactical Drill Chamber</p>
               </div>
               <div className="ml-auto hidden sm:block text-right">
-                <div className="text-[10px] uppercase tracking-widest text-slate-400">Sector</div>
-                <div className="text-sm font-bold text-amber-400">Training Bay</div>
+                <div className="text-[10px] uppercase tracking-widest text-ink-muted">Sector</div>
+                <div className="text-sm font-bold text-warning">Training Bay</div>
               </div>
             </div>
           </div>

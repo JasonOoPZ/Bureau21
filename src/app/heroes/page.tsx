@@ -36,7 +36,7 @@ export default async function HeroesPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4 text-ink">
+      <main className="min-h-screen t-main-bg px-3 py-4 text-ink">
         <div className="mx-auto max-w-3xl space-y-3">
           <Breadcrumb items={[{ label: "Lobby", href: "/lobby" }, { label: "Mechas" }]} />
           <PixelBanner scene="heroes" title="Mechas" subtitle="Your Battle Support Corps: AI souls bonded to combat hulls. Active mechas boost your stats every time you fight." />

@@ -132,7 +132,7 @@ export function MobileTabBar({ isAdmin, quicklinks }: MobileTabBarProps) {
           // A click on the backdrop lands on the <dialog> element itself.
           if (event.target === event.currentTarget) closeSheet();
         }}
-        className="m-0 mt-auto max-h-[80dvh] overscroll-contain w-full max-w-none overflow-y-auto rounded-t-panel border border-b-0 border-edge-strong bg-surface-raised p-0 text-ink backdrop:bg-black/70"
+        className="m-0 mt-auto max-h-[80dvh] overscroll-contain w-full max-w-none overflow-y-auto rounded-t-panel border border-b-0 border-edge-strong bg-surface-raised p-0 text-ink backdrop:bg-surface-sunken/70"
       >
         <div className="sticky top-0 flex items-center justify-between border-b border-edge bg-surface-raised px-4 py-2">
           <h2 id="mobile-more-title" className="font-display text-sm uppercase tracking-[0.2em] text-accent">

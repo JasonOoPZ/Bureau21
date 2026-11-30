@@ -67,7 +67,7 @@ export default async function LobbyPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-2 py-3 sm:px-4">
+      <main className="min-h-screen t-main-bg px-2 py-3 sm:px-4">
         <div className="mx-auto grid w-full max-w-7xl gap-3 lg:grid-cols-[220px_minmax(0,1fr)_250px]">
           <aside className="space-y-3" aria-label="Pilot and destinations">
             <Panel padding="sm">

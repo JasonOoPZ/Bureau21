@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { ArmoryClient } from "@/components/game/armory-client";
 import { EquipmentVendor } from "@/components/game/equipment-vendor";
 import { TopBar } from "@/components/layout/top-bar";
@@ -6,7 +7,6 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { ITEM_TEMPLATES, pilotBypassesEquipRequirements } from "@/lib/item-data";
 import { getVendorCatalog } from "@/lib/equipment-data";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -34,23 +34,17 @@ export default async function ArmoryPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
-            <span className="text-slate-700">/</span>
-            <Link href="/station" className="text-[11px] text-slate-500 hover:text-cyan-300">← Station</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">Armory</span>
-          </div>
+          <Breadcrumb items={[{ label: "Lobby", href: "/lobby" }, { label: "Station", href: "/station" }, { label: "Armory" }]} />
 
           <PixelBanner scene="armory" title="Armory" subtitle="Purchase weapons, armor, shields, and engines. Equipped items boost your combat and field performance." />
 
           {/* ── Equipment Vendor (Weapons & Armor) ── */}
-          <div className="rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-slate-200">Equipment Vendor</h2>
-            <p className="mt-0.5 text-[10px] text-slate-500">
-              Clearance-rated weapons and armor. Gray through Blue clearance available for purchase. Hover <span className="text-cyan-400">?</span> or click Inspect for details.
+          <div className="ui-panel p-4">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-ink">Equipment Vendor</h2>
+            <p className="mt-0.5 text-[10px] text-ink-faint">
+              Clearance-rated weapons and armor. Gray through Blue clearance available for purchase. Hover <span className="text-accent">?</span> or click Inspect for details.
             </p>
           </div>
           <EquipmentVendor
@@ -63,9 +57,9 @@ export default async function ArmoryPage() {
           />
 
           {/* ── Field Gadgets (Legacy items) ── */}
-          <div className="mt-6 rounded-md border border-slate-700 bg-[#0b0f14] p-4">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-slate-200">Field Gadgets</h2>
-            <p className="mt-0.5 text-[10px] text-slate-500">
+          <div className="mt-6 ui-panel p-4">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-ink">Field Gadgets</h2>
+            <p className="mt-0.5 text-[10px] text-ink-faint">
               Utility items that boost credit gains, XP, hull protection, and fuel efficiency during field operations.
             </p>
           </div>

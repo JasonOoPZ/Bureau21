@@ -1,10 +1,10 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { SyndicateClient } from "@/components/game/syndicate-client";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { PixelBanner } from "@/components/layout/pixel-banner";
@@ -62,16 +62,10 @@ export default async function SyndicateRowPage() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
-            <span className="text-slate-700">/</span>
-            <Link href="/station" className="text-[11px] text-slate-500 hover:text-cyan-300">← Station</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-purple-400">Syndicate Row</span>
-          </div>
+          <Breadcrumb items={[{ label: "Lobby", href: "/lobby" }, { label: "Station", href: "/station" }, { label: "Syndicate Row" }]} />
 
           {/* Header */}
           <PixelBanner scene="syndicate-row" title="Syndicate Row" subtitle="Form alliances, pool treasury, and earn collective bonuses. Found a syndicate or join with a tag." />

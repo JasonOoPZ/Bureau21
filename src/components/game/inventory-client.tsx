@@ -365,7 +365,7 @@ function CardVisual({
         <div className={`text-[11px] font-bold uppercase tracking-[0.25em] ${isGodCard ? "text-purple-400" : "text-yellow-400"}`}>{item.name}</div>
       </div>
       {/* Bottom details */}
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 px-4 pb-2.5 pt-1">
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-backdrop/60 px-4 pb-2.5 pt-1">
         <div className="flex items-end justify-between">
           <div>
             <div className={`text-[10px] uppercase tracking-wider ${isGodCard ? "text-purple-400/80" : "text-yellow-500/80"}`}>Cardholder</div>

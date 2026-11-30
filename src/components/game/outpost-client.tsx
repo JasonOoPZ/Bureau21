@@ -30,33 +30,33 @@ export function OutpostClient({ credits: initCredits, level, canClaim: initCan, 
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-        <p className="text-[12px] text-slate-400">
+      <div className="ui-panel p-4">
+        <p className="text-[12px] text-ink-muted">
           Your forward outpost generates passive income from trade routes and resource extraction.
           Supplies replenish every 24 hours. Income scales with your pilot level.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-4 text-[11px]">
-          <div><span className="text-slate-500">Credits: </span><span className="font-bold text-amber-300">{credits.toLocaleString("en-US")}</span></div>
-          <div><span className="text-slate-500">Level: </span><span className="font-bold text-cyan-300">{level}</span></div>
-          <div><span className="text-slate-500">Daily Income: </span><span className="font-bold text-emerald-300">{expectedIncome} cr</span></div>
-          <div><span className="text-slate-500">Status: </span><span className={`font-bold ${canClaim ? "text-emerald-300" : "text-amber-300"}`}>{canClaim ? "Ready" : `${hoursLeft}h remaining`}</span></div>
+          <div><span className="text-ink-faint">Credits: </span><span className="font-bold text-warning">{credits.toLocaleString("en-US")}</span></div>
+          <div><span className="text-ink-faint">Level: </span><span className="font-bold text-accent">{level}</span></div>
+          <div><span className="text-ink-faint">Daily Income: </span><span className="font-bold text-success">{expectedIncome} cr</span></div>
+          <div><span className="text-ink-faint">Status: </span><span className={`font-bold ${canClaim ? "text-success" : "text-warning"}`}>{canClaim ? "Ready" : `${hoursLeft}h remaining`}</span></div>
         </div>
       </div>
 
       <button
         onClick={claim}
         disabled={loading || !canClaim}
-        className="w-full rounded-md border border-emerald-800 bg-emerald-950/30 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-emerald-300 transition hover:bg-emerald-900/30 disabled:opacity-50"
+        className="w-full rounded-control border border-success/40 bg-success/10 px-4 py-3 text-[12px] font-bold uppercase tracking-wider text-success transition hover:bg-success/15 disabled:opacity-50"
       >
         {loading ? "Collecting..." : canClaim ? "Collect Supplies" : `Resupplying (${hoursLeft}h)`}
       </button>
 
       {result && result.creditsClaimed > 0 && (
-        <div className="rounded-md border border-emerald-800 bg-emerald-950/20 p-4 text-[12px]">
-          <p className="font-bold text-emerald-300">Supplies Collected!</p>
+        <div className="rounded-control border border-success/40 bg-success/10 p-4 text-[12px]">
+          <p className="font-bold text-success">Supplies Collected!</p>
           <div className="mt-1 flex gap-4 text-[11px]">
-            <span className="text-amber-300">+{result.creditsClaimed} credits</span>
-            <span className="text-cyan-300">+{result.xpClaimed} XP</span>
+            <span className="text-warning">+{result.creditsClaimed} credits</span>
+            <span className="text-accent">+{result.xpClaimed} XP</span>
           </div>
         </div>
       )}

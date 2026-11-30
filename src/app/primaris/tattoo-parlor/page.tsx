@@ -1,10 +1,10 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { starterCharacters } from "@/lib/starter-characters";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
 import { PixelBanner } from "@/components/layout/pixel-banner";
@@ -39,24 +39,20 @@ export default async function TattooParlor() {
   return (
     <>
       <TopBar session={session} pilot={pilot} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/primaris" className="text-[11px] text-slate-500 hover:text-cyan-300">← Primaris</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-pink-400">Tattoo Parlor</span>
-          </div>
+          <Breadcrumb items={[{ label: "Primaris", href: "/primaris" }, { label: "Tattoo Parlor" }]} />
           <PixelBanner scene="tattoo-parlor" title="Tattoo Parlor" subtitle="Customize your pilot's appearance and flair." />
 
-          <div className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
-            <p className="text-[12px] text-slate-400">
+          <div className="ui-panel p-4">
+            <p className="text-[12px] text-ink-muted">
               Want a new look? The Tattoo Parlor can reshape your entire chassis. Each transformation costs{" "}
-              <span className="text-amber-300">{cost} credits</span>. Choose carefully — your appearance
+              <span className="text-warning">{cost} credits</span>. Choose carefully — your appearance
               determines your combat perk.
             </p>
-            <p className="mt-2 text-[11px] text-slate-500">
-              Current appearance: <span className="font-bold text-cyan-300">{currentChar?.name || pilot.characterSlug}</span>
-              {currentChar && <span className="text-slate-400"> — {currentChar.title}</span>}
+            <p className="mt-2 text-[11px] text-ink-faint">
+              Current appearance: <span className="font-bold text-accent">{currentChar?.name || pilot.characterSlug}</span>
+              {currentChar && <span className="text-ink-muted"> — {currentChar.title}</span>}
             </p>
           </div>
 
@@ -69,10 +65,10 @@ export default async function TattooParlor() {
                   <button
                     type="submit"
                     disabled={isActive || pilot.credits < cost}
-                    className={`w-full rounded-md border p-4 text-left transition ${
+                    className={`w-full rounded-control border p-4 text-left transition ${
                       isActive
-                        ? "border-cyan-700 bg-cyan-950/20"
-                        : "border-slate-800 bg-[#0a0d11] hover:border-slate-600 disabled:opacity-50"
+                        ? "border-accent/40 bg-accent/10"
+                        : "border-edge bg-surface-sunken hover:border-edge-strong disabled:opacity-50"
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -83,12 +79,12 @@ export default async function TattooParlor() {
                         <p className="text-[12px] font-bold" style={{ color: char.glow }}>
                           {char.name}
                         </p>
-                        <p className="text-[10px] text-slate-500">{char.title}</p>
-                        <p className="mt-0.5 text-[10px] text-slate-400">{char.perk.name}: {char.perk.value}</p>
+                        <p className="text-[10px] text-ink-faint">{char.title}</p>
+                        <p className="mt-0.5 text-[10px] text-ink-muted">{char.perk.name}: {char.perk.value}</p>
                       </div>
                     </div>
                     {isActive && (
-                      <p className="mt-2 text-[10px] font-bold text-cyan-400">CURRENT</p>
+                      <p className="mt-2 text-[10px] font-bold text-accent">CURRENT</p>
                     )}
                   </button>
                 </form>

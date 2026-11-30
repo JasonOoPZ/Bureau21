@@ -81,12 +81,12 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
       <main className="relative min-h-screen px-4 py-10 sm:px-8">
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_60%_20%,rgba(245,158,11,0.12),transparent_40%)]" />
         <div className="mx-auto max-w-5xl space-y-8">
-          <div className="flex items-center gap-2 text-[11px] text-slate-500">
-            <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Lobby</Link>
+          <div className="flex items-center gap-2 text-[11px] text-ink-faint">
+            <Link href="/lobby" className="hover:text-accent transition-colors">← Lobby</Link>
           </div>
           <section>
-            <p className="text-xs uppercase tracking-[0.35em] text-amber-300/80">Admin Clearance</p>
-            <h1 className="font-display mt-2 text-4xl uppercase text-slate-100">System Control</h1>
+            <p className="text-xs uppercase tracking-[0.35em] text-warning/80">Admin Clearance</p>
+            <h1 className="font-display mt-2 text-4xl uppercase text-ink">System Control</h1>
           </section>
 
           <form action="/admin" method="get" className="flex flex-wrap items-center gap-2">
@@ -98,16 +98,16 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
               defaultValue={q}
               maxLength={MAX_QUERY_LENGTH}
               placeholder="Search email or callsign"
-              className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:border-amber-500/60 focus:outline-none"
+              className="min-w-0 flex-1 rounded-control border border-edge-strong bg-surface-sunken px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-warning/60 focus:outline-none"
             />
             <button
               type="submit"
-              className="rounded-lg border border-slate-700 px-4 py-2 text-xs uppercase tracking-[0.15em] text-slate-300 transition hover:border-amber-500/60 hover:text-amber-300"
+              className="rounded-control border border-edge-strong px-4 py-2 text-xs uppercase tracking-[0.15em] text-ink-muted transition hover:border-warning/60 hover:text-warning"
             >
               Search
             </button>
             {q ? (
-              <Link href="/admin" className="text-xs text-slate-500 hover:text-cyan-300">Clear</Link>
+              <Link href="/admin" className="text-xs text-ink-faint hover:text-accent">Clear</Link>
             ) : null}
           </form>
 
@@ -119,33 +119,33 @@ export default async function AdminPage({ searchParams }: AdminPageProps) {
             }))}
           />
 
-          <nav aria-label="User list pages" className="flex items-center justify-between text-xs text-slate-500">
+          <nav aria-label="User list pages" className="flex items-center justify-between text-xs text-ink-faint">
             <span>
               Showing {users.length} user{users.length === 1 ? "" : "s"}
               {q ? ` matching "${q}"` : ""} · counts above are for this page
             </span>
             <span className="flex gap-4">
               {cursor ? (
-                <Link href={adminHref(q)} className="hover:text-cyan-300">← First page</Link>
+                <Link href={adminHref(q)} className="hover:text-accent">← First page</Link>
               ) : null}
               {nextCursor ? (
-                <Link href={adminHref(q, nextCursor)} className="hover:text-cyan-300">Next {PAGE_SIZE} →</Link>
+                <Link href={adminHref(q, nextCursor)} className="hover:text-accent">Next {PAGE_SIZE} →</Link>
               ) : null}
             </span>
           </nav>
 
           <section className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-5">
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-500 mb-2">Admin Accounts</p>
-              <p className="text-3xl font-bold text-amber-300">{totalAdmins}</p>
+            <div className="rounded-panel border border-edge-strong/60 bg-surface-sunken/50 p-5">
+              <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-2">Admin Accounts</p>
+              <p className="text-3xl font-bold text-warning">{totalAdmins}</p>
             </div>
-            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-5">
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-500 mb-2">Player Accounts</p>
-              <p className="text-3xl font-bold text-cyan-300">{totalPlayers}</p>
+            <div className="rounded-panel border border-edge-strong/60 bg-surface-sunken/50 p-5">
+              <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-2">Player Accounts</p>
+              <p className="text-3xl font-bold text-accent">{totalPlayers}</p>
             </div>
-            <div className="rounded-xl border border-slate-700/60 bg-slate-900/50 p-5 sm:col-span-2">
-              <p className="text-xs uppercase tracking-[0.2em] text-slate-500 mb-2">Registered Pilots</p>
-              <p className="text-3xl font-bold text-slate-100">{totalUsers}</p>
+            <div className="rounded-panel border border-edge-strong/60 bg-surface-sunken/50 p-5 sm:col-span-2">
+              <p className="text-xs uppercase tracking-[0.2em] text-ink-faint mb-2">Registered Pilots</p>
+              <p className="text-3xl font-bold text-ink">{totalUsers}</p>
             </div>
           </section>
         </div>

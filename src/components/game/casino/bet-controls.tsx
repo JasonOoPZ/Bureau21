@@ -9,21 +9,21 @@ export type BetAccent = "slate" | "cyan" | "amber" | "emerald";
 
 // Full class names so the Tailwind scanner keeps them.
 const ACTIVE_CLASS: Record<BetAccent, string> = {
-  slate: "bg-slate-600 text-white",
+  slate: "bg-edge-strong text-ink",
   cyan: "bg-cyan-600 text-white",
   amber: "bg-amber-600 text-white",
   emerald: "bg-emerald-600 text-white",
 };
 
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 /** The "Credits  1,234 ₡" row at the top of every casino bet panel. */
 export function CreditsBar({ credits, bump }: { credits: number; bump: boolean }) {
   return (
-    <div className="flex justify-between text-xs text-slate-400">
+    <div className="flex justify-between text-xs text-ink-muted">
       <span>Credits</span>
-      <span className={`text-amber-400 font-bold font-mono ${bump ? "animate-credits-bump" : ""}`}>
+      <span className={`text-warning font-bold font-mono ${bump ? "animate-credits-bump" : ""}`}>
         {credits.toLocaleString("en-US")} ₡
       </span>
     </div>
@@ -50,8 +50,8 @@ export function BetControls({ bet, onBetChange, accent, disabled = false }: BetC
             onClick={() => onBetChange(q)}
             disabled={disabled}
             aria-pressed={bet === q}
-            className={`flex-1 py-1.5 rounded text-xs font-bold transition ${FOCUS_RING} ${
-              bet === q ? ACTIVE_CLASS[accent] : "bg-slate-800 text-slate-400 hover:bg-slate-700"
+            className={`flex-1 py-1.5 rounded-chip text-xs font-bold transition ${FOCUS_RING} ${
+              bet === q ? ACTIVE_CLASS[accent] : "bg-edge text-ink-muted hover:bg-edge"
             }`}
           >
             {q}
@@ -68,7 +68,7 @@ export function BetControls({ bet, onBetChange, accent, disabled = false }: BetC
         onChange={(e) => onBetChange(Math.max(MIN_BET, Number(e.target.value)))}
         disabled={disabled}
         min={MIN_BET}
-        className={`w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-sm text-center ${FOCUS_RING}`}
+        className={`w-full rounded-control bg-surface-sunken border border-edge-strong px-3 py-2 text-base sm:text-sm text-center ${FOCUS_RING}`}
       />
     </>
   );

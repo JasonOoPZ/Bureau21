@@ -29,8 +29,8 @@ function Card({ card, index = 0, isNew = false }: { card: string; index?: number
   const isRed = card.includes("♥") || card.includes("♦");
   return (
     <div
-      className={`w-12 h-[4.5rem] sm:w-14 sm:h-20 bg-slate-900 border border-slate-600 rounded-lg flex items-center justify-center text-lg sm:text-xl font-bold ${
-        isRed ? "text-red-400" : "text-slate-200"
+      className={`w-12 h-[4.5rem] sm:w-14 sm:h-20 bg-surface-sunken border border-edge-strong rounded-control flex items-center justify-center text-lg sm:text-xl font-bold ${
+        isRed ? "text-danger" : "text-ink"
       } ${isNew ? "animate-card-deal" : ""}`}
       style={isNew ? { animationDelay: `${index * 0.12}s` } : undefined}
     >
@@ -193,25 +193,25 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
   const netResult = totalPayout - totalBetInPlay;
 
   return (
-    <div className="min-h-screen bg-black text-slate-100 px-3 py-4">
+    <div className="min-h-screen t-main-bg text-ink px-3 py-4">
       <div className="mx-auto max-w-xl space-y-4">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/primaris/casino" className="hover:text-red-300">← Casino</Link>
+        <div className="flex items-center gap-2 text-xs text-ink-faint">
+          <Link href="/primaris/casino" className="hover:text-danger">← Casino</Link>
           <span>/</span>
-          <span className="text-emerald-400">Blackjack</span>
+          <span className="text-success">Blackjack</span>
         </div>
 
-        <div className="bg-[#0b0f14] border border-emerald-900/40 rounded-xl p-4 sm:p-6">
-          <h1 className="text-xl font-bold text-emerald-400 mb-0.5 text-center">🃏 Blackjack</h1>
-          <p className="text-slate-400 text-[10px] text-center mb-4">
+        <div className="bg-surface border border-success/40 rounded-panel p-4 sm:p-6">
+          <h1 className="text-xl font-bold text-success mb-0.5 text-center">🃏 Blackjack</h1>
+          <p className="text-ink-muted text-[10px] text-center mb-4">
             6-Deck · H17 · BJ 3:2 · DAS · Split to 4
           </p>
 
           {/* Dealer hand */}
           {dealer.length > 0 && (
             <div className="mb-4">
-              <div className="text-[11px] text-slate-500 mb-1.5 flex items-center gap-2">
-                Dealer {dealerTotal != null && <span className="text-slate-300 font-mono font-bold">({dealerTotal})</span>}
+              <div className="text-[11px] text-ink-faint mb-1.5 flex items-center gap-2">
+                Dealer {dealerTotal != null && <span className="text-ink-muted font-mono font-bold">({dealerTotal})</span>}
               </div>
               <div className="flex gap-1.5 flex-wrap">
                 {dealer.map((c, i) => <Card key={`${dealKey}-d-${i}`} card={c} index={i} isNew />)}
@@ -225,22 +225,22 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
               {hands.map((hand, hi) => (
                 <div
                   key={`${dealKey}-h-${hi}`}
-                  className={`rounded-lg p-3 border transition-all ${
+                  className={`rounded-control p-3 border transition-all ${
                     hand.active && phase === "playing"
-                      ? "border-emerald-500 bg-emerald-950/20"
+                      ? "border-success/60 bg-success/10"
                       : hand.busted
-                      ? "border-red-900/50 bg-red-950/10 opacity-60"
-                      : "border-slate-800 bg-slate-900/20"
+                      ? "border-danger/40 bg-danger/10 opacity-60"
+                      : "border-edge bg-surface-sunken/20"
                   }`}
                 >
-                  <div className="text-[11px] text-slate-500 mb-1.5 flex items-center gap-2">
+                  <div className="text-[11px] text-ink-faint mb-1.5 flex items-center gap-2">
                     <span>
                       {hands.length > 1 ? `Hand ${hi + 1}` : "Your Hand"}
-                      {hand.doubled && <span className="ml-1 text-amber-400">(DOUBLED)</span>}
+                      {hand.doubled && <span className="ml-1 text-warning">(DOUBLED)</span>}
                       {hand.fromSplitAces && <span className="ml-1 text-purple-400">(Split Ace)</span>}
                     </span>
-                    <span className="text-slate-300 font-mono font-bold">({hand.total})</span>
-                    <span className="ml-auto text-[10px] text-slate-400">{hand.bet} ₡</span>
+                    <span className="text-ink-muted font-mono font-bold">({hand.total})</span>
+                    <span className="ml-auto text-[10px] text-ink-muted">{hand.bet} ₡</span>
                   </div>
                   <div className="flex gap-1.5 flex-wrap">
                     {hand.cards.map((c, ci) => <Card key={`${dealKey}-h${hi}-c${ci}`} card={c} index={ci} isNew />)}
@@ -248,7 +248,7 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
                   {/* Per-hand result */}
                   {results && results[hi] && (
                     <div className={`mt-2 text-[11px] font-semibold ${
-                      results[hi].payout > results[hi].bet ? "text-green-400" : results[hi].payout === results[hi].bet ? "text-slate-400" : "text-red-400"
+                      results[hi].payout > results[hi].bet ? "text-success" : results[hi].payout === results[hi].bet ? "text-ink-muted" : "text-danger"
                     }`}>
                       {results[hi].label}
                       {results[hi].payout > 0 && (
@@ -263,16 +263,16 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
 
           {/* Insurance prompt */}
           {phase === "insurance" && (
-            <div className="mt-4 rounded-lg p-4 bg-amber-950/20 border border-amber-800 text-center space-y-3">
-              <div className="text-sm text-amber-300 font-bold">🛡️ Insurance?</div>
-              <p className="text-[11px] text-slate-400">Dealer shows an Ace. Insurance costs {Math.floor(bet / 2)} ₡ and pays 2:1 if dealer has Blackjack.</p>
+            <div className="mt-4 rounded-control p-4 bg-warning/10 border border-warning/40 text-center space-y-3">
+              <div className="text-sm text-warning font-bold">🛡️ Insurance?</div>
+              <p className="text-[11px] text-ink-muted">Dealer shows an Ace. Insurance costs {Math.floor(bet / 2)} ₡ and pays 2:1 if dealer has Blackjack.</p>
               <div className="flex gap-3 justify-center">
                 <button onClick={() => handleInsurance(true)} disabled={loading || credits < Math.floor(bet / 2)}
-                  className="px-6 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 font-bold text-white text-sm disabled:opacity-40 transition">
+                  className="px-6 py-2 rounded-control bg-amber-700 hover:bg-amber-600 font-bold text-white text-sm disabled:opacity-40 transition">
                   Yes ({Math.floor(bet / 2)} ₡)
                 </button>
                 <button onClick={() => handleInsurance(false)} disabled={loading}
-                  className="px-6 py-2 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-white text-sm disabled:opacity-40 transition">
+                  className="px-6 py-2 rounded-control bg-edge hover:bg-edge-strong font-bold text-ink text-sm disabled:opacity-40 transition">
                   No Thanks
                 </button>
               </div>
@@ -281,12 +281,12 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
 
           {/* Overall result banner */}
           {phase === "done" && resultLabel && (
-            <div className={`mt-4 rounded-lg p-3 text-sm text-center ${
+            <div className={`mt-4 rounded-control p-3 text-sm text-center ${
               netResult > 0
-                ? "bg-green-900/20 border border-green-800 text-green-300 animate-win-glow"
+                ? "bg-success/15 border border-success/40 text-success animate-win-glow"
                 : netResult === 0
-                ? "bg-slate-800 border border-slate-700 text-slate-400"
-                : "bg-red-900/20 border border-red-800 text-red-300 animate-loss-shake"
+                ? "bg-edge border border-edge-strong text-ink-muted"
+                : "bg-danger/15 border border-danger/40 text-danger animate-loss-shake"
             }`}>
               {!results && resultLabel}
               {results && (
@@ -295,20 +295,20 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
                   Net: <span className="font-bold font-mono">{netResult > 0 ? "+" : ""}{netResult} ₡</span>
                 </div>
               )}
-              {insuranceMsg && <div className="text-[10px] text-amber-400 mt-1">{insuranceMsg}</div>}
+              {insuranceMsg && <div className="text-[10px] text-warning mt-1">{insuranceMsg}</div>}
             </div>
           )}
         </div>
 
         {/* Controls */}
-        <div className="bg-[#0a0d11] border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="ui-panel p-4 space-y-3">
           <CreditsBar credits={credits} bump={creditsBump} />
 
           {phase === "betting" && (
             <>
               <BetControls bet={bet} onBetChange={setBet} accent="emerald" />
               <button onClick={deal} disabled={loading || bet > credits}
-                className="w-full py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 font-bold text-white disabled:opacity-40 transition">
+                className="w-full py-3 rounded-control bg-emerald-600 hover:bg-emerald-500 font-bold text-white disabled:opacity-40 transition">
                 Deal ({bet} ₡)
               </button>
             </>
@@ -317,27 +317,27 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
           {phase === "playing" && (
             <div className="space-y-2">
               {hands.length > 1 && (
-                <div className="text-center text-[11px] text-emerald-400 font-semibold">
+                <div className="text-center text-[11px] text-success font-semibold">
                   Playing Hand {activeHandIndex + 1} of {hands.length}
                 </div>
               )}
               <div className="flex gap-2">
                 <button onClick={hit} disabled={loading}
-                  className="flex-1 py-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-bold text-white disabled:opacity-40 transition">
+                  className="flex-1 py-3 rounded-control bg-cyan-600 hover:bg-cyan-500 font-bold text-white disabled:opacity-40 transition">
                   Hit
                 </button>
                 <button onClick={stand} disabled={loading}
-                  className="flex-1 py-3 rounded-lg bg-amber-600 hover:bg-amber-500 font-bold text-white disabled:opacity-40 transition">
+                  className="flex-1 py-3 rounded-control bg-amber-600 hover:bg-amber-500 font-bold text-white disabled:opacity-40 transition">
                   Stand
                 </button>
               </div>
               <div className="flex gap-2">
                 <button onClick={double} disabled={loading || !canDouble}
-                  className="flex-1 py-2.5 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold text-white text-sm disabled:opacity-30 transition">
+                  className="flex-1 py-2.5 rounded-control bg-purple-700 hover:bg-purple-600 font-bold text-white text-sm disabled:opacity-30 transition">
                   Double
                 </button>
                 <button onClick={split} disabled={loading || !canSplit}
-                  className="flex-1 py-2.5 rounded-lg bg-pink-700 hover:bg-pink-600 font-bold text-white text-sm disabled:opacity-30 transition">
+                  className="flex-1 py-2.5 rounded-control bg-pink-700 hover:bg-pink-600 font-bold text-white text-sm disabled:opacity-30 transition">
                   Split
                 </button>
               </div>
@@ -346,14 +346,14 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
 
           {phase === "done" && (
             <button onClick={newGame}
-              className="w-full py-3 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-white transition">
+              className="w-full py-3 rounded-control bg-edge hover:bg-edge-strong font-bold text-ink transition">
               New Hand
             </button>
           )}
         </div>
 
         {/* Rules reference */}
-        <div className="text-[10px] text-slate-400 text-center space-y-0.5 pb-4">
+        <div className="text-[10px] text-ink-muted text-center space-y-0.5 pb-4">
           <p>6-deck shoe · Dealer hits soft 17 · Blackjack pays 3:2</p>
           <p>Double on any 2 cards · Double after split · Split up to 4 hands</p>
           <p>Split aces receive 1 card · Insurance pays 2:1</p>

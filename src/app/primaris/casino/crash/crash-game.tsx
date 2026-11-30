@@ -628,17 +628,17 @@ export function CrashGame({ initialCredits }: { initialCredits: number }) {
       : "";
 
   return (
-    <div className="min-h-screen bg-black text-slate-100 px-3 py-4">
+    <div className="min-h-screen t-main-bg text-ink px-3 py-4">
       <div className="mx-auto max-w-xl space-y-4">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <Link href="/primaris/casino" className="hover:text-red-300">← Casino</Link>
+        <div className="flex items-center gap-2 text-xs text-ink-faint">
+          <Link href="/primaris/casino" className="hover:text-danger">← Casino</Link>
           <span>/</span>
-          <span className="text-cyan-400">Void Runner</span>
+          <span className="text-accent">Void Runner</span>
         </div>
 
         {/* Game canvas */}
-        <div className="relative rounded-xl border border-cyan-900/40 overflow-hidden bg-[#020617]">
+        <div className="relative rounded-panel border border-accent/40 overflow-hidden bg-surface-sunken">
           <canvas
             ref={canvasRef}
             width={W}
@@ -655,7 +655,7 @@ export function CrashGame({ initialCredits }: { initialCredits: number }) {
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); cashOut(); }}
-              className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-lg bg-green-600/90 hover:bg-green-500 px-6 py-3 font-bold text-white text-sm backdrop-blur-sm shadow-[0_0_20px_rgba(34,197,94,0.3)] transition animate-pulse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-control bg-green-600/90 hover:bg-green-500 px-6 py-3 font-bold text-white text-sm backdrop-blur-sm shadow-[0_0_20px_rgba(34,197,94,0.3)] transition animate-pulse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               💰 Cash Out ({Math.floor(bet * displayMult).toLocaleString("en-US")} ₡)
             </button>
@@ -664,17 +664,17 @@ export function CrashGame({ initialCredits }: { initialCredits: number }) {
 
         {/* Result */}
         {result && (
-          <div role="status" className={`rounded-lg p-3 text-sm text-center ${
+          <div role="status" className={`rounded-control p-3 text-sm text-center ${
             phase === "cashed"
-              ? "bg-green-900/20 border border-green-800 text-green-300"
-              : "bg-red-900/20 border border-red-800 text-red-300"
+              ? "bg-success/15 border border-success/40 text-success"
+              : "bg-danger/15 border border-danger/40 text-danger"
           }`}>
             {result}
           </div>
         )}
 
         {/* Bet controls */}
-        <div className="bg-[#0a0d11] border border-slate-800 rounded-xl p-4 space-y-3">
+        <div className="ui-panel p-4 space-y-3">
           <CreditsBar credits={credits} bump={creditsBump} />
           <BetControls bet={bet} onBetChange={setBet} accent="cyan" disabled={phase === "running"} />
 
@@ -682,26 +682,26 @@ export function CrashGame({ initialCredits }: { initialCredits: number }) {
             <button
               onClick={startGame}
               disabled={bet > credits || bet < 10}
-              className="w-full py-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 font-bold text-white disabled:opacity-40 transition"
+              className="w-full py-3 rounded-control bg-cyan-600 hover:bg-cyan-500 font-bold text-white disabled:opacity-40 transition"
             >
               🚀 Launch Void Runner ({bet} ₡)
             </button>
           ) : (
-            <div className="text-center text-[10px] text-slate-500 uppercase tracking-wider">
+            <div className="text-center text-[10px] text-ink-faint uppercase tracking-wider">
               Tap the screen or press Space to flap · Enter to cash out
             </div>
           )}
         </div>
 
         {/* How to play */}
-        <div className="bg-[#0a0d11] border border-slate-800 rounded-xl p-4 space-y-2">
-          <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">How to Play</p>
-          <ul className="text-[11px] text-slate-400 space-y-1">
-            <li>• <span className="text-cyan-300">Tap / Click / Space</span> to flap and navigate through gates</li>
-            <li>• Your <span className="text-green-300">multiplier</span> climbs the longer you survive (max 100x)</li>
-            <li>• The void <span className="text-red-300">collapses at a hidden multiplier</span> every run. Cash out before it does</li>
-            <li>• Gates get <span className="text-amber-300">narrower</span> and <span className="text-red-300">faster</span> over time</li>
-            <li>• Hit <span className="text-green-300">Cash Out</span> anytime to lock in your winnings</li>
+        <div className="ui-panel p-4 space-y-2">
+          <p className="text-[10px] uppercase tracking-[0.15em] text-ink-faint">How to Play</p>
+          <ul className="text-[11px] text-ink-muted space-y-1">
+            <li>• <span className="text-accent">Tap / Click / Space</span> to flap and navigate through gates</li>
+            <li>• Your <span className="text-success">multiplier</span> climbs the longer you survive (max 100x)</li>
+            <li>• The void <span className="text-danger">collapses at a hidden multiplier</span> every run. Cash out before it does</li>
+            <li>• Gates get <span className="text-warning">narrower</span> and <span className="text-danger">faster</span> over time</li>
+            <li>• Hit <span className="text-success">Cash Out</span> anytime to lock in your winnings</li>
             <li>• Hit a wall, or still be flying when the void collapses, and you lose your wager</li>
           </ul>
         </div>

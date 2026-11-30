@@ -1,7 +1,7 @@
 import { authOptions } from "@/auth";
+import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { TopBar } from "@/components/layout/top-bar";
 import { getServerSession } from "next-auth";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -89,10 +89,10 @@ const PATCH_NOTES: PatchNote[] = [
 ];
 
 const TAG_STYLES: Record<string, string> = {
-  live: "border-emerald-700/60 bg-emerald-900/20 text-emerald-300",
-  hotfix: "border-red-700/60 bg-red-900/20 text-red-300",
-  balance: "border-amber-700/60 bg-amber-900/20 text-amber-300",
-  content: "border-cyan-700/60 bg-cyan-900/20 text-cyan-300",
+  live: "border-success/40 bg-success/15 text-success",
+  hotfix: "border-danger/40 bg-danger/15 text-danger",
+  balance: "border-warning/40 bg-warning/15 text-warning",
+  content: "border-accent/40 bg-accent/15 text-accent",
 };
 
 export default async function UpdatesPage() {
@@ -102,14 +102,10 @@ export default async function UpdatesPage() {
   return (
     <>
       <TopBar session={session} />
-      <main className="min-h-screen bg-black px-3 py-4">
+      <main className="min-h-screen t-main-bg px-3 py-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">
-            <Link href="/lobby" className="text-[11px] text-slate-500 hover:text-cyan-300">← Lobby</Link>
-            <span className="text-slate-700">/</span>
-            <span className="text-[11px] text-cyan-400">Updates</span>
-          </div>
+          <Breadcrumb items={[{ label: "Lobby", href: "/lobby" }, { label: "Updates" }]} />
 
           {/* Header */}
           <PixelBanner scene="station" title="Patch Notes" subtitle="Bureau 21 development changelog. All builds, balance changes, and content drops." />
@@ -117,22 +113,22 @@ export default async function UpdatesPage() {
           {/* Notes */}
           <div className="space-y-2">
             {PATCH_NOTES.map((note) => (
-              <div key={note.version} className="rounded-md border border-slate-800 bg-[#0a0d11] p-4">
+              <div key={note.version} className="ui-panel p-4">
                 <div className="flex items-center gap-3 mb-3">
-                  <span className="text-[15px] font-bold text-slate-100">v{note.version}</span>
+                  <span className="text-[15px] font-bold text-ink">v{note.version}</span>
                   <span
-                    className={`rounded border px-1.5 py-0.5 text-[11px] uppercase tracking-widest ${
+                    className={`rounded-chip border px-1.5 py-0.5 text-[11px] uppercase tracking-widest ${
                       TAG_STYLES[note.tag] ?? TAG_STYLES.live
                     }`}
                   >
                     {note.tag}
                   </span>
-                  <span className="ml-auto text-[10px] text-slate-400">{note.date}</span>
+                  <span className="ml-auto text-[10px] text-ink-muted">{note.date}</span>
                 </div>
                 <ul className="space-y-1">
                   {note.entries.map((entry, i) => (
-                    <li key={i} className="flex gap-2 text-[11px] text-slate-400">
-                      <span className="mt-0.5 shrink-0 text-slate-400">·</span>
+                    <li key={i} className="flex gap-2 text-[11px] text-ink-muted">
+                      <span className="mt-0.5 shrink-0 text-ink-muted">·</span>
                       {entry}
                     </li>
                   ))}

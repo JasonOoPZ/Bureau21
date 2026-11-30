@@ -17,26 +17,26 @@ export default async function AcademyPage() {
   const { weaponBonus, armorBonus } = getCombatBonuses(pilot.inventory);
 
   return (
-    <div className="min-h-screen bg-[#0a0d11] text-slate-100">
+    <div className="min-h-screen t-main-bg text-ink">
       <TopBar session={session} pilot={pilot} />
       <main className="mx-auto max-w-4xl px-4 py-8">
         {/* Breadcrumb */}
-        <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">
-          <Link href="/lobby" className="hover:text-cyan-300 transition-colors">← Lobby</Link>
+        <div className="mb-6 flex items-center gap-2 text-sm text-ink-faint">
+          <Link href="/lobby" className="hover:text-accent transition-colors">← Lobby</Link>
           <span>/</span>
-          <Link href="/station" className="hover:text-cyan-400 transition-colors">← Station</Link>
+          <Link href="/station" className="hover:text-accent transition-colors">← Station</Link>
           <span>/</span>
-          <span className="text-slate-300">The Academy</span>
+          <span className="text-ink-muted">The Academy</span>
         </div>
 
         {/* Header */}
         <PixelBanner scene="academy" title="The Academy" subtitle="Master the mechanics of Bureau 21. Learn how your stats interact, plan your build, and sharpen your combat strategy.">
           <div className="flex items-center gap-3 text-[11px]">
-            <span className="text-slate-400">Pilot: <span className="text-slate-100 font-semibold">{pilot.callsign}</span></span>
-            <span className="text-slate-400">|</span>
-            <span className="text-slate-400">Level <span className="text-amber-300 font-semibold">{pilot.level}</span></span>
-            <span className="text-slate-400">|</span>
-            <span className="text-slate-400">STR <span className="text-emerald-300 font-semibold">{pilot.strength.toFixed(1)}</span></span>
+            <span className="text-ink-muted">Pilot: <span className="text-ink font-semibold">{pilot.callsign}</span></span>
+            <span className="text-ink-muted">|</span>
+            <span className="text-ink-muted">Level <span className="text-warning font-semibold">{pilot.level}</span></span>
+            <span className="text-ink-muted">|</span>
+            <span className="text-ink-muted">STR <span className="text-success font-semibold">{pilot.strength.toFixed(1)}</span></span>
           </div>
         </PixelBanner>
 
