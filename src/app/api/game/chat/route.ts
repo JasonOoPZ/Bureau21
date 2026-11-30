@@ -1,6 +1,6 @@
 import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { claimOnce, releaseClaim, tooManyRequests } from "@/lib/rate-limit";
+import { releaseClaim, tooManyRequests, tryClaim } from "@/lib/rate-limit";
 import { getServerSession } from "next-auth";
 import { unstable_cache } from "next/cache";
 import { NextResponse } from "next/server";
@@ -27,8 +27,10 @@ export async function POST(request: Request) {
 
   // One message per 3 seconds. claimOnce is an atomic insert on a unique
   // token, so parallel requests cannot all pass a read-then-write check.
-  if (!(await claimOnce(`chat:${session.user.id}`, CHAT_COOLDOWN_MS))) {
-    return tooManyRequests("Slow down — 3s cooldown.", CHAT_COOLDOWN_MS);
+  const claim = await tryClaim(`chat:${session.user.id}`, CHAT_COOLDOWN_MS);
+  if (!claim.claimed) {
+    const waitSeconds = Math.max(1, Math.ceil(claim.retryAfterMs / 1000));
+    return tooManyRequests(`Slow down — wait ${waitSeconds}s.`, claim.retryAfterMs);
   }
 
   let message;

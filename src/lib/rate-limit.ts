@@ -173,6 +173,30 @@ export async function durableRateLimit(key: string, maxRequests: number, windowM
  * Returns true when this call won the claim.
  */
 export async function claimOnce(key: string, windowMs: number): Promise<boolean> {
+  return (await tryClaim(key, windowMs)).claimed;
+}
+
+export interface ClaimResult {
+  claimed: boolean;
+  /** When not claimed: how long until the holder's claim expires. 0 when claimed. */
+  retryAfterMs: number;
+}
+
+/**
+ * Time left on an existing claim, clamped to [0, windowMs]. Falls back to the
+ * whole window when the row vanished between the failed insert and the read.
+ */
+export function claimRetryAfterMs(expires: Date | null, now: number, windowMs: number): number {
+  if (!expires) return windowMs;
+  return Math.min(windowMs, Math.max(0, expires.getTime() - now));
+}
+
+/**
+ * `claimOnce` that also reports the time remaining when the claim is held.
+ * The extra read only runs on the rejected path (one indexed lookup by the
+ * unique token).
+ */
+export async function tryClaim(key: string, windowMs: number): Promise<ClaimResult> {
   const identifier = durableIdentifier(key);
   const token = sha256(`once:${key}`);
 
@@ -181,11 +205,18 @@ export async function claimOnce(key: string, windowMs: number): Promise<boolean>
     await prisma.verificationToken.create({
       data: { identifier, token, expires: new Date(Date.now() + windowMs) },
     });
-    return true;
+    return { claimed: true, retryAfterMs: 0 };
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return false;
-    throw error;
+    if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
   }
+
+  const held = await prisma.verificationToken
+    .findUnique({ where: { token }, select: { expires: true } })
+    .catch((error: unknown) => {
+      console.error("[rate-limit] could not read claim expiry", error);
+      return null;
+    });
+  return { claimed: false, retryAfterMs: claimRetryAfterMs(held?.expires ?? null, Date.now(), windowMs) };
 }
 
 /** Release a claim taken with `claimOnce` (the guarded action did not happen). */

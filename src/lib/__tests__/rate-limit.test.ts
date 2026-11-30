@@ -83,3 +83,28 @@ describe("rateLimit", () => {
     expect(rateLimit("register:1.2.3.4", 5, 900_000).limited).toBe(true);
   });
 });
+
+describe("claimRetryAfterMs", () => {
+  it("returns the time left until the existing claim expires", async () => {
+    const { claimRetryAfterMs } = await import("@/lib/rate-limit");
+    const now = NOW.getTime();
+    expect(claimRetryAfterMs(new Date(now + 1_200), now, 3_000)).toBe(1_200);
+  });
+
+  it("never returns a negative wait for a claim that has just expired", async () => {
+    const { claimRetryAfterMs } = await import("@/lib/rate-limit");
+    const now = NOW.getTime();
+    expect(claimRetryAfterMs(new Date(now - 50), now, 3_000)).toBe(0);
+  });
+
+  it("falls back to the full window when the claim row is gone", async () => {
+    const { claimRetryAfterMs } = await import("@/lib/rate-limit");
+    expect(claimRetryAfterMs(null, NOW.getTime(), 3_000)).toBe(3_000);
+  });
+
+  it("caps the wait at the window, even if the stored expiry is further out", async () => {
+    const { claimRetryAfterMs } = await import("@/lib/rate-limit");
+    const now = NOW.getTime();
+    expect(claimRetryAfterMs(new Date(now + 60_000), now, 3_000)).toBe(3_000);
+  });
+});
