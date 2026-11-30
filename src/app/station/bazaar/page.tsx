@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
 const TIER_LABELS: Record<number, string> = { 1: "Common", 2: "Rare", 3: "Legendary" };
@@ -23,6 +24,8 @@ export default async function BazaarPage() {
   if (!session?.user) redirect("/");
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name, { inventory: true });
+  // Server-side twin of the Station page lock: a locked district is not reachable by URL.
+  if (districtLockedMessage(STATION_DISTRICT.bazaar, pilot.createdAt, new Date())) redirect("/station");
 
   // Top items for sale from all pilots (marketplace preview)
   const recentItems = await prisma.inventoryItem.findMany({

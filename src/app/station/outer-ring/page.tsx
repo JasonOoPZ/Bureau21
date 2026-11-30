@@ -5,6 +5,7 @@ import { OuterRingClient } from "@/components/game/outer-ring-client";
 import { TopBar } from "@/components/layout/top-bar";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import Link from "next/link";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
@@ -13,6 +14,8 @@ export default async function OuterRingPage() {
   if (!session?.user) redirect("/");
 
   const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  // Server-side twin of the Station page lock: a locked district is not reachable by URL.
+  if (districtLockedMessage(STATION_DISTRICT.outerRing, pilot.createdAt, new Date())) redirect("/station");
   const godCard = await pilotHasGodCard(session.user.id);
 
   return (

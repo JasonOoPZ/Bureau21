@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { PixelBanner } from "@/components/layout/pixel-banner";
 
 export default async function SyndicateRowPage() {
@@ -13,6 +14,8 @@ export default async function SyndicateRowPage() {
   if (!session?.user) redirect("/");
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  // Server-side twin of the Station page lock: a locked district is not reachable by URL.
+  if (districtLockedMessage(STATION_DISTRICT.syndicateRow, pilot.createdAt, new Date())) redirect("/station");
 
   const fullPilot = await prisma.pilotState.findUnique({
     where: { id: pilot.id },

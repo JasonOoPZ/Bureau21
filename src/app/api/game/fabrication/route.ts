@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { securePick, secureRandom } from "@/lib/secure-random";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -61,6 +62,10 @@ export async function POST(request: Request) {
   }
 
   const pilot = await getOrCreatePilotState(userId, auth.name);
+  const districtLocked = districtLockedMessage(STATION_DISTRICT.fabrication, pilot.createdAt, new Date());
+  if (districtLocked) {
+    return NextResponse.json({ error: districtLocked, code: "district_locked" }, { status: 403 });
+  }
 
   // MINE action
   if (parsed.data.action === "mine") {
