@@ -402,6 +402,11 @@ body::before {
 [data-theme] [class*="hover:text-cyan-300"]:hover {
   color: var(--accent) !important;
 }
+/* Daylight: pastel stat hues (made for dark panels) darken to stay readable on white. */
+[data-theme="light"] .text-purple-300,
+[data-theme="light"] .text-purple-400 {
+  color: rgb(126 34 206) !important;
+}
 
 /* ───────── UI primitives (src/components/ui) ───────── */
 /* Glass surface with a soft tone wash and an optional lit top edge.
