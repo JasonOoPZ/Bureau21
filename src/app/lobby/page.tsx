@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { FirstSessionCard } from "@/components/game/first-session-card";
 import { Leaderboard } from "@/components/game/leaderboard";
 import { PilotConsole } from "@/components/game/pilot-console";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
@@ -141,6 +142,8 @@ export default async function LobbyPage() {
                 })}
               </div>
             </div>
+
+            <FirstSessionCard pilot={pilotState} />
 
             <PilotConsole />
           </section>

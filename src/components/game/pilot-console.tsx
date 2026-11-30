@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { DailyContractView } from "@/lib/daily-contracts";
 
 type InventoryItem = {
   id: string;
@@ -65,6 +66,7 @@ type Tab = "ops" | "inventory" | "contracts";
 export function PilotConsole() {
   const [state, setState] = useState<PilotState | null>(null);
   const [missions, setMissions] = useState<Mission[]>([]);
+  const [dailyContracts, setDailyContracts] = useState<DailyContractView[]>([]);
   const [message, setMessage] = useState("Booting command console...");
   const [busy, setBusy] = useState(false);
   const [cooldownRemaining, setCooldownRemaining] = useState(0);
@@ -73,9 +75,14 @@ export function PilotConsole() {
   async function refreshState() {
     const response = await fetch("/api/game/state", { cache: "no-store" });
     if (!response.ok) { setMessage("Unable to load pilot state."); return; }
-    const payload = (await response.json()) as { state: PilotState; missions: Mission[] };
+    const payload = (await response.json()) as {
+      state: PilotState;
+      missions: Mission[];
+      dailyContracts?: DailyContractView[];
+    };
     setState(payload.state);
     setMissions(payload.missions);
+    if (payload.dailyContracts) setDailyContracts(payload.dailyContracts);
     setMessage("Command console synchronized.");
   }
 
@@ -93,14 +100,42 @@ export function PilotConsole() {
       body: JSON.stringify({ action }),
     });
     const payload = (await response.json().catch(() => null)) as
-      | { state?: PilotState; missions?: Mission[]; message?: string; error?: string }
+      | {
+          state?: PilotState;
+          missions?: Mission[];
+          dailyContracts?: DailyContractView[];
+          message?: string;
+          error?: string;
+        }
       | null;
 
     if (!response.ok) { setMessage(payload?.error ?? "Action failed."); setBusy(false); return; }
     if (payload?.state) setState(payload.state);
     if (payload?.missions) setMissions(payload.missions);
+    if (payload?.dailyContracts) setDailyContracts(payload.dailyContracts);
     setMessage(payload?.message ?? "Action complete.");
     setBusy(false);
+  }
+
+  async function claimContract(contract: DailyContractView) {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/game/contracts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ missionId: contract.id }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { dailyContracts?: DailyContractView[]; message?: string; error?: string }
+        | null;
+      if (payload?.dailyContracts) setDailyContracts(payload.dailyContracts);
+      setMessage(response.ok ? payload?.message ?? "Contract claimed." : payload?.error ?? "Claim failed.");
+      if (response.ok) await refreshState();
+    } catch {
+      setMessage("Network error. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function toggleEquip(item: InventoryItem) {
@@ -289,6 +324,7 @@ export function PilotConsole() {
           {/* ── CONTRACTS TAB ───────────────────────────────────────────────── */}
           {tab === "contracts" && (
             <div className="space-y-3">
+              <DailyContracts contracts={dailyContracts} busy={busy} onClaim={claimContract} />
               {missions.length === 0 ? (
                 <p className="py-4 text-center text-sm text-slate-400">No contracts available.</p>
               ) : (
@@ -342,6 +378,65 @@ function Stat({ label, value, accent }: { label: string; value: string; accent: 
     <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
       <p className="text-[10px] uppercase tracking-[0.2em] text-slate-500">{label}</p>
       <p className={`mt-1 text-base font-semibold ${accent}`}>{value}</p>
+    </div>
+  );
+}
+
+interface DailyContractsProps {
+  contracts: DailyContractView[];
+  busy: boolean;
+  onClaim: (contract: DailyContractView) => void;
+}
+
+function DailyContracts({ contracts, busy, onClaim }: DailyContractsProps) {
+  if (contracts.length === 0) return null;
+  return (
+    <div className="rounded-xl border border-amber-500/30 bg-amber-950/10 p-3">
+      <div className="mb-2 flex items-baseline justify-between">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">Daily Contracts</p>
+        <p className="text-[10px] text-slate-500">Reset at midnight HKT</p>
+      </div>
+      <div className="space-y-2">
+        {contracts.map((contract) => (
+          <div key={contract.id} className="rounded-lg border border-slate-800/60 bg-slate-900/60 p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-slate-100">{contract.name}</p>
+                <p className="mt-0.5 text-xs text-slate-400">{contract.description}</p>
+              </div>
+              {contract.status === "ready" && (
+                <button
+                  type="button"
+                  onClick={() => onClaim(contract)}
+                  disabled={busy}
+                  className="shrink-0 rounded-full border border-amber-400/60 bg-amber-500/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.15em] text-amber-200 transition hover:bg-amber-500/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-50"
+                >
+                  Claim
+                </button>
+              )}
+              {contract.status === "claimed" && (
+                <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.15em] text-emerald-300">
+                  Paid
+                </span>
+              )}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <div className="flex-1 rounded-full bg-slate-900/50 p-[3px]">
+                <div
+                  className="h-1.5 rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all"
+                  style={{ width: `${Math.min(100, (contract.currentCount / contract.targetCount) * 100)}%` }}
+                />
+              </div>
+              <span className="text-xs text-slate-300">
+                {contract.currentCount}/{contract.targetCount}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[10px] text-slate-500">
+              Rewards: +{contract.rewardXp} XP · +{contract.rewardCredits} credits
+            </p>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
