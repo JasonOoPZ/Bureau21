@@ -47,8 +47,9 @@ See [.env.example](.env.example) for the full annotated list.
 | `npm run lint` | ESLint (flat config in `eslint.config.mjs`). |
 | `npm run typecheck` | `tsc --noEmit`. |
 | `npm test` | Run the Vitest unit tests once. |
+| `npm run test:coverage` | Tests plus a v8 coverage report for `src/lib` (report only, no threshold yet). |
 
-CI (`.github/workflows/ci.yml`) runs typecheck, lint, and tests on every push and pull request.
+CI (`.github/workflows/ci.yml`) runs `prisma validate`, typecheck, lint, tests with coverage, and a production build on every push and pull request. The build uses placeholder env values and never connects to a database (every route renders on request).
 
 ## Project layout
 
@@ -60,7 +61,30 @@ src/lib/               Game logic, constants, and data tables
 src/lib/__tests__/     Unit tests
 src/auth.ts            NextAuth configuration
 src/proxy.ts           Request proxy: www redirect and the /lobby and /admin sign-in gate
+src/instrumentation.ts Structured server error logging (onRequestError)
 scripts/               One-off admin scripts (run against DATABASE_URL)
+docs/                  Feature docs (e.g. docs/hydroponics.md)
+Artwork/               Source art, about 98 MB. Not used by the app or the build; excluded from Vercel via .vercelignore
 ```
 
 `src/proxy.ts` is what earlier Next.js versions called middleware. Next.js 16 renamed the file convention, and with a `src/` layout it must sit next to `app/`.
+
+Game rules every change must keep (guarded balance writes, HKT days, server RNG, route checklist) are in [AGENTS.md](AGENTS.md#game-invariants). Hydroponics Bay is documented in [docs/hydroponics.md](docs/hydroponics.md).
+
+## Ops
+
+**Deploy.** Merging to `main` deploys to production on Vercel. Other branches get Vercel preview deployments (Vercel's default for Git-connected projects).
+
+**Rollback.** In the Vercel dashboard, open Deployments, pick the last good production deployment and use Instant Rollback. It swaps traffic immediately without a rebuild. Then revert the bad commit on `main`, otherwise the next merge redeploys it. Schema changes are applied with `prisma db push` and are not rolled back by this.
+
+**Health check.** `GET /api/health` is public, uncached, and returns `{ "ok": true, "db": "ok", "version": "<commit sha>" }`. It runs `SELECT 1` with a 2 s timeout; when the database is down or slow it answers 503 with `db: "error"` or `db: "timeout"`. Point an uptime monitor at `https://www.bureau21.io/api/health`, and use `version` to confirm which commit is live.
+
+**Errors.** Every server error caught by Next.js is logged by `src/instrumentation.ts` as one JSON line (`"event":"request_error"`, route, method, digest, message, commit) in the Vercel runtime logs. The "Fault reference" shown on the error pages is the `digest`, so search the logs for it. No query strings, headers or cookies are logged. To add Sentry later, capture in `onRequestError` next to the log call.
+
+**Making an admin.** There is no sign-up path to admin. Promote the first admin directly in the database (Neon SQL editor):
+
+```sql
+UPDATE "User" SET role = 'admin' WHERE email = 'you@example.com';
+```
+
+The role is re-read from the database on every session check, so it applies on the next page load without signing out. After that, admins can promote or demote other users from `/admin` (`PATCH /api/admin/users/:userId/role`). Admins cannot remove their own role, and suspension never applies to admins (demote first).
