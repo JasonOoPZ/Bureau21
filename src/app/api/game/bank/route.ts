@@ -1,6 +1,7 @@
 import { AMBIGUOUS_CALLSIGN_MESSAGE, findPilotByCallsign } from "@/lib/callsign";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate, type Db } from "@/lib/economy";
+import { claimYield, maturityPayout, type YieldPosition } from "@/lib/interest";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
@@ -38,6 +39,10 @@ function bondDetails(p: PilotState) {
     bondLastClaimedAt: p.bondLastClaimedAt?.toISOString() ?? null,
     bondCreatedAt: p.bondCreatedAt?.toISOString() ?? null,
   };
+}
+
+function bondPosition(p: PilotState, createdAt: Date, lastClaimedAt: Date): YieldPosition {
+  return { principal: p.bondAmount, ratePct: p.bondRate, termDays: p.bondDays, createdAt, lastClaimedAt };
 }
 
 async function addToTreasury(db: Db, amount: number) {
@@ -194,27 +199,17 @@ export async function POST(request: Request) {
       if (pilot.bondAmount <= 0) return json({ error: "No active bond." }, 400);
       if (!pilot.bondLastClaimedAt || !pilot.bondCreatedAt) return json({ error: "Bond data missing." }, 400);
 
-      const now = new Date();
-      const dailyRate = pilot.bondRate / pilot.bondDays;
-      // Yield accrues at midnight UTC — first yield available the day AFTER creation
-      const accrualStart = Math.floor(pilot.bondCreatedAt.getTime() / 86_400_000) + 1;
-      const nowDay = Math.floor(now.getTime() / 86_400_000);
-      const lastClaimedDay = Math.max(Math.floor(pilot.bondLastClaimedAt.getTime() / 86_400_000), accrualStart - 1);
-      const totalDaysPassed = Math.min(Math.max(0, nowDay - accrualStart + 1), pilot.bondDays);
-      const daysAlreadyClaimed = Math.max(0, lastClaimedDay - accrualStart + 1);
-      const claimableDays = Math.max(0, totalDaysPassed - daysAlreadyClaimed);
+      const { days: claimableDays, amount: yield_, paidThrough } = claimYield(bondPosition(pilot, pilot.bondCreatedAt, pilot.bondLastClaimedAt), new Date());
 
-      const nothingYetError = "No yield to claim yet. Yield accrues at midnight UTC.";
+      const nothingYetError = "No yield to claim yet. Yield accrues every 24 hours.";
       if (claimableDays < 1) return json({ error: nothingYetError }, 400);
-
-      const yield_ = Math.floor(pilot.bondAmount * (dailyRate / 100) * claimableDays);
       if (yield_ < 1) return json({ error: "Yield too small to claim." }, 400);
 
       // The yield was computed from this exact bond + claim marker: pay only if both are unchanged.
       const updated = await guardedPilotUpdate(
         prisma, userId,
         { bondAmount: pilot.bondAmount, bondCreatedAt: pilot.bondCreatedAt, bondLastClaimedAt: pilot.bondLastClaimedAt },
-        { creditsBank: { increment: yield_ }, bondLastClaimedAt: now }
+        { creditsBank: { increment: yield_ }, bondLastClaimedAt: paidThrough }
       );
       if (!updated) return json({ error: nothingYetError }, 400);
       return json({ message: `Claimed ${yield_.toLocaleString()} ₡ yield (${claimableDays} day${claimableDays > 1 ? "s" : ""}).`, ...balances(updated), ...bondDetails(updated) });
@@ -226,15 +221,9 @@ export async function POST(request: Request) {
       if (pilot.bondMaturesAt && pilot.bondMaturesAt > new Date()) return json({ error: "Bond hasn't matured yet." }, 400);
 
       // Return principal + any unclaimed remaining yield
-      let remainingYield = 0;
-      if (pilot.bondLastClaimedAt && pilot.bondCreatedAt) {
-        const accrualStart = Math.floor(pilot.bondCreatedAt.getTime() / 86_400_000) + 1;
-        const lastClaimedDay = Math.max(Math.floor(pilot.bondLastClaimedAt.getTime() / 86_400_000), accrualStart - 1);
-        const daysAlreadyClaimed = Math.max(0, lastClaimedDay - accrualStart + 1);
-        const unclaimedDays = Math.max(0, pilot.bondDays - daysAlreadyClaimed);
-        const dailyRate = pilot.bondRate / pilot.bondDays;
-        remainingYield = Math.floor(pilot.bondAmount * (dailyRate / 100) * unclaimedDays);
-      }
+      const remainingYield = pilot.bondLastClaimedAt && pilot.bondCreatedAt
+        ? maturityPayout(bondPosition(pilot, pilot.bondCreatedAt, pilot.bondLastClaimedAt)).remainingYield
+        : 0;
 
       const payout = pilot.bondAmount + remainingYield;
       // Zeroing the bond is the claim: only the request that still sees this bond gets paid.
