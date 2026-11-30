@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { POST as bank } from "@/app/api/game/bank/route";
 import { GET as listContracts, POST as claimContract } from "@/app/api/game/contracts/route";
+import { INT32_MAX } from "@/lib/casino-crash";
 import { DAILY_CONTRACT_POOL, dailyContractTitle } from "@/lib/daily-contracts";
 import { EMAIL_VERIFICATION_CUTOFF } from "@/lib/email-verification";
 import { hktDateKey } from "@/lib/hkt";
@@ -60,6 +61,17 @@ describeDb("daily contracts", () => {
     expect(results.every((r) => r.status === 200 || r.status === 409)).toBe(true);
     const after = await reloadPilot(pilot.id);
     expect(after.credits).toBe(1_000 + contract.rewardCredits);
+    expect((await prisma.mission.findUniqueOrThrow({ where: { id: contract.id } })).completed).toBe(true);
+  });
+
+  it("caps a claim at the Int32 credits column instead of failing", async () => {
+    const { pilot, session } = await createPlayer({ credits: INT32_MAX - 10 });
+    signIn(session);
+    expect((await call(listContracts, { method: "GET" })).status).toBe(200);
+    const contract = await readyContract(pilot.id);
+
+    expect((await call(claimContract, { body: { missionId: contract.id } })).status).toBe(200);
+    expect((await reloadPilot(pilot.id)).credits).toBe(INT32_MAX);
     expect((await prisma.mission.findUniqueOrThrow({ where: { id: contract.id } })).completed).toBe(true);
   });
 
