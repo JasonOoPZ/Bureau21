@@ -1,5 +1,8 @@
 import { authOptions } from "@/auth";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
+import { explorationXp } from "@/lib/course-effects";
+import { getCoursePoints } from "@/lib/course-progress";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
@@ -72,6 +75,9 @@ export async function POST() {
     eventType = "miss";
   }
 
+  // Xenobiology course: up to +10% expedition XP at mastery.
+  xpGained = explorationXp(xpGained, await getCoursePoints(pilot.id, "xenobiology"));
+
   // One guarded write: the motivation snapshot must be unchanged
   // (compare-and-swap) and the fuel must still be there, so N parallel
   // expeditions from one snapshot pay for, and reward, exactly one.
@@ -96,6 +102,7 @@ export async function POST() {
   }
 
   await settleLevelProgression(prisma, session.user.id);
+  await recordContractProgress(pilot.id, "explore");
 
   return NextResponse.json({
     event,

@@ -1,4 +1,7 @@
 import { authOptions } from "@/auth";
+import { adjustCatchRoll } from "@/lib/course-effects";
+import { getCoursePoints } from "@/lib/course-progress";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
@@ -22,7 +25,8 @@ export async function POST() {
     return NextResponse.json({ error: "Need 10 motivation to fish." }, { status: 400 });
   }
 
-  const roll = Math.random();
+  // Void Fishing course: the table is low-is-rare; mastery shifts the roll 10% down.
+  const roll = adjustCatchRoll(Math.random(), await getCoursePoints(pilot.id, "void_fishing"));
   let catchName: string;
   let catchValue: number;
   let rarity: string;
@@ -56,6 +60,8 @@ export async function POST() {
       { status: 409 }
     );
   }
+
+  await recordContractProgress(pilot.id, "fish");
 
   return NextResponse.json({
     catchName,

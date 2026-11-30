@@ -1,4 +1,7 @@
 import { authOptions } from "@/auth";
+import { mineOreYield } from "@/lib/course-effects";
+import { getCoursePoints } from "@/lib/course-progress";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
@@ -37,7 +40,8 @@ export async function POST() {
     find = "Standard extraction.";
   }
 
-  const totalOre = baseYield + bonus;
+  // Asteroid Mining course: up to +10% ore at mastery.
+  const totalOre = mineOreYield(baseYield + bonus, await getCoursePoints(pilot.id, "asteroid_mining"));
 
   // Compare-and-swap on the motivation snapshot: N parallel digs computed
   // from the same snapshot pay for, and yield, exactly one.
@@ -51,6 +55,8 @@ export async function POST() {
       { status: 409 }
     );
   }
+
+  await recordContractProgress(pilot.id, "dig");
 
   return NextResponse.json({
     oreGained: totalOre,

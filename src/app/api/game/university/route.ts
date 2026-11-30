@@ -2,6 +2,7 @@ import { authOptions } from "@/auth";
 import { COURSES, STUDY_COST, MAX_COURSES_FREE } from "@/lib/courses";
 import { economyErrorResponse, EconomyError, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
@@ -29,6 +30,11 @@ export async function POST(request: Request) {
   const courseData = COURSES.find((c) => c.slug === course);
   if (!courseData) {
     return NextResponse.json({ error: "Unknown course." }, { status: 400 });
+  }
+  // Courses without a wired effect are "Coming soon": studying them would
+  // spend motivation on nothing.
+  if (!courseData.active) {
+    return NextResponse.json({ error: `${courseData.name} is coming soon.` }, { status: 400 });
   }
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
@@ -94,6 +100,8 @@ export async function POST(request: Request) {
   } catch (error) {
     return economyErrorResponse(error);
   }
+
+  await recordContractProgress(pilot.id, "study");
 
   return NextResponse.json({
     message: `Studied ${courseData.name} ×${amount}. Gained ${pointsGained} point${pointsGained !== 1 ? "s" : ""}.`,
