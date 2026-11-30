@@ -39,11 +39,30 @@ const securityHeaders = [
   { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
 ];
 
+/*
+ * Art in /public is served with `max-age=0` by default, so every page view
+ * revalidates every portrait and item icon. The file names are NOT versioned
+ * (e.g. /characters/Bureau21BaseGreen.png is overwritten in place when the art
+ * changes), so `immutable` + a one-year max-age would pin old art in browsers
+ * for a year. Instead: fresh for a day, then served from cache for up to a
+ * week while the browser revalidates in the background. Switch to
+ * `public, max-age=31536000, immutable` only once the file names carry a
+ * content hash or version.
+ */
+const ART_CACHE_CONTROL = "public, max-age=86400, stale-while-revalidate=604800";
+const ART_PATHS = ["/characters/:path*", "/equipment/:path*", "/landing/:path*"];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      ...ART_PATHS.map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: ART_CACHE_CONTROL }],
+      })),
+    ];
   },
 };
 
