@@ -22,6 +22,8 @@ vi.mock("@/lib/item-data", async (importOriginal) => ({
 vi.mock("@/lib/economy", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/economy")>()),
   guardedPilotUpdate: mocks.guardedPilotUpdate,
+  // No database here: run the transaction body directly (the guarded writes are mocked).
+  economyTx: <T,>(fn: (tx: unknown) => Promise<T>) => fn({}),
 }));
 vi.mock("@/lib/syndicate-limits", () => ({
   syndicateLimitResponse: mocks.syndicateLimitResponse,
@@ -79,7 +81,8 @@ describe("district locks are enforced by the API routes", () => {
     const response = await underbellyPost(post({ bet: 50 }));
 
     expect(response.status).toBe(200);
-    expect(mocks.guardedPilotUpdate).toHaveBeenCalledTimes(1);
+    // The guarded stake, then (on a win) the Int32-clamped payout.
+    expect(mocks.guardedPilotUpdate.mock.calls[0][2]).toEqual({ credits: { gte: 50 } });
   });
 
   it("syndicate join refuses a pilot younger than Syndicate Row's unlock day", async () => {

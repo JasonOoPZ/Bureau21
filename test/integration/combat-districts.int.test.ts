@@ -4,6 +4,7 @@ import { POST as fabrication } from "@/app/api/game/fabrication/route";
 import { POST as fightPit } from "@/app/api/game/fight-pit/route";
 import { POST as underbelly } from "@/app/api/game/underbelly/route";
 import { FIGHT_PIT_BALANCE } from "@/lib/balance";
+import { INT32_MAX } from "@/lib/casino-crash";
 import { pitEntryFee } from "@/lib/fight-pit";
 import { prisma } from "@/lib/prisma";
 import {
@@ -103,5 +104,22 @@ describeDb("district day-locks", () => {
     expect((await call(underbelly, { body: { bet: 100 } })).status).toBe(200);
     expect((await call(fabrication, { body: { action: "mine" } })).status).toBe(200);
     expect((await reloadPilot(pilot.id)).ore).toBeGreaterThan(0);
+  });
+
+  it("underbelly caps a win at the Int32 credits column instead of failing", async () => {
+    const start = INT32_MAX - 10;
+    const { pilot, session } = await createPlayer({ level: 10, credits: start, createdAt: daysAgo(20) });
+    signIn(session);
+
+    let won = false;
+    for (let i = 0; i < 40 && !won; i++) {
+      const result = await call<{ won: boolean; newCredits: number }>(underbelly, { body: { bet: 500 } });
+      expect(result.status).toBe(200);
+      expect(result.body.newCredits).toBeLessThanOrEqual(INT32_MAX);
+      won = result.body.won;
+    }
+
+    expect(won).toBe(true);
+    expect((await reloadPilot(pilot.id)).credits).toBeLessThanOrEqual(INT32_MAX);
   });
 });

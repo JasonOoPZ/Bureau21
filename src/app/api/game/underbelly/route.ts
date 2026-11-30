@@ -1,9 +1,8 @@
 import { CASINO_PAYOUTS } from "@/lib/balance";
-import { playUnderbelly, underbellyDice } from "@/lib/casino";
-import { guardedPilotUpdate } from "@/lib/economy";
+import { creditsHeadroom, playUnderbelly, underbellyDice } from "@/lib/casino";
+import { economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { pilotHasGodCard } from "@/lib/item-data";
-import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
@@ -56,7 +55,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { won, creditDelta } = playUnderbelly(bet);
+  const { won, payout } = playUnderbelly(bet);
 
   // The dice are display only, derived from the decided outcome so they always
   // agree with it: a win shows 8 or more, a loss 7 or less.
@@ -64,19 +63,24 @@ export async function POST(request: Request) {
   const diceTotal = die1 + die2;
 
   // Guarded, relative settle: the stake must still be covered at write time.
-  const settled = await guardedPilotUpdate(
-    prisma,
-    auth.userId,
-    { credits: { gte: bet } },
-    { credits: { increment: creditDelta } }
-  );
+  // The payout is clamped to what still fits in the Int32 credits column,
+  // measured on the row the stake was taken from (as the casino route does).
+  const settled = await economyTx(async (tx) => {
+    const staked = await guardedPilotUpdate(tx, auth.userId, { credits: { gte: bet } }, { credits: { decrement: bet } });
+    if (!staked) return null;
+    const paid = creditsHeadroom(staked.credits, payout);
+    if (paid === 0) return { row: staked, paid };
+    const row = await guardedPilotUpdate(tx, auth.userId, {}, { credits: { increment: paid } });
+    return row ? { row, paid } : null;
+  });
   if (!settled) {
     return NextResponse.json(
       { error: "Insufficient credits for that bet." },
       { status: 400 }
     );
   }
-  const newCredits = settled.credits;
+  const newCredits = settled.row.credits;
+  const creditDelta = settled.paid - bet;
 
   return NextResponse.json({
     won,
