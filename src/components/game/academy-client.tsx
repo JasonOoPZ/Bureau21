@@ -33,7 +33,7 @@ const STAT_CARDS = [
     icon: "💨",
     color: "violet",
     description:
-      "Decides who strikes first, and gives a chance to dodge each incoming strike: 8% at equal Speed, rising with how much faster you are than the attacker, up to 25%.",
+      "Decides who strikes first, and gives a chance to dodge each incoming strike: 25% at equal Speed, rising with how much faster you are than the attacker, up to 40%.",
     tip: "Speed is critical in close fights. Twice your opponent's Speed doubles your dodge chance.",
   },
   {
