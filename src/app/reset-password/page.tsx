@@ -77,7 +77,7 @@ function ResetPasswordForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 8 characters"
-              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-400"
+              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-400"
               required
             />
           </label>
@@ -88,7 +88,7 @@ function ResetPasswordForm() {
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Repeat new password"
-              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-400"
+              className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base sm:text-sm text-slate-100 outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 transition placeholder:text-slate-500 focus:border-cyan-400"
               required
             />
           </label>

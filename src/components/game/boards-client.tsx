@@ -132,30 +132,30 @@ export function BoardsClient({ initialPosts, currentUser, boardCategory }: Props
           )}
           <div className="space-y-2">
             {!boardCategory && (
-              <select
+              <select aria-label="Board category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-[12px] text-slate-200 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+                className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[12px] text-slate-200 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
               >
                 {CATEGORIES.map((c) => (
                   <option key={c} value={c}>{CAT_LABELS[c] ?? c}</option>
                 ))}
               </select>
             )}
-            <input
+            <input aria-label="Post title"
               placeholder="Post title..."
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
-              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-sm text-slate-200 placeholder-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
             />
-            <textarea
+            <textarea aria-label="Post body"
               placeholder="Post body..."
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={4}
               maxLength={2000}
-              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 placeholder-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-sm text-slate-200 placeholder-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
             />
             <button
               onClick={submit}

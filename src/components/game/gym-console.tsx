@@ -185,7 +185,7 @@ export function GymConsole({ initial, serverNow }: Props) {
             <p className="text-[11px] text-slate-400">Cybernetic Performance Enhancement Facility</p>
           </div>
           <div className="ml-auto hidden sm:block text-right">
-            <div className="text-[10px] uppercase tracking-widest text-slate-600">Sector</div>
+            <div className="text-[10px] uppercase tracking-widest text-slate-400">Sector</div>
             <div className="text-sm font-bold text-amber-400">Training Bay</div>
           </div>
         </div>
@@ -215,7 +215,7 @@ export function GymConsole({ initial, serverNow }: Props) {
 
             {/* Energy breakdown */}
             <div className="space-y-2 mb-3">
-              <p className="text-[9px] uppercase tracking-[0.15em] text-slate-500 font-semibold">Energy Composition</p>
+              <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500 font-semibold">Energy Composition</p>
 
               {/* Foundation */}
               <div>
@@ -226,7 +226,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                 <div className="h-1.5 rounded-full bg-slate-800">
                   <div className="h-1.5 rounded-full bg-slate-500" style={{ width: `${(eb.foundation / eb.max) * 100}%` }} />
                 </div>
-                <p className="text-[8px] text-slate-600 mt-0.5">Fixed base energy (25%)</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">Fixed base energy (25%)</p>
               </div>
 
               {/* Endurance */}
@@ -238,7 +238,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                 <div className="h-1.5 rounded-full bg-slate-800">
                   <div className="h-1.5 rounded-full bg-amber-500" style={{ width: `${eb.max > 0 ? (eb.enduranceBonus / eb.max) * 100 : 0}%` }} />
                 </div>
-                <p className="text-[8px] text-slate-600 mt-0.5">Endurance × {GAME_CONSTANTS.GYM_ENERGY_PER_ENDURANCE} (50%)</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">Endurance × {GAME_CONSTANTS.GYM_ENERGY_PER_ENDURANCE} (50%)</p>
               </div>
 
               {/* Streak */}
@@ -250,7 +250,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                 <div className="h-1.5 rounded-full bg-slate-800">
                   <div className="h-1.5 rounded-full bg-emerald-500" style={{ width: `${eb.max > 0 ? (eb.streakBonus / eb.max) * 100 : 0}%` }} />
                 </div>
-                <p className="text-[8px] text-slate-600 mt-0.5">+1 per streak day, max {GAME_CONSTANTS.GYM_ENERGY_MAX_STREAK} (25%)</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">+1 per streak day, max {GAME_CONSTANTS.GYM_ENERGY_MAX_STREAK} (25%)</p>
               </div>
             </div>
 
@@ -280,7 +280,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                 style={{ width: `${Math.min(100, (state.gymStreak / 30) * 100)}%` }}
               />
             </div>
-            <div className="flex justify-between text-[9px] text-slate-600">
+            <div className="flex justify-between text-[10px] text-slate-400">
               <span>0</span>
               <span>Max: 30d</span>
             </div>
@@ -304,7 +304,7 @@ export function GymConsole({ initial, serverNow }: Props) {
               ].map(({ label, value, cap, color, note }) => (
                 <div key={label} className="flex items-center justify-between">
                   <span className="text-[10px] uppercase tracking-wide text-slate-500">
-                    {label}{note ? <span className="ml-1 text-[8px] text-slate-600">({note})</span> : null}
+                    {label}{note ? <span className="ml-1 text-[10px] text-slate-400">({note})</span> : null}
                   </span>
                   <span className={`font-mono text-[11px] font-semibold ${color}`}>
                     {value < 1 ? value.toFixed(4) : value.toFixed(2)}{cap != null ? ` / ${cap}` : ""}
@@ -361,11 +361,11 @@ export function GymConsole({ initial, serverNow }: Props) {
                             </div>
                           </div>
                           <div className="mt-2 flex items-center gap-3 text-[10px]">
-                            <span className={canAfford ? "text-amber-300" : "text-slate-600"}>
+                            <span className={canAfford ? "text-amber-300" : "text-slate-500"}>
                               ⚡ {opt.cost} energy
                             </span>
                             <span className="text-slate-700">•</span>
-                            <span className={`font-mono ${canAfford ? (STAT_TEXT_COLORS[opt.key] ?? "text-cyan-300") : "text-slate-600"}`}>
+                            <span className={`font-mono ${canAfford ? (STAT_TEXT_COLORS[opt.key] ?? "text-cyan-300") : "text-slate-500"}`}>
                               {opt.key === "panic_control"
                                 ? `−${Math.abs(effectiveGain).toFixed(3)}`
                                 : `+${effectiveGain.toFixed(data.gain < 1 ? 3 : 2)}`}
@@ -379,7 +379,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                           className={`shrink-0 rounded-lg px-3 py-2 text-[11px] font-bold transition ${
                             canAfford
                               ? "border border-amber-700/60 bg-amber-900/30 text-amber-300 hover:bg-amber-800/40"
-                              : "border border-slate-700 bg-slate-800/20 text-slate-600 cursor-not-allowed"
+                              : "border border-slate-700 bg-slate-800/20 text-slate-500 cursor-not-allowed"
                           }`}
                         >
                           {isLoading ? "..." : "Train"}
@@ -401,7 +401,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                   <button
                     key={v}
                     onClick={() => setGainView(v)}
-                    className={`rounded px-2.5 py-1 text-[9px] uppercase tracking-wider transition ${
+                    className={`rounded px-2.5 py-1 text-[10px] uppercase tracking-wider transition ${
                       gainView === v
                         ? "bg-amber-900/30 border border-amber-700/50 text-amber-300"
                         : "border border-slate-700 text-slate-500 hover:text-slate-300"
@@ -416,7 +416,7 @@ export function GymConsole({ initial, serverNow }: Props) {
             {gains.sessions === 0 ? (
               <div className="text-center py-6">
                 <p className="text-3xl mb-2">📈</p>
-                <p className="text-[11px] text-slate-600">No training data yet. Start training to see your progress.</p>
+                <p className="text-[11px] text-slate-400">No training data yet. Start training to see your progress.</p>
               </div>
             ) : (
               <>
@@ -430,7 +430,7 @@ export function GymConsole({ initial, serverNow }: Props) {
                         <p className={`text-[11px] font-black font-mono ${STAT_TEXT_COLORS[key]}`}>
                           {total < 1 ? total.toFixed(3) : total.toFixed(1)}
                         </p>
-                        <p className="text-[8px] text-slate-600 uppercase">{data.label}</p>
+                        <p className="text-[10px] text-slate-400 uppercase">{data.label}</p>
                       </div>
                     );
                   })}
@@ -438,7 +438,7 @@ export function GymConsole({ initial, serverNow }: Props) {
 
                 {/* Activity chart */}
                 <div className="mb-3">
-                  <p className="text-[9px] uppercase tracking-wider text-slate-500 mb-2">Daily Activity</p>
+                  <p className="text-[10px] uppercase tracking-wider text-slate-500 mb-2">Daily Activity</p>
                   <div className="flex items-end gap-1 h-16">
                     {dayKeys.length > 0 ? dayKeys.reverse().map((day) => {
                       const dayTotal = Object.values(gains.byDay[day]).reduce((a, b) => a + b, 0);
@@ -446,11 +446,11 @@ export function GymConsole({ initial, serverNow }: Props) {
                       return (
                         <div key={day} className="flex-1 flex flex-col items-center gap-0.5" title={`${day}: ${Object.entries(gains.byDay[day]).map(([k, v]) => `${k}: ${v.toFixed(2)}`).join(", ")}`}>
                           <div className="w-full rounded-t bg-gradient-to-t from-amber-600 to-amber-400 transition-all" style={{ height: `${pct}%`, minHeight: "3px" }} />
-                          <span className="text-[7px] text-slate-600 truncate w-full text-center">{day.split(" ")[1]}</span>
+                          <span className="text-[10px] text-slate-400 truncate w-full text-center">{day.split(" ")[1]}</span>
                         </div>
                       );
                     }) : (
-                      <p className="text-[10px] text-slate-600 w-full text-center py-4">No data</p>
+                      <p className="text-[10px] text-slate-400 w-full text-center py-4">No data</p>
                     )}
                   </div>
                 </div>

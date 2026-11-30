@@ -76,7 +76,7 @@ export function HerbUseButton({ initialHerbs, initialLf, maxLf }: Props) {
               : "border-slate-800 bg-slate-900/20 text-slate-600 cursor-not-allowed"
           }`}
         >
-          {loading ? "..." : herbs === 0 ? "No Herbs" : lf >= maxLf ? "LF Full" : "Use Herb"}
+          {loading ? "..." : herbs === 0 ? "No Herbs" : lf >= maxLf ? "Life Force Full" : "Use Herb"}
         </button>
       </div>
 
