@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 // item-data.ts imports the Prisma client at module load; pawn math is pure.
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import { findEquipment } from "@/lib/equipment-data";
+import { ALL_EQUIPMENT, findEquipment } from "@/lib/equipment-data";
 import { ARMORY_PRICES, SPECIAL_ITEMS } from "@/lib/item-data";
 import { PAWN_PAYOUT_RATIO, pawnValue } from "@/lib/pawn";
 
@@ -31,6 +31,11 @@ describe("pawnValue", () => {
     expect(pawnValue({ name: "Void Aegis Mk III", type: "shield", tier: 3 })).toBe(
       Math.floor(ARMORY_PRICES[3] * PAWN_PAYOUT_RATIO)
     );
+  });
+
+  it("refuses equipment the vendor does not sell, so granted gear can't be cashed out", () => {
+    const rare = ALL_EQUIPMENT.find((e) => !e.purchasable && e.price > 0)!;
+    expect(pawnValue({ name: rare.name, type: rare.slot, tier: 1 })).toBeNull();
   });
 
   it("refuses special cards", () => {

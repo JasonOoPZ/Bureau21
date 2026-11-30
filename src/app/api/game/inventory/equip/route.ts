@@ -32,7 +32,10 @@ async function setEquipped(tx: Db, userId: string, itemId: string, equip: boolea
     });
   }
 
-  return tx.inventoryItem.update({ where: { id: item.id }, data: { equipped: equip } });
+  // updateMany, not update: if the item was pawned mid-request this is a clean 404, not a P2025 500.
+  const changed = await tx.inventoryItem.updateMany({ where: { id: item.id, pilotId }, data: { equipped: equip } });
+  if (changed.count !== 1) throw new EconomyError("Item not found.", 404);
+  return { ...item, equipped: equip };
 }
 
 export async function POST(request: Request) {

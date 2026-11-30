@@ -1,6 +1,6 @@
 import { authOptions } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { claimOnce, tooManyRequests } from "@/lib/rate-limit";
+import { claimOnce, releaseClaim, tooManyRequests } from "@/lib/rate-limit";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -30,13 +30,21 @@ export async function POST(request: Request) {
     return tooManyRequests("Slow down — 3s cooldown.", CHAT_COOLDOWN_MS);
   }
 
-  const message = await prisma.chatMessage.create({
-    data: {
-      authorId: session.user.id,
-      body: parsed.data.body.trim(),
-    },
-    include: { author: { select: { id: true, name: true } } },
-  });
+  let message;
+  try {
+    message = await prisma.chatMessage.create({
+      data: {
+        authorId: session.user.id,
+        body: parsed.data.body.trim(),
+      },
+      include: { author: { select: { id: true, name: true } } },
+    });
+  } catch (error) {
+    // The message never posted, so don't charge the cooldown for it.
+    await releaseClaim(`chat:${session.user.id}`).catch(() => undefined);
+    console.error("[chat] message insert failed", { userId: session.user.id, error });
+    return NextResponse.json({ error: "Message failed to send. Try again." }, { status: 500 });
+  }
 
   return NextResponse.json({ message });
 }

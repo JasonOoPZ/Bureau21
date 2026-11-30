@@ -15,7 +15,10 @@ function catalogPrice(item: PawnableItem): number | null {
   if (item.type === "special") return null;
 
   const equipment = findEquipment(item.name);
-  if (equipment) return equipment.slot === item.type ? equipment.price : null;
+  if (equipment) {
+    // Only gear the vendor sells has a price anyone paid; granted gear is refused.
+    return equipment.purchasable && equipment.slot === item.type ? equipment.price : null;
+  }
 
   const template = ITEM_TEMPLATES.find((t) => t.name === item.name && t.type === item.type);
   if (template) return ARMORY_PRICES[template.tier] ?? null;
