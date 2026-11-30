@@ -137,7 +137,7 @@ export function StudyHallClient({ courses, progress, motivation, studyCost }: Pr
                     {isMax ? (
                       <span className="text-[10px] text-emerald-500">MASTERED</span>
                     ) : (
-                      <input
+                      <input aria-label={`Points to study for ${course.name}`}
                         type="number"
                         min={0}
                         max={100}
@@ -149,7 +149,7 @@ export function StudyHallClient({ courses, progress, motivation, studyCost }: Pr
                           }))
                         }
                         disabled={isLoading}
-                        className="w-14 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-center text-[11px] text-slate-200 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 disabled:opacity-50"
+                        className="w-14 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-center text-base sm:text-[11px] text-slate-200 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 disabled:opacity-50"
                       />
                     )}
                   </td>

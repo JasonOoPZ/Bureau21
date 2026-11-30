@@ -114,13 +114,13 @@ export function BattleHub({ initialLogs, pilotLevel, watchlistCount, initialTarg
 
         <form onSubmit={handleFight} className="mt-3 flex items-center gap-2">
           <span className="text-[11px] text-slate-400 shrink-0">Target:</span>
-          <input
+          <input aria-label="Target callsign"
             type="text"
             value={callsign}
             onChange={(e) => setCallsign(e.target.value)}
             placeholder="Enter callsign..."
             maxLength={40}
-            className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+            className="flex-1 rounded border border-slate-700 bg-black/60 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
           />
           <button
             type="submit"

@@ -172,23 +172,23 @@ export function QuickPostClient({
           <p className="text-[10px] uppercase tracking-[0.12em] text-slate-500">New Quick Post</p>
           <div>
             <label className="block text-[10px] text-slate-400 mb-1">To (pilot callsign)</label>
-            <input
+            <input aria-label="Recipient callsign"
               value={toCallsign}
               onChange={(e) => setToCallsign(e.target.value)}
               maxLength={40}
               placeholder="Enter exact callsign"
-              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-[12px] text-slate-200 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-base sm:text-[12px] text-slate-200 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
             />
           </div>
           <div>
             <label className="block text-[10px] text-slate-400 mb-1">Message (max 500)</label>
-            <textarea
+            <textarea aria-label="Message"
               value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={500}
               rows={4}
               placeholder="What do you want to say?"
-              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-[11px] text-slate-300 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 resize-none"
+              className="w-full rounded border border-slate-700 bg-slate-900 px-3 py-1.5 text-base sm:text-[11px] text-slate-300 placeholder-slate-600 focus:border-cyan-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 resize-none"
             />
             <p className="mt-0.5 text-right text-[9px] text-slate-600">{body.length}/500</p>
           </div>

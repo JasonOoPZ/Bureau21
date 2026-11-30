@@ -230,14 +230,14 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
           <p className="mb-1.5 text-[10px] text-red-400">{error}</p>
         )}
         <div className="flex gap-2">
-          <input
+          <input aria-label="Chat message"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Type a message... (Enter to send)"
             maxLength={500}
-            className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-[13px] text-slate-200 placeholder-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+            className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[13px] text-slate-200 placeholder-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
           />
           <button
             onClick={send}

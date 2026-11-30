@@ -153,14 +153,14 @@ export function ScannerClient({ syndicates }: Props) {
             <input type="checkbox" checked={filters.levelEnabled} onChange={(e) => updateFilter("levelEnabled", e.target.checked)}
               className="accent-red-500" />
             Level must be between
-            <input type="number" min={1} max={500} value={filters.levelMin}
+            <input aria-label="Minimum level" type="number" min={1} max={500} value={filters.levelMin}
               onChange={(e) => updateFilter("levelMin", parseInt(e.target.value) || 1)}
-              className="w-16 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+              className="w-16 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
               disabled={!filters.levelEnabled} />
             and
-            <input type="number" min={1} max={500} value={filters.levelMax}
+            <input aria-label="Maximum level" type="number" min={1} max={500} value={filters.levelMax}
               onChange={(e) => updateFilter("levelMax", parseInt(e.target.value) || 1)}
-              className="w-16 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+              className="w-16 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
               disabled={!filters.levelEnabled} />
           </label>
         </div>
@@ -170,14 +170,14 @@ export function ScannerClient({ syndicates }: Props) {
           <input type="checkbox" checked={filters.killsEnabled} onChange={(e) => updateFilter("killsEnabled", e.target.checked)}
             className="accent-red-500" />
           Kill count must be between
-          <input type="number" min={0} value={filters.killsMin}
+          <input aria-label="Minimum kills" type="number" min={0} value={filters.killsMin}
             onChange={(e) => updateFilter("killsMin", parseInt(e.target.value) || 0)}
-            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
             disabled={!filters.killsEnabled} />
           and
-          <input type="number" min={0} value={filters.killsMax}
+          <input aria-label="Maximum kills" type="number" min={0} value={filters.killsMax}
             onChange={(e) => updateFilter("killsMax", parseInt(e.target.value) || 0)}
-            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
             disabled={!filters.killsEnabled} />
         </label>
 
@@ -186,9 +186,9 @@ export function ScannerClient({ syndicates }: Props) {
           <input type="checkbox" checked={filters.minAgeDaysEnabled} onChange={(e) => updateFilter("minAgeDaysEnabled", e.target.checked)}
             className="accent-red-500" />
           Must be at least
-          <input type="number" min={0} value={filters.minAgeDays}
+          <input aria-label="Minimum account age in days" type="number" min={0} value={filters.minAgeDays}
             onChange={(e) => updateFilter("minAgeDays", parseInt(e.target.value) || 0)}
-            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="w-20 rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
             disabled={!filters.minAgeDaysEnabled} />
           days old.
         </label>
@@ -274,10 +274,10 @@ export function ScannerClient({ syndicates }: Props) {
                   onChange={() => updateFilter("syndicateFilter", syndicates[0].id)}
                   className="accent-red-500" />
                 Is in syndicate
-                <select
+                <select aria-label="Syndicate"
                   value={!["any", "none", "not_mine"].includes(filters.syndicateFilter) ? filters.syndicateFilter : syndicates[0]?.id ?? ""}
                   onChange={(e) => updateFilter("syndicateFilter", e.target.value)}
-                  className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+                  className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
                 >
                   {syndicates.map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
@@ -297,10 +297,10 @@ export function ScannerClient({ syndicates }: Props) {
           </button>
           {showSort && (
             <div className="mt-2">
-              <select
+              <select aria-label="Sort by"
                 value={filters.sortBy}
                 onChange={(e) => updateFilter("sortBy", e.target.value as "id" | "level" | "kills")}
-                className="rounded border border-slate-700 bg-black/60 px-3 py-1 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+                className="rounded border border-slate-700 bg-black/60 px-3 py-1 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
               >
                 <option value="id">Sort by ID</option>
                 <option value="level">Sort by Level</option>

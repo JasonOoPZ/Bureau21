@@ -108,7 +108,7 @@ export function MarketPanel({ state, credits, onSell, onClose }: Props) {
                           max={have}
                           value={amt}
                           onChange={(e) => setSellAmounts((prev) => ({ ...prev, [sellKey]: Math.min(have, Math.max(0, parseInt(e.target.value) || 0)) }))}
-                          className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-white border border-slate-700 text-center"
+                          className="w-14 rounded bg-slate-800 px-1.5 py-0.5 text-base sm:text-[9px] text-white border border-slate-700 text-center"
                           aria-label={`Amount of ${q.name} ${crop.name} to sell`}
                         />
                         <button
