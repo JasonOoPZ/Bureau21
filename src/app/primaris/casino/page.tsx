@@ -1,7 +1,7 @@
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
+import { getCasinoLeaderboard, getPilotCasinoStats } from "@/lib/casino-stats";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -59,64 +59,15 @@ export default async function CasinoPage() {
   if (!session?.user) redirect("/");
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
-  // Fetch casino stats
-  const bets = await prisma.casinoBet.findMany({
-    where: { pilotId: pilot.id },
-    select: { game: true, bet: true, net: true },
-  });
-
-  const stats = (() => {
-    if (bets.length === 0) return null;
-    let wins = 0, losses = 0, totalWagered = 0, totalNet = 0;
-    const gameCounts: Record<string, number> = {};
-    for (const b of bets) {
-      if (b.net > 0) wins++;
-      else if (b.net < 0) losses++;
-      totalWagered += b.bet;
-      totalNet += b.net;
-      gameCounts[b.game] = (gameCounts[b.game] ?? 0) + 1;
-    }
-    const favoriteGame = Object.entries(gameCounts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? "—";
-    return { totalBets: bets.length, wins, losses, totalWagered, totalNet, averageBet: Math.round(totalWagered / bets.length), favoriteGame };
-  })();
+  // Both aggregate in Postgres: no bet rows are shipped to the server.
+  const [stats, { casinoRevenue, highRoller, biggestLoser }] = await Promise.all([
+    getPilotCasinoStats(pilot.id),
+    getCasinoLeaderboard(),
+  ]);
 
   const GAME_LABELS: Record<string, string> = {
     slots: "Slots", dice: "Dice Pit", coinflip: "Coin Flip", blackjack: "Blackjack", crash: "Void Runner",
   };
-
-  // ── Public leaderboard data ────────────────────────────────────────
-  const allBets = await prisma.casinoBet.findMany({
-    select: { pilotId: true, bet: true, net: true },
-  });
-
-  // Aggregate per pilot
-  const pilotAgg: Record<string, { wagered: number; net: number }> = {};
-  let casinoRevenue = 0;
-  for (const b of allBets) {
-    const p = (pilotAgg[b.pilotId] ??= { wagered: 0, net: 0 });
-    p.wagered += b.bet;
-    p.net += b.net;
-    casinoRevenue -= b.net; // house earns the inverse of player net
-  }
-
-  const pilotIds = Object.keys(pilotAgg);
-  const pilotNames = pilotIds.length > 0
-    ? await prisma.pilotState.findMany({
-        where: { id: { in: pilotIds } },
-        select: { id: true, callsign: true },
-      })
-    : [];
-  const nameMap = Object.fromEntries(pilotNames.map((p) => [p.id, p.callsign]));
-
-  // High roller = most total wagered
-  const highRoller = pilotIds.length > 0
-    ? pilotIds.reduce((a, b) => pilotAgg[a].wagered >= pilotAgg[b].wagered ? a : b)
-    : null;
-
-  // Biggest loser = most negative net
-  const biggestLoser = pilotIds.length > 0
-    ? pilotIds.reduce((a, b) => pilotAgg[a].net <= pilotAgg[b].net ? a : b)
-    : null;
 
   return (
     <>
@@ -567,8 +518,8 @@ export default async function CasinoPage() {
                 <p className="text-[10px] text-red-500/70 uppercase tracking-wider font-semibold">High Roller</p>
                 {highRoller ? (
                   <>
-                    <p className="text-base font-black text-red-300 mt-1">{nameMap[highRoller] ?? "Unknown"}</p>
-                    <p className="text-[10px] text-slate-600 font-mono">{pilotAgg[highRoller].wagered.toLocaleString()} ₡ wagered</p>
+                    <p className="text-base font-black text-red-300 mt-1">{highRoller.callsign}</p>
+                    <p className="text-[10px] text-slate-600 font-mono">{highRoller.wagered.toLocaleString()} ₡ wagered</p>
                   </>
                 ) : (
                   <p className="text-xs text-slate-600 mt-2">No bets yet</p>
@@ -580,10 +531,10 @@ export default async function CasinoPage() {
                   <path d="M10 10l20 20M30 10l-20 20" stroke="#a855f7" strokeWidth="1" opacity="0.5" />
                 </svg>
                 <p className="text-[10px] text-purple-500/70 uppercase tracking-wider font-semibold">Biggest Loser</p>
-                {biggestLoser && pilotAgg[biggestLoser].net < 0 ? (
+                {biggestLoser && biggestLoser.net < 0 ? (
                   <>
-                    <p className="text-base font-black text-purple-300 mt-1">{nameMap[biggestLoser] ?? "Unknown"}</p>
-                    <p className="text-[10px] text-slate-600 font-mono">{Math.abs(pilotAgg[biggestLoser].net).toLocaleString()} ₡ lost</p>
+                    <p className="text-base font-black text-purple-300 mt-1">{biggestLoser.callsign}</p>
+                    <p className="text-[10px] text-slate-600 font-mono">{Math.abs(biggestLoser.net).toLocaleString()} ₡ lost</p>
                   </>
                 ) : (
                   <p className="text-xs text-slate-600 mt-2">No losses yet</p>
