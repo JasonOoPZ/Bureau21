@@ -1,6 +1,7 @@
 "use client";
 
 import { toast } from "@/components/ui/toaster";
+import type { DailyContractView } from "@/lib/daily-contracts";
 import { diffPilotStats, formatStatDelta, type TrackedStat } from "@/lib/ui-stat-deltas";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
@@ -71,6 +72,7 @@ type LoadStatus = "loading" | "ready" | "error";
 interface PilotSnapshot {
   state: PilotState;
   missions: Mission[];
+  dailyContracts?: DailyContractView[];
 }
 
 /** Loads the pilot state; resolves to null when the server refuses or is unreachable. */
@@ -98,6 +100,7 @@ function announceStatChanges(before: PilotState, after: PilotState): Set<Tracked
 export function PilotConsole() {
   const [state, setState] = useState<PilotState | null>(null);
   const [missions, setMissions] = useState<Mission[]>([]);
+  const [dailyContracts, setDailyContracts] = useState<DailyContractView[]>([]);
   const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [message, setMessage] = useState("Booting command console...");
   const [busy, setBusy] = useState(false);
@@ -114,6 +117,7 @@ export function PilotConsole() {
     }
     setState(snapshot.state);
     setMissions(snapshot.missions);
+    if (snapshot.dailyContracts) setDailyContracts(snapshot.dailyContracts);
     setLoadStatus("ready");
     setMessage("Command console synchronized.");
   }
@@ -132,7 +136,13 @@ export function PilotConsole() {
         body: JSON.stringify({ action }),
       });
       const payload = (await response.json().catch(() => null)) as
-        | { state?: PilotState; missions?: Mission[]; message?: string; error?: string }
+        | {
+            state?: PilotState;
+            missions?: Mission[];
+            dailyContracts?: DailyContractView[];
+            message?: string;
+            error?: string;
+          }
         | null;
 
       if (!response.ok) {
@@ -147,7 +157,38 @@ export function PilotConsole() {
         setState(payload.state);
       }
       if (payload?.missions) setMissions(payload.missions);
+      if (payload?.dailyContracts) setDailyContracts(payload.dailyContracts);
       setMessage(payload?.message ?? "Action complete.");
+    } catch {
+      setMessage("Connection lost. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function claimContract(contract: DailyContractView) {
+    setBusy(true);
+    try {
+      const response = await fetch("/api/game/contracts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ missionId: contract.id }),
+      });
+      const payload = (await response.json().catch(() => null)) as
+        | { dailyContracts?: DailyContractView[]; message?: string; error?: string }
+        | null;
+      if (response.ok) {
+        // Credits/XP changed: reload, then toast what the claim paid (#12 feedback).
+        const before = state;
+        const snapshot = await fetchPilotSnapshot();
+        if (snapshot && before) {
+          const stats = announceStatChanges(before, snapshot.state);
+          setBumped((prev) => ({ stats, tick: prev.tick + 1 }));
+        }
+        applySnapshot(snapshot);
+      }
+      if (payload?.dailyContracts) setDailyContracts(payload.dailyContracts);
+      setMessage(response.ok ? payload?.message ?? "Contract claimed." : payload?.error ?? "Claim failed.");
     } catch {
       setMessage("Connection lost. Try again.");
     } finally {
@@ -387,6 +428,7 @@ export function PilotConsole() {
 
           {/* ── CONTRACTS TAB ───────────────────────────────────────────────── */}
           <div role="tabpanel" id="console-panel-contracts" aria-labelledby="console-tab-contracts" hidden={tab !== "contracts"} className="space-y-3">
+            <DailyContracts contracts={dailyContracts} busy={busy} onClaim={claimContract} />
             {missions.length === 0 ? (
               <p className="py-4 text-center text-sm text-slate-400">No contracts available.</p>
             ) : (
@@ -593,5 +635,72 @@ function Stat({ label, value, accent, bump = false }: StatProps) {
         <span className={`inline-block origin-left ${bump ? "animate-credits-bump" : ""}`}>{value}</span>
       </p>
     </div>
+  );
+}
+
+interface DailyContractsProps {
+  contracts: DailyContractView[];
+  busy: boolean;
+  onClaim: (contract: DailyContractView) => void;
+}
+
+function DailyContracts({ contracts, busy, onClaim }: DailyContractsProps) {
+  if (contracts.length === 0) return null;
+  return (
+    <section aria-labelledby="daily-contracts-heading" className="rounded-xl border border-amber-500/30 bg-amber-950/10 p-3">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h3 id="daily-contracts-heading" className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">Daily Contracts</h3>
+        <p className="text-[11px] text-slate-400">Reset at midnight HKT</p>
+      </div>
+      <ul className="space-y-2">
+        {contracts.map((contract) => (
+          <li key={contract.id} className="rounded-lg border border-slate-800/60 bg-slate-900/60 p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1">
+                <p className="text-sm font-medium text-slate-100">{contract.name}</p>
+                <p className="mt-0.5 text-xs text-slate-400">{contract.description}</p>
+              </div>
+              {contract.status === "ready" && (
+                <button
+                  type="button"
+                  onClick={() => onClaim(contract)}
+                  disabled={busy}
+                  aria-label={`Claim ${contract.name}`}
+                  className="min-h-[44px] shrink-0 rounded-full border border-amber-400/60 bg-amber-500/20 px-4 text-[11px] font-semibold uppercase tracking-[0.15em] text-amber-200 transition hover:bg-amber-500/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300 disabled:opacity-50"
+                >
+                  Claim
+                </button>
+              )}
+              {contract.status === "claimed" && (
+                <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.15em] text-emerald-300">
+                  Paid
+                </span>
+              )}
+            </div>
+            <div className="mt-2 flex items-center gap-2">
+              <div
+                className="flex-1 rounded-full bg-slate-900/50 p-[3px]"
+                role="progressbar"
+                aria-label={`${contract.name} progress`}
+                aria-valuemin={0}
+                aria-valuemax={contract.targetCount}
+                aria-valuenow={contract.currentCount}
+              >
+                <div
+                  className="h-1.5 rounded-full bg-gradient-to-r from-amber-500 to-emerald-400 transition-all"
+                  style={{ width: `${Math.min(100, (contract.currentCount / contract.targetCount) * 100)}%` }}
+                />
+              </div>
+              <span className="text-xs text-slate-300">
+                {contract.currentCount}/{contract.targetCount}
+              </span>
+            </div>
+            <p className="mt-1.5 text-[11px] text-slate-400">
+              Rewards: +{contract.rewardXp} XP · +{contract.rewardCredits} credits
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

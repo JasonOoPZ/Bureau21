@@ -1,3 +1,4 @@
+import { getDailyContracts } from "@/lib/daily-contracts-store";
 import { getOrCreateMissions } from "@/lib/game-state";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { requireUser } from "@/lib/require-user";
@@ -13,8 +14,10 @@ export async function GET() {
   const state = await loadPilotForPlay(auth.userId, auth.name, {
     inventory: { orderBy: { createdAt: "desc" } },
   });
-  // Canonical missions (one per title); the console reads `missions` only.
+  // Canonical one-time missions (one per title, daily rows excluded); the
+  // console reads `missions` only. Today's contracts come separately.
   const missions = await getOrCreateMissions(state.id);
+  const dailyContracts = await getDailyContracts(state.id);
 
-  return NextResponse.json({ state, missions });
+  return NextResponse.json({ state, missions, dailyContracts });
 }

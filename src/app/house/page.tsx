@@ -1,3 +1,4 @@
+import { DAILY_CONTRACT_TITLE_PREFIX } from "@/lib/daily-contracts";
 import { authOptions } from "@/auth";
 import { TopBar } from "@/components/layout/top-bar";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
@@ -96,7 +97,9 @@ export default async function HousePage() {
   const currentMotivation = calculateMotivationRegen(pilot.lastMotivationAt, pilot.motivation, GAME_CONSTANTS.MOTIVATION_CAP_FREE);
   const currentHpPerPoint = hpPerPoint(pilot.level);
 
-  const missions = await prisma.mission.findMany({ where: { pilotId: pilot.id } });
+  const missions = await prisma.mission.findMany({
+    where: { pilotId: pilot.id, NOT: { title: { startsWith: DAILY_CONTRACT_TITLE_PREFIX } } },
+  });
 
   // Parallel: recent logs, aggregate stats, and daily stats all at once
   // "Today" is the HKT game day, not the server's local midnight.

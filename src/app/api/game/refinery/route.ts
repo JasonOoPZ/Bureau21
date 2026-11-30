@@ -1,4 +1,7 @@
 import { guardedPilotUpdate } from "@/lib/economy";
+import { refineryCredits } from "@/lib/course-effects";
+import { getCoursePoints } from "@/lib/course-progress";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
@@ -24,7 +27,8 @@ export async function POST(request: Request) {
 
   const { amount } = parsed.data;
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
-  const totalCredits = amount * CREDITS_PER_ORE;
+  // Ore Smelting course: up to +10% credits per ore at mastery.
+  const totalCredits = refineryCredits(amount, CREDITS_PER_ORE, await getCoursePoints(pilot.id, "smelting"));
 
   // The ore check lives in the WHERE clause: parallel sells cannot spend the same ore twice.
   const updated = await guardedPilotUpdate(
@@ -37,6 +41,8 @@ export async function POST(request: Request) {
   if (!updated) {
     return NextResponse.json({ error: `Not enough ore. Have ${pilot.ore}.` }, { status: 400 });
   }
+
+  await recordContractProgress(pilot.id, "refine");
 
   return NextResponse.json({
     oreUsed: amount,
