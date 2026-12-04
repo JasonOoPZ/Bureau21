@@ -6,6 +6,7 @@ import { pilotHasGodCard } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -24,6 +25,10 @@ export async function POST(request: Request) {
   if (limited) return limited;
 
   const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const districtLocked = districtLockedMessage(STATION_DISTRICT.underbelly, pilot.createdAt, new Date());
+  if (districtLocked) {
+    return NextResponse.json({ error: districtLocked, code: "district_locked" }, { status: 403 });
+  }
   const godCard = await pilotHasGodCard(auth.userId);
 
   if (!godCard && pilot.level < UNLOCK_LEVEL) {

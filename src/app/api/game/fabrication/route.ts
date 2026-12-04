@@ -2,9 +2,10 @@ import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } fro
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { ITEM_TEMPLATES } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
-import { securePick } from "@/lib/secure-random";
+import { securePick, secureRandom } from "@/lib/secure-random";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { STATION_DISTRICT, districtLockedMessage } from "@/lib/station-locks";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -61,12 +62,16 @@ export async function POST(request: Request) {
   }
 
   const pilot = await getOrCreatePilotState(userId, auth.name);
+  const districtLocked = districtLockedMessage(STATION_DISTRICT.fabrication, pilot.createdAt, new Date());
+  if (districtLocked) {
+    return NextResponse.json({ error: districtLocked, code: "district_locked" }, { status: 403 });
+  }
 
   // MINE action
   if (parsed.data.action === "mine") {
     const now = new Date();
     const cooldownMs = MINE_COOLDOWN_MINUTES * 60_000;
-    const oreGain = Math.floor(Math.random() * (MINE_ORE_MAX - MINE_ORE_MIN + 1)) + MINE_ORE_MIN;
+    const oreGain = Math.floor(secureRandom() * (MINE_ORE_MAX - MINE_ORE_MIN + 1)) + MINE_ORE_MIN;
 
     // Claim the cooldown and pay the ore in one statement: only one of N parallel mines wins.
     const updated = await guardedPilotUpdate(

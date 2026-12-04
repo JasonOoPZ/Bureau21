@@ -6,6 +6,7 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { throttleUser } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
+import { secureRandom } from "@/lib/secure-random";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
   // Calculate points gained (each study has a random chance of 0 or 1 point)
   let pointsGained = 0;
   for (let i = 0; i < amount; i++) {
-    if (Math.random() < 0.7) pointsGained += 1; // 70% chance per study
+    if (secureRandom() < 0.7) pointsGained += 1; // 70% chance per study
   }
   const newPoints = Math.min(courseData.maxPoints, currentPoints + pointsGained);
 

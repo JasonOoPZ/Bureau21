@@ -25,7 +25,9 @@ export type ContractAction =
   | "salvage" // POST /api/game/salvage
   | "pit_win" // POST /api/game/fight-pit (won)
   | "study" // POST /api/game/university (one request = one session)
-  | "refine"; // POST /api/game/refinery
+  | "refine" // POST /api/game/refinery
+  | "gym" // POST /api/game/gym (one paid training session)
+  | "pvp_win"; // POST /api/game/battle (the attacker won)
 
 export interface ContractTemplate {
   key: string;
@@ -58,7 +60,19 @@ export const DAILY_CONTRACT_POOL: readonly ContractTemplate[] = [
   { key: "pit", action: "pit_win", name: "Pit Champion", description: "Win 1 bout in the Fight Pit.", target: 1, rewardXp: 100, rewardCredits: 275 },
   { key: "study", action: "study", name: "Night Classes", description: "Attend 3 study sessions at the University.", target: 3, rewardXp: 50, rewardCredits: 150 },
   { key: "refine", action: "refine", name: "Refinery Run", description: "Sell ore at the refinery once.", target: 1, rewardXp: 50, rewardCredits: 150 },
+  // 3 sessions fit the base 25 gym energy (strength/speed cost 8).
+  { key: "gym", action: "gym", name: "Iron Discipline", description: "Complete 3 training sessions at the gym.", target: 3, rewardXp: 50, rewardCredits: 150 },
+  { key: "pvp", action: "pvp_win", name: "First Blood", description: "Win 1 battle you start in the Battle Arena.", target: 1, rewardXp: 100, rewardCredits: 275 },
 ];
+
+/**
+ * The contract action a PvP battle earns the attacker, if any. Only fights the
+ * pilot starts and wins count; defending is passive, so it never progresses a
+ * contract.
+ */
+export function battleContractAction(winner: string): ContractAction | null {
+  return winner === "attacker" ? "pvp_win" : null;
+}
 
 export const DAILY_CONTRACT_TITLE_PREFIX = "Daily:";
 const TITLE_PREFIX = DAILY_CONTRACT_TITLE_PREFIX;

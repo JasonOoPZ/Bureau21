@@ -1,9 +1,9 @@
-import { authOptions } from "@/auth";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { GAME_CONSTANTS } from "@/lib/constants";
 import type { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -25,20 +25,22 @@ const scanSchema = z.object({
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("scanner", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = scanSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: "Invalid filters." }, { status: 400 });
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   const filters = parsed.data;
   const page = filters.page ?? 1;
   const pageSize = GAME_CONSTANTS.SCANNER_PAGE_SIZE;
 
   // Each filter adds one clause; Prisma ANDs them.
-  const and: Prisma.PilotStateWhereInput[] = [{ userId: { not: session.user.id } }];
+  const and: Prisma.PilotStateWhereInput[] = [{ userId: { not: auth.userId } }];
 
   // Level range
   if (filters.levelMin) and.push({ level: { gte: filters.levelMin } });

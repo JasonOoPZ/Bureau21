@@ -117,5 +117,8 @@ export async function markEmailVerified(userId: string): Promise<void> {
   invalidateStanding(userId);
 }
 
+export const PVP_UNVERIFIED_MESSAGE =
+  "Verify your email before attacking other pilots. Check your inbox or resend the link from the banner.";
+
 export const EMAIL_UNVERIFIED_MESSAGE =
   "Verify your email before sending credits to another pilot. Check your inbox or resend the link from the banner.";

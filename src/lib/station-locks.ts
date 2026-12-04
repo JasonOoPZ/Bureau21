@@ -4,9 +4,9 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 /**
  * Day on which each station district opens, by route. `null` means open from
- * day one. This is the single source the Station page and the lobby rail read,
- * so both always agree on what is locked. (UI only: the district routes do not
- * enforce these yet.)
+ * day one. This is the single source for the Station page, the lobby rail, the
+ * district pages (which redirect to /station while locked) and the district
+ * API routes (403 `district_locked`), so they always agree on what is locked.
  */
 export const STATION_UNLOCK_DAYS: Readonly<Record<string, number | null>> = {
   "/station/armory": null,
@@ -48,4 +48,23 @@ export function getRouteLock(href: string, accountAgeDays: number): DistrictLock
 
 export function formatUnlocksIn(daysRemaining: number): string {
   return daysRemaining === 1 ? "Unlocks in 1 day" : `Unlocks in ${daysRemaining} days`;
+}
+
+/** Station district routes, for the server-side lock checks. */
+export const STATION_DISTRICT = {
+  bazaar: "/station/bazaar",
+  syndicateRow: "/station/syndicate-row",
+  underbelly: "/station/underbelly",
+  fabrication: "/station/fabrication",
+  outerRing: "/station/outer-ring",
+} as const;
+
+/**
+ * Server-side enforcement: the error to return when the pilot's account is too
+ * young for the district at `href`, or null when it is open. Age is counted
+ * from the pilot row's `createdAt`, exactly as the Station page shows it.
+ */
+export function districtLockedMessage(href: string, pilotCreatedAt: Date | string, now: Date): string | null {
+  const lock = getRouteLock(href, getAccountAgeDays(pilotCreatedAt, now));
+  return lock.locked ? `This district is still locked for your account. ${formatUnlocksIn(lock.daysRemaining)}.` : null;
 }

@@ -1,10 +1,10 @@
-import { authOptions } from "@/auth";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
 import { getConfidenceCap } from "@/lib/constants";
 import type { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -47,10 +47,10 @@ function statIncrement(stat: Stat, amount: number): Prisma.PilotStateUpdateManyM
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("allocate", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   if ((body as { stat?: unknown } | null)?.stat === "panic") {
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
 
   const { stat, points } = parsed.data;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   if (pilot.unspentPoints < points) {
     return NextResponse.json(
@@ -97,14 +97,14 @@ export async function POST(request: Request) {
       : {}),
   };
 
-  const updated = await guardedPilotUpdate(prisma, session.user.id, guard, {
+  const updated = await guardedPilotUpdate(prisma, auth.userId, guard, {
     unspentPoints: { decrement: spend },
     ...statIncrement(stat, spend),
   });
 
   if (!updated) {
     const fresh = await prisma.pilotState.findUnique({
-      where: { userId: session.user.id },
+      where: { userId: auth.userId },
       select: { unspentPoints: true },
     });
     const available = fresh?.unspentPoints ?? 0;

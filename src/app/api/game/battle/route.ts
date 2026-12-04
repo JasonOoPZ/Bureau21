@@ -1,5 +1,4 @@
 import { secureRandom } from "@/lib/secure-random";
-import { authOptions } from "@/auth";
 import {
   economyErrorResponse,
   EconomyError,
@@ -23,7 +22,10 @@ import {
   resolveDailyConfidence,
 } from "@/lib/vitals";
 import type { InventoryItem, PilotState, PlayerHero } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { battleContractAction } from "@/lib/daily-contracts";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
+import { hasVerifiedEmail, PVP_UNVERIFIED_MESSAGE } from "@/lib/email-verification-server";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -309,11 +311,9 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  const attackerUserId = session.user.id;
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const attackerUserId = auth.userId;
 
   const rl = rateLimit(`battle:${attackerUserId}`, 10, 60_000);
   if (rl.limited) {
@@ -333,7 +333,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "You cannot fight yourself." }, { status: 400 });
   }
 
-  await getOrCreatePilotState(attackerUserId, session.user.name);
+  // A PvP fight moves credits between two players, so starting one needs a
+  // verified email, like a bank transfer (#19). Otherwise throwaway accounts
+  // could attack a main and lose on purpose. Read from the DB, not the
+  // up-to-60s-old session hint. Defending is never gated: an unverified
+  // account must not become immune to attack.
+  if (!(await hasVerifiedEmail(attackerUserId))) {
+    return NextResponse.json({ error: PVP_UNVERIFIED_MESSAGE, code: "email_unverified" }, { status: 403 });
+  }
+
+  await getOrCreatePilotState(attackerUserId, auth.name);
 
   // Resolve target: by userId or callsign lookup
   let resolvedTargetUserId = parsed.data.targetUserId;
@@ -361,22 +370,24 @@ export async function POST(request: Request) {
     include: { inventory: true, missions: true },
   });
 
+  // After the battle transaction committed (never throws).
+  const contractAction = battleContractAction(outcome.winner);
+  if (contractAction && finalState) await recordContractProgress(finalState.id, contractAction);
+
   return NextResponse.json({ outcome, state: finalState });
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  const pilot = await loadPilotForPlay(auth.userId, auth.name);
 
   // Fetch all other pilots as potential PVP targets (exclude self, newbies and
   // suspended accounts)
   const targets = await prisma.pilotState.findMany({
     where: {
-      userId: { not: session.user.id },
+      userId: { not: auth.userId },
       level: { gte: GAME_CONSTANTS.NEWBIE_PROTECTION_LEVEL },
       user: { suspended: false },
     },

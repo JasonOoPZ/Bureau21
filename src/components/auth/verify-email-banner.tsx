@@ -28,7 +28,7 @@ export function VerifyEmailBanner() {
 
   return (
     <div role="status" className="mx-auto mt-2 flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-amber-200">
-      <span>Verify your email to send credits to other pilots.</span>
+      <span>Verify your email to send credits to or attack other pilots.</span>
       {status === "sent" ? (
         <span className="text-emerald-300">Link sent. Check your inbox.</span>
       ) : (

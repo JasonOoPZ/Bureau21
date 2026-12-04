@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { MINING_BALANCE, pickWeighted } from "@/lib/balance";
 import { mineOreYield } from "@/lib/course-effects";
 import { getCoursePoints } from "@/lib/course-progress";
@@ -7,23 +6,25 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
+import { secureRandom } from "@/lib/secure-random";
 import { NextResponse } from "next/server";
 
 const MOTIVATION_COST = MINING_BALANCE.MOTIVATION_COST;
 
 /** Uniform integer in [min, max]. */
 function rollBetween(min: number, max: number): number {
-  return min + Math.floor(Math.random() * (max - min + 1));
+  return min + Math.floor(secureRandom() * (max - min + 1));
 }
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("mining", auth.userId);
+  if (limited) return limited;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const spend = planMotivationSpend(pilot, MOTIVATION_COST);
 
@@ -31,7 +32,7 @@ export async function POST() {
     return NextResponse.json({ error: `Need ${MOTIVATION_COST} motivation to mine.` }, { status: 400 });
   }
 
-  const found = pickWeighted(MINING_BALANCE.FINDS, Math.random());
+  const found = pickWeighted(MINING_BALANCE.FINDS, secureRandom());
   const baseOre = rollBetween(MINING_BALANCE.ORE_MIN, MINING_BALANCE.ORE_MAX) + found.ore;
   // Asteroid Mining course: up to +10% ore at mastery (#14), on #18's rebalanced yield.
   const totalOre = mineOreYield(baseOre, await getCoursePoints(pilot.id, "asteroid_mining"));
@@ -42,7 +43,7 @@ export async function POST() {
 
   // Compare-and-swap on the motivation snapshot: N parallel digs computed
   // from the same snapshot pay for, and yield, exactly one.
-  const updated = await guardedPilotUpdate(prisma, session.user.id, spend.guard, {
+  const updated = await guardedPilotUpdate(prisma, auth.userId, spend.guard, {
     ...spend.data,
     ore: { increment: totalOre },
     credits: { increment: contractCredits },

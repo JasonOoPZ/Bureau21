@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { pickWeighted, SMUGGLER_BALANCE } from "@/lib/balance";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { recordContractProgress } from "@/lib/daily-contracts-store";
@@ -6,7 +5,8 @@ import { getOrCreatePilotState } from "@/lib/game-state";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
 import { secureRandom } from "@/lib/secure-random";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 
 const RUN_MOTIVATION_COST = SMUGGLER_BALANCE.MOTIVATION_COST;
@@ -23,12 +23,12 @@ const OUTCOME_TEXT: Record<SmugglerOutcomeKey, string> = {
 };
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("smuggler", auth.userId);
+  if (limited) return limited;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const spend = planMotivationSpend(pilot, RUN_MOTIVATION_COST);
 
@@ -52,7 +52,7 @@ export async function POST() {
   // from the same snapshot only one applies; the rest must retry and pay again.
   const updated = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     {
       ...spend.guard,
       // a fine may never push the balance below zero

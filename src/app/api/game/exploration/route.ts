@@ -1,4 +1,3 @@
-import { authOptions } from "@/auth";
 import { EXPLORATION_BALANCE, pickWeighted } from "@/lib/balance";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { explorationXp } from "@/lib/course-effects";
@@ -7,7 +6,9 @@ import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
+import { secureRandom } from "@/lib/secure-random";
 import { NextResponse } from "next/server";
 
 const MOTIVATION_COST = EXPLORATION_BALANCE.MOTIVATION_COST;
@@ -26,13 +27,13 @@ const EVENT_TEXT: Record<ExplorationKey, { text: string; type: string }> = {
 };
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("exploration", auth.userId);
+  if (limited) return limited;
 
   // Regenerated fuel is persisted first, so the fuel check is never stale.
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  const pilot = await loadPilotForPlay(auth.userId, auth.name);
   const spend = planMotivationSpend(pilot, MOTIVATION_COST);
 
   if (spend.available < MOTIVATION_COST) {
@@ -44,7 +45,7 @@ export async function POST() {
   }
 
   // Random exploration event (table in EXPLORATION_BALANCE).
-  const rolled = pickWeighted(EXPLORATION_BALANCE.EVENTS, Math.random());
+  const rolled = pickWeighted(EXPLORATION_BALANCE.EVENTS, secureRandom());
   const event = EVENT_TEXT[rolled.key].text;
   const eventType = EVENT_TEXT[rolled.key].type;
   const creditsGained = rolled.credits;
@@ -58,7 +59,7 @@ export async function POST() {
   // expeditions from one snapshot pay for, and reward, exactly one.
   const updated = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { ...spend.guard, fuel: { gte: FUEL_COST } },
     {
       ...spend.data,
@@ -76,7 +77,7 @@ export async function POST() {
     );
   }
 
-  await settleLevelProgression(prisma, session.user.id);
+  await settleLevelProgression(prisma, auth.userId);
   await recordContractProgress(pilot.id, "explore");
 
   return NextResponse.json({
