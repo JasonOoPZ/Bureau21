@@ -1,5 +1,6 @@
 "use client";
 
+import { claimYield, elapsedDays, maturityPayout } from "@/lib/interest";
 import { useState, useEffect } from "react";
 import { formatGameDate } from "@/components/format";
 import { useNow } from "@/components/use-now";
@@ -265,15 +266,14 @@ export function BankClient({
   let accruedYield = 0;
   let accruedDays = 0;
   if (bondAmount > 0 && activeBondDays > 0 && bondCreatedDate && bondLastClaimedDate) {
-    const dailyRate = bondRate / activeBondDays;
-    // Yield accrues at midnight UTC — first yield the day AFTER creation
-    const accrualStart = Math.floor(bondCreatedDate.getTime() / 86_400_000) + 1;
-    const nowDay = Math.floor(nowMs / 86_400_000);
-    const claimedDay = Math.max(Math.floor(bondLastClaimedDate.getTime() / 86_400_000), accrualStart - 1);
-    const totalDaysPassed = Math.min(Math.max(0, nowDay - accrualStart + 1), activeBondDays);
-    const daysClaimed = Math.max(0, claimedDay - accrualStart + 1);
-    accruedDays = Math.max(0, totalDaysPassed - daysClaimed);
-    accruedYield = Math.floor(bondAmount * (dailyRate / 100) * accruedDays);
+    // Same rule the server pays by (src/lib/interest.ts), so the UI never offers a claim early.
+    // nowMs comes from useNow(serverNow), so render stays hydration-safe.
+    const claim = claimYield(
+      { principal: bondAmount, ratePct: bondRate, termDays: activeBondDays, createdAt: bondCreatedDate, lastClaimedAt: bondLastClaimedDate },
+      new Date(nowMs)
+    );
+    accruedDays = claim.days;
+    accruedYield = claim.amount;
   }
 
   const activeTab = tabDefs.find((t) => t.key === tab)!;
@@ -935,15 +935,12 @@ export function BankClient({
                   const created = new Date(inv.createdAt);
                   const lastClaimed = new Date(inv.lastClaimedAt);
                   const isMatured = matures.getTime() <= nowMs;
+                  const position = { principal: inv.amount, ratePct: inv.rate, termDays: inv.days, createdAt: created, lastClaimedAt: lastClaimed };
+                  const nowDate = new Date(nowMs);
+                  const { days: claimableDays, amount: pendingYield } = claimYield(position, nowDate);
+                  const totalDaysPassed = elapsedDays(created, nowDate, inv.days);
                   const dailyRate = inv.rate / inv.days;
-                  // Yield accrues at midnight UTC — first yield available the day AFTER creation
-                  const accrualStart = Math.floor(created.getTime() / 86_400_000) + 1;
-                  const nowDay = Math.floor(nowMs / 86_400_000);
-                  const claimedDay = Math.max(Math.floor(lastClaimed.getTime() / 86_400_000), accrualStart - 1);
-                  const totalDaysPassed = Math.min(Math.max(0, nowDay - accrualStart + 1), inv.days);
-                  const daysClaimed = Math.max(0, claimedDay - accrualStart + 1);
-                  const claimableDays = Math.max(0, totalDaysPassed - daysClaimed);
-                  const pendingYield = Math.floor(inv.amount * (dailyRate / 100) * claimableDays);
+                  const { remainingYield } = maturityPayout(position);
                   const totalYield = Math.floor(inv.amount * inv.rate / 100);
                   const progressPct = Math.min(100, Math.floor((totalDaysPassed / inv.days) * 100));
 
@@ -997,7 +994,7 @@ export function BankClient({
                           <button onClick={() => wealthApi("collect_investment", { investmentId: inv.id })}
                             disabled={loading}
                             className="flex-1 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-500 hover:to-yellow-500 text-white font-bold text-[11px] disabled:opacity-30 transition-all">
-                            🎉 Collect {(inv.amount + Math.floor(inv.amount * (dailyRate / 100) * Math.max(0, inv.days - daysClaimed))).toLocaleString("en-US")} SVN
+                            🎉 Collect {(inv.amount + remainingYield).toLocaleString("en-US")} SVN
                           </button>
                         )}
                       </div>
