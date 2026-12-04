@@ -5,6 +5,8 @@ import { defaultStarterCharacter } from "@/lib/starter-characters";
 import { rollItemDrop } from "@/lib/item-data";
 import type { Rng } from "@/lib/secure-random";
 import { prisma } from "@/lib/prisma";
+import { DAILY_CONTRACT_TITLE_PREFIX } from "@/lib/daily-contracts";
+import { starterGearItems } from "@/lib/starter-gear";
 
 export { applyPassiveRegeneration } from "@/lib/vitals";
 
@@ -26,6 +28,8 @@ export async function createPilotState(userId: string, displayName?: string | nu
       callsign,
       characterSlug: defaultStarterCharacter,
       appearanceNeedsSetup: true,
+      // Issued at enrollment; only on first creation, so never regranted.
+      inventory: { create: starterGearItems() },
     },
     select: { id: true },
   });
@@ -120,6 +124,11 @@ export function canonicalMissions(missions: Mission[]): Mission[] {
   return [...byTitle.values()];
 }
 
+/** The one-time missions only; daily contracts share the table (daily-contracts.ts). */
+function permanentMissionsOf(pilotId: string) {
+  return { pilotId, NOT: { title: { startsWith: DAILY_CONTRACT_TITLE_PREFIX } } };
+}
+
 function missingMissionConfigs(missions: Mission[]) {
   const titles = new Set(missions.map((mission) => mission.title));
   return MISSION_CONFIGS.filter((config) => !titles.has(config.title));
@@ -132,13 +141,13 @@ function missingMissionConfigs(missions: Mission[]) {
  * created, so a mission is inserted at most once.
  */
 export async function getOrCreateMissions(pilotId: string): Promise<Mission[]> {
-  const existing = await prisma.mission.findMany({ where: { pilotId } });
+  const existing = await prisma.mission.findMany({ where: permanentMissionsOf(pilotId) });
   if (missingMissionConfigs(existing).length === 0) return canonicalMissions(existing);
 
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "PilotState" WHERE "id" = ${pilotId} FOR UPDATE`;
 
-    const current = await tx.mission.findMany({ where: { pilotId } });
+    const current = await tx.mission.findMany({ where: permanentMissionsOf(pilotId) });
     const missing = missingMissionConfigs(current);
     if (missing.length === 0) return canonicalMissions(current);
 
@@ -153,7 +162,7 @@ export async function getOrCreateMissions(pilotId: string): Promise<Mission[]> {
       })),
     });
 
-    return canonicalMissions(await tx.mission.findMany({ where: { pilotId } }));
+    return canonicalMissions(await tx.mission.findMany({ where: permanentMissionsOf(pilotId) }));
   });
 }
 

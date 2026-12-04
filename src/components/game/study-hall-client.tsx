@@ -124,17 +124,24 @@ export function StudyHallClient({ courses, progress, motivation, studyCost }: Pr
                 <tr key={course.slug} className="border-b border-slate-800/50 hover:bg-slate-900/30">
                   <td className="px-3 py-1.5">
                     <span
-                      className={`font-semibold ${isMax ? "text-emerald-400" : "text-cyan-400"}`}
+                      className={`font-semibold ${
+                        !course.active ? "text-slate-500" : isMax ? "text-emerald-400" : "text-cyan-400"
+                      }`}
                       title={course.description}
                     >
                       {course.name}
                     </span>
+                    {course.active && (
+                      <span className="mt-0.5 block text-[10px] text-slate-500">{course.description}</span>
+                    )}
                   </td>
                   <td className="px-3 py-1.5 text-right font-mono text-slate-300">
                     {pts} / {course.maxPoints.toLocaleString("en-US")}
                   </td>
                   <td className="px-3 py-1.5 text-right">
-                    {isMax ? (
+                    {!course.active ? (
+                      <span className="text-[10px] uppercase tracking-wider text-slate-600">Coming soon</span>
+                    ) : isMax ? (
                       <span className="text-[10px] text-emerald-500">MASTERED</span>
                     ) : (
                       <input aria-label={`Points to study for ${course.name}`}
@@ -179,7 +186,8 @@ export function StudyHallClient({ courses, progress, motivation, studyCost }: Pr
         <p className="mt-1 text-[11px] text-slate-500">
           Each class costs {studyCost} motivation per session. Each study session has a random chance of earning a point.
           The more study points you accumulate in a subject, the more benefits you unlock across the station.
-          For example, higher Hydroculture points improve your herb yields, while Probability Theory improves your Casino odds.
+          Four classes are open now: Asteroid Mining, Void Fishing, Ore Smelting and Xenobiology. Each gives up to a 10% bonus
+          at mastery, growing with every point. The other classes are coming soon.
         </p>
       </div>
     </div>

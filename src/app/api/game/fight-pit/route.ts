@@ -3,6 +3,7 @@ import { FIGHT_PIT_BALANCE } from "@/lib/balance";
 import { panicGainOnLoss, resolvePvpBattle, simulateWinChance, type PvpPilotInput } from "@/lib/battle-engine";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
 import { pickPitOpponentLevel, pitEntryFee, pitOpponent, pitPurse } from "@/lib/fight-pit";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
@@ -89,6 +90,7 @@ export async function POST() {
   }
 
   await settleLevelProgression(prisma, session.user.id);
+  if (won) await recordContractProgress(pilot.id, "pit_win");
 
   return NextResponse.json({
     won,

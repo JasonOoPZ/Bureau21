@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { pickWeighted, SMUGGLER_BALANCE } from "@/lib/balance";
 import { guardedPilotUpdate } from "@/lib/economy";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
@@ -69,6 +70,8 @@ export async function POST() {
       { status: 409 }
     );
   }
+
+  if (success) await recordContractProgress(pilot.id, "smuggle");
 
   return NextResponse.json({
     outcome,

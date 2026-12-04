@@ -1,5 +1,8 @@
 import { authOptions } from "@/auth";
 import { MINING_BALANCE, pickWeighted } from "@/lib/balance";
+import { mineOreYield } from "@/lib/course-effects";
+import { getCoursePoints } from "@/lib/course-progress";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
@@ -29,7 +32,9 @@ export async function POST() {
   }
 
   const found = pickWeighted(MINING_BALANCE.FINDS, Math.random());
-  const totalOre = rollBetween(MINING_BALANCE.ORE_MIN, MINING_BALANCE.ORE_MAX) + found.ore;
+  const baseOre = rollBetween(MINING_BALANCE.ORE_MIN, MINING_BALANCE.ORE_MAX) + found.ore;
+  // Asteroid Mining course: up to +10% ore at mastery (#14), on #18's rebalanced yield.
+  const totalOre = mineOreYield(baseOre, await getCoursePoints(pilot.id, "asteroid_mining"));
   const contractCredits =
     rollBetween(MINING_BALANCE.CONTRACT_CREDITS_MIN, MINING_BALANCE.CONTRACT_CREDITS_MAX) + found.credits;
   const find =
@@ -48,6 +53,8 @@ export async function POST() {
       { status: 409 }
     );
   }
+
+  await recordContractProgress(pilot.id, "dig");
 
   return NextResponse.json({
     oreGained: totalOre,

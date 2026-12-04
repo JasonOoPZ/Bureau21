@@ -1,5 +1,8 @@
 import { authOptions } from "@/auth";
 import { FISHING_BALANCE, pickWeighted } from "@/lib/balance";
+import { adjustCatchRoll } from "@/lib/course-effects";
+import { getCoursePoints } from "@/lib/course-progress";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { planMotivationSpend } from "@/lib/vitals";
@@ -23,7 +26,10 @@ export async function POST() {
     return NextResponse.json({ error: `Need ${MOTIVATION_COST} motivation to fish.` }, { status: 400 });
   }
 
-  const caught = pickWeighted(FISHING_BALANCE.CATCHES, Math.random());
+  // #18's rebalanced catch table (read low-is-rare by pickWeighted); the Void
+  // Fishing course (#14) shifts the roll up to 10% toward the rare end.
+  const roll = adjustCatchRoll(Math.random(), await getCoursePoints(pilot.id, "void_fishing"));
+  const caught = pickWeighted(FISHING_BALANCE.CATCHES, roll);
   const catchName = caught.name;
   const catchValue = caught.credits;
   const rarity = caught.rarity;
@@ -41,6 +47,8 @@ export async function POST() {
       { status: 409 }
     );
   }
+
+  await recordContractProgress(pilot.id, "fish");
 
   return NextResponse.json({
     catchName,

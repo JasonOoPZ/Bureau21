@@ -1,6 +1,9 @@
 import { authOptions } from "@/auth";
 import { EXPLORATION_BALANCE, pickWeighted } from "@/lib/balance";
 import { guardedPilotUpdate, settleLevelProgression } from "@/lib/economy";
+import { explorationXp } from "@/lib/course-effects";
+import { getCoursePoints } from "@/lib/course-progress";
+import { recordContractProgress } from "@/lib/daily-contracts-store";
 import { loadPilotForPlay } from "@/lib/pilot-sync";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
@@ -45,7 +48,8 @@ export async function POST() {
   const event = EVENT_TEXT[rolled.key].text;
   const eventType = EVENT_TEXT[rolled.key].type;
   const creditsGained = rolled.credits;
-  const xpGained = rolled.xp;
+  // Xenobiology course (#14): up to +10% expedition XP at mastery, on #18's table.
+  const xpGained = explorationXp(rolled.xp, await getCoursePoints(pilot.id, "xenobiology"));
   const oreGained = rolled.ore;
   const herbsGained = rolled.herbs;
 
@@ -73,6 +77,7 @@ export async function POST() {
   }
 
   await settleLevelProgression(prisma, session.user.id);
+  await recordContractProgress(pilot.id, "explore");
 
   return NextResponse.json({
     event,

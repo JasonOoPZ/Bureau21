@@ -1,4 +1,5 @@
 import { authOptions } from "@/auth";
+import { FirstSessionCard } from "@/components/game/first-session-card";
 import { Leaderboard } from "@/components/game/leaderboard";
 import { PilotConsole } from "@/components/game/pilot-console";
 import { StarterCharacterPortrait } from "@/components/game/starter-character-portrait";
@@ -159,7 +160,9 @@ export default async function LobbyPage() {
               </div>
             </div>
 
-            <div className="order-first lg:order-none">
+            {/* Mobile: the checklist and console come first (#12); desktop order unchanged. */}
+            <div className="order-first space-y-3 lg:order-none">
+              <FirstSessionCard pilot={pilotState} />
               <PilotConsole />
             </div>
           </section>
