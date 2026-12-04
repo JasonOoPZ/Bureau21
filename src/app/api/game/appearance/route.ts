@@ -2,6 +2,7 @@ import { CallsignTakenError, callsignSchema, claimCallsign } from "@/lib/callsig
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { requireUser } from "@/lib/require-user";
+import { invalidateStanding } from "@/lib/standing";
 import { starterCharacters } from "@/lib/starter-characters";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -75,6 +76,8 @@ export async function POST(request: Request) {
       return row;
     });
 
+    // session.user.name comes from the cached standing; refresh it now.
+    if (callsign) invalidateStanding(userId);
     return NextResponse.json({
       characterSlug: updated.characterSlug,
       credits: updated.credits,

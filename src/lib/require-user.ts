@@ -14,7 +14,8 @@ export type RequireUserResult =
  *   if (!auth.ok) return auth.response;
  *
  * Suspension is enforced centrally: the NextAuth callbacks in src/auth.ts
- * re-read the user on every `getServerSession` call and return an empty
+ * re-read the user's standing (at most every 60s, see src/lib/standing.ts)
+ * on `getServerSession` and return an empty
  * session for suspended, deleted or password-reset accounts, so those callers
  * get the 401 here. The 403 branch is a second line of defence in case a
  * session ever carries the flag.

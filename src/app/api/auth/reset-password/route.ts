@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { clientIp, durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { invalidateStanding } from "@/lib/standing";
 
 const RESET_WINDOW_MS = 15 * 60_000;
 const RESET_MAX_PER_IP = 10;
@@ -61,11 +62,13 @@ export async function POST(request: Request) {
       // Changing hashedPassword also signs out every existing session: the
       // JWT carries a fingerprint of the old hash (see the jwt callback in
       // auth.ts). All other outstanding links for the account die too.
-      await tx.user.update({ where: { email }, data: { hashedPassword } });
+      // (The jwt callback re-reads it within 60s; invalidateStanding below
+      // makes it immediate on this instance.)
+      const changed = await tx.user.update({ where: { email }, data: { hashedPassword }, select: { id: true } });
       await tx.passwordResetToken.deleteMany({ where: { email } });
-      return true;
+      return changed.id;
     }).catch((error: unknown) => {
-      if (error instanceof InvalidResetTokenError) return false;
+      if (error instanceof InvalidResetTokenError) return null;
       throw error;
     });
 
@@ -76,6 +79,7 @@ export async function POST(request: Request) {
       );
     }
 
+    invalidateStanding(consumed);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[reset-password] request failed", error);

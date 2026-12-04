@@ -30,7 +30,7 @@ export default async function InventoryPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-4xl space-y-3">
           {/* Breadcrumb */}

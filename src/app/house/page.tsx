@@ -79,7 +79,7 @@ export default async function HousePage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  const pilot = await loadPilotForPlay(session.user.id, session.user.name, { inventory: true });
   const character = getStarterCharacter(pilot.characterSlug);
 
   const equipped = pilot.inventory.filter((i) => i.equipped);
@@ -148,7 +148,7 @@ export default async function HousePage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           {/* Breadcrumb */}

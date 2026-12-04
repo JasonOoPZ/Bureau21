@@ -26,7 +26,7 @@ export async function POST() {
   }
 
   // Regenerated Life Force is persisted first, so the fight uses current LF.
-  const pilot = await loadPilotForPlay(session.user.id, session.user.name);
+  const pilot = await loadPilotForPlay(session.user.id, session.user.name, { inventory: true });
   const spend = planMotivationSpend(pilot, MOTIVATION_COST);
 
   if (spend.available < MOTIVATION_COST) {

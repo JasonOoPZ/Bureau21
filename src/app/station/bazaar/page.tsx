@@ -22,7 +22,7 @@ export default async function BazaarPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(session.user.id, session.user.name, { inventory: true });
 
   // Top items for sale from all pilots (marketplace preview)
   const recentItems = await prisma.inventoryItem.findMany({
@@ -33,7 +33,7 @@ export default async function BazaarPage() {
 
   return (
     <>
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="min-h-screen bg-black px-3 py-4">
         <div className="mx-auto max-w-5xl space-y-3">
           <div className="flex items-center gap-2 rounded-md border border-slate-800 bg-[#0a0d11] px-4 py-2.5">

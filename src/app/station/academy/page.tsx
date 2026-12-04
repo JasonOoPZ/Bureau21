@@ -12,13 +12,13 @@ export default async function AcademyPage() {
   const session = await getServerSession(authOptions);
   if (!session?.user) redirect("/");
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(session.user.id, session.user.name, { inventory: true });
 
   const { weaponBonus, armorBonus } = getCombatBonuses(pilot.inventory);
 
   return (
     <div className="min-h-screen bg-[#0a0d11] text-slate-100">
-      <TopBar session={session} />
+      <TopBar session={session} pilot={pilot} />
       <main className="mx-auto max-w-4xl px-4 py-8">
         {/* Breadcrumb */}
         <div className="mb-6 flex items-center gap-2 text-sm text-slate-500">

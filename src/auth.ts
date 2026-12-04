@@ -9,6 +9,12 @@ import { economyTx } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
 import { clientIp, isRateLimited, recordRateLimitHit } from "@/lib/rate-limit";
 import { defaultStarterCharacter } from "@/lib/starter-characters";
+import {
+  getCachedStanding,
+  needsStandingRead,
+  setCachedStanding,
+  type StandingSnapshot,
+} from "@/lib/standing";
 import { generateWalletAddress } from "@/lib/wallet";
 
 /** Failed credential sign-ins allowed per window before the key is locked. */
@@ -69,6 +75,25 @@ async function provisionPilot(userId: string, displayName: string | null | undef
       data: { userId, callsign, characterSlug: defaultStarterCharacter, appearanceNeedsSetup: true },
     });
   });
+}
+
+/** Read a user's standing from the database and cache it. Null if the user is gone. */
+async function readStanding(userId: string, now: number): Promise<StandingSnapshot | null> {
+  const dbUser = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { name: true, role: true, suspended: true, hashedPassword: true },
+  });
+  if (!dbUser) return null;
+
+  const snapshot: StandingSnapshot = {
+    name: dbUser.name,
+    role: dbUser.role,
+    blocked: isAccessBlocked(dbUser),
+    fingerprint: passwordFingerprint(dbUser.hashedPassword),
+    checkedAt: now,
+  };
+  setCachedStanding(userId, snapshot);
+  return snapshot;
 }
 
 const providers: Array<ReturnType<typeof Credentials> | ReturnType<typeof Google>> = [
@@ -185,9 +210,14 @@ export const authOptions: NextAuthOptions = {
     /*
      * Runs on EVERY getServerSession() / useSession() call, not only at
      * sign-in (next-auth v4 core/routes/session.js calls callbacks.jwt for each
-     * session read with the JWT strategy). So this one primary-key lookup is
-     * the central place where an account's standing is checked: a suspension,
-     * deletion or password change takes effect on the user's next request.
+     * session read with the JWT strategy). This is the central place where an
+     * account's standing is checked: a suspension, deletion or password change
+     * ends the session.
+     *
+     * The user row is re-read at most once per STANDING_TTL_MS (60s) per user
+     * (see src/lib/standing.ts). A suspension or password change made on
+     * another server instance can take up to 60s to bite; one made on this
+     * instance applies at once (invalidateStanding). Sign-in always reads.
      */
     async jwt({ token, user }) {
       if (user?.id) {
@@ -198,30 +228,35 @@ export const authOptions: NextAuthOptions = {
         return token;
       }
 
-      const dbUser = await prisma.user.findUnique({
-        where: { id: token.sub },
-        select: { name: true, role: true, suspended: true, hashedPassword: true },
-      });
-
-      if (!dbUser) {
-        token.role = "player";
-        token.suspended = false;
-        token.revoked = true;
+      const now = Date.now();
+      const isSignIn = Boolean(user);
+      if (!needsStandingRead(token, isSignIn, now)) {
         return token;
       }
 
-      const fingerprint = passwordFingerprint(dbUser.hashedPassword);
+      const cached = isSignIn ? null : getCachedStanding(token.sub, now);
+      const standing = cached ?? (await readStanding(token.sub, now));
+
+      if (!standing) {
+        token.role = "player";
+        token.suspended = false;
+        token.revoked = true;
+        token.standingCheckedAt = now;
+        return token;
+      }
+
       // Stamp at sign-in. Tokens issued before this field existed adopt the
       // current fingerprint the first time they are seen.
-      if (user || token.pwv === undefined) {
-        token.pwv = fingerprint;
+      if (isSignIn || token.pwv === undefined) {
+        token.pwv = standing.fingerprint;
       }
 
       // The callsign can change (settings, appearance); never show a stale one.
-      token.name = dbUser.name;
-      token.role = dbUser.role;
-      token.suspended = isAccessBlocked(dbUser);
-      token.revoked = token.pwv !== fingerprint;
+      token.name = standing.name;
+      token.role = standing.role;
+      token.suspended = standing.blocked;
+      token.revoked = token.pwv !== standing.fingerprint;
+      token.standingCheckedAt = standing.checkedAt;
 
       return token;
     },

@@ -26,7 +26,8 @@ const PIPE_SPEED_START = 2.5;
 const PIPE_SPEED_MAX = 6;
 const PIPE_SPACING = 220;
 const CRASH_API = "/api/game/casino/crash";
-const POLL_INTERVAL_MS = 1000;
+/** Void-collapse check while flying. The server clock settles the run either way. */
+const POLL_INTERVAL_MS = 2000;
 const CASH_OUT_ATTEMPTS = 3;
 const CASH_OUT_RETRY_DELAY_MS = 400;
 
@@ -307,12 +308,17 @@ export function CrashGame({ initialCredits }: { initialCredits: number }) {
     setPhase(nextPhase);
   }, []);
 
-  // The crash point is hidden on the server. Poll so the run ends on screen
-  // when the server says the void collapsed.
+  // The crash point is hidden on the server, so the client cannot schedule a
+  // single check at the crash time without being told it (which would let a
+  // player cash out just before). Poll instead so the run ends on screen
+  // when the server says the void collapsed: one request at a time, none
+  // while the tab is hidden or a settle (cash-out / death) is in flight.
   useEffect(() => {
     if (phase !== "running") return;
+    let inFlight = false;
     const id = setInterval(async () => {
-      if (finishedRef.current) return;
+      if (finishedRef.current || settleRef.current || inFlight || document.hidden) return;
+      inFlight = true;
       try {
         const res = await fetch(CRASH_API, { cache: "no-store" });
         const data = await res.json();
@@ -321,6 +327,8 @@ export function CrashGame({ initialCredits }: { initialCredits: number }) {
         finishRun("dead", data.label ?? "The void collapsed!", data.multiplier);
       } catch {
         // Transient poll failure: the next poll or the cash-out settles the run.
+      } finally {
+        inFlight = false;
       }
     }, POLL_INTERVAL_MS);
     return () => clearInterval(id);
