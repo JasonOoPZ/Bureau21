@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BetControls, CreditsBar } from "@/components/game/casino/bet-controls";
 import { useCreditsBump } from "@/components/game/casino/use-credits-bump";
 import { useManagedTimers } from "@/components/game/casino/use-managed-timers";
+import { CASINO_PAYOUTS } from "@/lib/balance";
 
 const DIE_FACES: Record<number, string> = { 1: "⚀", 2: "⚁", 3: "⚂", 4: "⚃", 5: "⚄", 6: "⚅" };
 
@@ -110,15 +111,15 @@ export function DiceGame({ initialCredits }: { initialCredits: number }) {
           <div className="grid grid-cols-3 gap-2">
             <button onClick={() => roll("under")} disabled={rolling || bet > credits}
               className="py-3 rounded-lg bg-blue-700 hover:bg-blue-600 font-bold text-white disabled:opacity-40 transition">
-              Under 7<br /><span className="text-xs opacity-70">1.9x</span>
+              Under 7<br /><span className="text-xs opacity-70">{CASINO_PAYOUTS.DICE_OVER_UNDER}x</span>
             </button>
             <button onClick={() => roll("seven")} disabled={rolling || bet > credits}
               className="py-3 rounded-lg bg-purple-700 hover:bg-purple-600 font-bold text-white disabled:opacity-40 transition">
-              Exactly 7<br /><span className="text-xs opacity-70">4x</span>
+              Exactly 7<br /><span className="text-xs opacity-70">{CASINO_PAYOUTS.DICE_SEVEN}x</span>
             </button>
             <button onClick={() => roll("over")} disabled={rolling || bet > credits}
               className="py-3 rounded-lg bg-orange-700 hover:bg-orange-600 font-bold text-white disabled:opacity-40 transition">
-              Over 7<br /><span className="text-xs opacity-70">1.9x</span>
+              Over 7<br /><span className="text-xs opacity-70">{CASINO_PAYOUTS.DICE_OVER_UNDER}x</span>
             </button>
           </div>
         </div>

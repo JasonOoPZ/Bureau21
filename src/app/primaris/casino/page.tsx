@@ -4,6 +4,7 @@ import { getCasinoLeaderboard, getPilotCasinoStats } from "@/lib/casino-stats";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { getServerSession } from "next-auth";
 import Link from "next/link";
+import { CASINO_PAYOUTS } from "@/lib/balance";
 import { redirect } from "next/navigation";
 
 const GAMES = [
@@ -22,7 +23,7 @@ const GAMES = [
     tagline: "Three reels. One jackpot. Pure chaos.",
     badge: "JACKPOT",
     badgeColor: "bg-amber-600",
-    odds: "Up to 50x",
+    odds: `Up to ${CASINO_PAYOUTS.SLOTS_TRIPLE["🎰"]}x`,
     iconColor: "#f59e0b",
   },
   {
@@ -40,7 +41,7 @@ const GAMES = [
     tagline: "Roll over, under, or hit the magic seven.",
     badge: "FAST",
     badgeColor: "bg-cyan-700",
-    odds: "Up to 4x",
+    odds: `Up to ${CASINO_PAYOUTS.DICE_SEVEN}x`,
     iconColor: "#22d3ee",
   },
   {
@@ -49,7 +50,7 @@ const GAMES = [
     tagline: "Double or nothing. No strategy needed.",
     badge: "SIMPLE",
     badgeColor: "bg-slate-600",
-    odds: "1.95x",
+    odds: `${CASINO_PAYOUTS.COINFLIP}x`,
     iconColor: "#eab308",
   },
 ];

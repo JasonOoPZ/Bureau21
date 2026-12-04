@@ -1,6 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { CASINO_PAYOUTS } from "@/lib/balance";
+
+const WIN_PCT = Math.round(CASINO_PAYOUTS.UNDERBELLY_WIN_CHANCE * 100);
 
 interface RollResult {
   won: boolean;
@@ -98,7 +101,7 @@ export function UnderbellyClient({ initialCredits, pilotLevel, hasGodCard }: Pro
           Double or Nothing Dice
         </h2>
         <p className="mb-6 text-xs text-slate-500">
-          Roll two dice against the house. Win chance: 45% · Payout: 1.9× your bet.
+          Roll two dice against the house. Win chance: {WIN_PCT}% · Payout: {CASINO_PAYOUTS.UNDERBELLY_MULTIPLIER}× your bet.
         </p>
 
         {/* Dice display */}
@@ -211,7 +214,7 @@ export function UnderbellyClient({ initialCredits, pilotLevel, hasGodCard }: Pro
       <div className="rounded-xl border border-slate-800 bg-[#0b0f14] p-4">
         <h3 className="mb-3 text-sm font-semibold text-slate-200">House Rules</h3>
         <ul className="space-y-2 text-xs text-slate-400">
-          <li className="flex gap-2"><span className="text-purple-400">▸</span> The house wins 55% of rolls. Payout is 1.9× your stake on a win.</li>
+          <li className="flex gap-2"><span className="text-purple-400">▸</span> The house wins {100 - WIN_PCT}% of rolls. Payout is {CASINO_PAYOUTS.UNDERBELLY_MULTIPLIER}× your stake on a win.</li>
           <li className="flex gap-2"><span className="text-purple-400">▸</span> Minimum bet: 10 credits. Maximum bet: 500 credits per roll.</li>
           <li className="flex gap-2"><span className="text-purple-400">▸</span> You cannot bet more than your current credit balance.</li>
           <li className="flex gap-2"><span className="text-purple-400">▸</span> No cooldowns — but the house edge compounds fast. Gamble responsibly, Operator.</li>

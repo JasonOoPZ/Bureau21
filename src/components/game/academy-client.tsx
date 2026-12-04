@@ -33,8 +33,8 @@ const STAT_CARDS = [
     icon: "💨",
     color: "violet",
     description:
-      "Determines who strikes first in a battle round. Higher Speed pilots land the first blow and interrupt opponent combos.",
-    tip: "Speed is critical in close fights. A faster pilot with equal ATK will statistically win more often.",
+      "Decides who strikes first, and gives a chance to dodge each incoming strike: 25% at equal Speed, rising with how much faster you are than the attacker, up to 40%.",
+    tip: "Speed is critical in close fights. Twice your opponent's Speed doubles your dodge chance.",
   },
   {
     stat: "Confidence",
@@ -49,8 +49,8 @@ const STAT_CARDS = [
     icon: "💀",
     color: "red",
     description:
-      "Reduces your effective DEF during combat. Accumulates from being critically hit or losing consecutive battles.",
-    tip: "Rest, recover, and avoid battles when Panic is high. A panicked pilot takes significantly more damage.",
+      "Raises the chance that enemy strikes land as critical hits (+1.5% per point, up to +15% at 10 Panic). Every lost fight adds 0.25 Panic. Stat points cannot raise it.",
+    tip: "Train Panic Control at the gym after a losing streak. A panicked pilot eats far more crits.",
   },
   {
     stat: "Life Force",

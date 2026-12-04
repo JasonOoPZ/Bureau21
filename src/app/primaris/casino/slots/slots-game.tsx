@@ -5,6 +5,9 @@ import Link from "next/link";
 import { BetControls, CreditsBar } from "@/components/game/casino/bet-controls";
 import { useCreditsBump } from "@/components/game/casino/use-credits-bump";
 import { useManagedTimers } from "@/components/game/casino/use-managed-timers";
+import { CASINO_PAYOUTS } from "@/lib/balance";
+
+const T = CASINO_PAYOUTS.SLOTS_TRIPLE;
 
 const REEL_IDS = ["left", "middle", "right"] as const;
 
@@ -142,8 +145,8 @@ export function SlotsGame({ initialCredits }: { initialCredits: number }) {
         </div>
 
         <div className="text-xs text-slate-600 text-center space-y-0.5">
-          <p>Triple 🎰 = 50x | Triple 💎 = 20x | Triple ⚡ = 10x</p>
-          <p>Triple 🔥 = 5x | Triple 💀 = 3x | Triple 🪙 = 2x | Pair = 1.2x</p>
+          <p>Triple 🎰 = {T["🎰"]}x | Triple 💎 = {T["💎"]}x | Triple ⚡ = {T["⚡"]}x</p>
+          <p>Triple 🔥 = {T["🔥"]}x | Triple 💀 = {T["💀"]}x | Triple 🪙 = {T["🪙"]}x | Pair = {CASINO_PAYOUTS.SLOTS_PAIR}x</p>
         </div>
       </div>
     </div>

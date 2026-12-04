@@ -1,3 +1,4 @@
+import { secureRandom } from "@/lib/secure-random";
 import { authOptions } from "@/auth";
 import {
   economyErrorResponse,
@@ -8,7 +9,7 @@ import {
   type Db,
 } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { pvpDefenderLossAllowance, resolvePvpBattle } from "@/lib/battle-engine";
+import { panicGainOnLoss, pvpDefenderLossAllowance, resolvePvpBattle } from "@/lib/battle-engine";
 import type { BattleOutcome, PvpPilotInput, PvpTarget } from "@/lib/battle-engine";
 import { computeHeroBonuses, applyHeroXpProgression } from "@/lib/hero-data";
 import { loadPilotForPlay, syncVitals } from "@/lib/pilot-sync";
@@ -163,6 +164,7 @@ function toBattleInput(pilot: Combatant): PvpPilotInput {
     strength: pilot.strength,
     speed: pilot.speed,
     confidence: pilot.confidence,
+    panic: pilot.panic,
     atkSplit: pilot.atkSplit,
     characterSlug: pilot.characterSlug,
     credits: pilot.credits,
@@ -199,6 +201,8 @@ async function applySideResult(tx: Db, pilot: Combatant, side: SideResult, now: 
       lifeForce: { increment: side.lifeForceAfter - pilot.lifeForce },
       confidence: { increment: confidence - pilot.confidence },
       kills: { increment: side.won ? 1 : 0 },
+      // A loss rattles the pilot: panic raises the chance of taking crits.
+      panic: { increment: side.won ? 0 : panicGainOnLoss(pilot.panic) },
       ...(attacked ? { lastAttackedAt: now } : { lastActionAt: now }),
     }
   );
@@ -240,7 +244,8 @@ async function runBattle(tx: Db, attackerUserId: string, defenderUserId: string)
     toBattleInput(attacker),
     { ...toBattleInput(defender), maxLoss: defenderMaxLoss },
     computeHeroBonuses(attackerHeroes),
-    computeHeroBonuses(defenderHeroes)
+    computeHeroBonuses(defenderHeroes),
+    secureRandom
   );
   const attackerWon = outcome.winner === "attacker";
 
