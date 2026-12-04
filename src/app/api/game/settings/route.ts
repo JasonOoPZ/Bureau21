@@ -1,4 +1,5 @@
 import { CallsignTakenError, callsignSchema as callsignField, claimCallsign } from "@/lib/callsign";
+import { GAME_CONSTANTS } from "@/lib/constants";
 import { economyErrorResponse, economyTx } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +10,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 const atkSplitSchema = z.object({
-  atkSplit: z.number().int().min(10).max(90),
+  atkSplit: z.number().int().min(GAME_CONSTANTS.ATK_SPLIT_MIN).max(GAME_CONSTANTS.ATK_SPLIT_MAX),
 });
 
 const themeSchema = z.object({
@@ -115,7 +116,12 @@ export async function POST(request: Request) {
   if ("atkSplit" in body) {
     const parsed = atkSplitSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "ATK split must be between 10 and 90." }, { status: 400 });
+      return NextResponse.json(
+        {
+          error: `ATK split must be between ${GAME_CONSTANTS.ATK_SPLIT_MIN} and ${GAME_CONSTANTS.ATK_SPLIT_MAX}.`,
+        },
+        { status: 400 }
+      );
     }
     await prisma.pilotState.update({
       where: { userId },

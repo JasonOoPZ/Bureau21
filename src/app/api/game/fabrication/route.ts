@@ -3,6 +3,7 @@ import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } fro
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { ITEM_TEMPLATES } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
+import { securePick } from "@/lib/secure-random";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -104,7 +105,7 @@ export async function POST(request: Request) {
   if (eligible.length === 0) {
     return NextResponse.json({ error: "No crafting templates available for that tier." }, { status: 500 });
   }
-  const template = eligible[Math.floor(Math.random() * eligible.length)];
+  const template = securePick(eligible);
 
   try {
     // Spend the ore first (guarded), create the item only if the spend applied.

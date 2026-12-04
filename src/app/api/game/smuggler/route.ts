@@ -3,6 +3,7 @@ import { guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
+import { secureRandom } from "@/lib/secure-random";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
@@ -23,7 +24,7 @@ export async function POST() {
   }
 
   // Risk/reward cargo delivery
-  const roll = Math.random();
+  const roll = secureRandom();
   let outcome: string;
   let creditsGained: number;
   let success: boolean;

@@ -470,7 +470,7 @@ export function GymConsole({ initial, serverNow }: Props) {
             <div className="grid grid-cols-2 gap-2 text-[10px]">
               <div className="rounded border border-slate-800 bg-slate-900/30 p-2">
                 <span className="text-slate-500">Energy resets</span>
-                <p className="text-slate-300 font-semibold">Every 24 hours</p>
+                <p className="text-slate-300 font-semibold">Daily at midnight HKT</p>
               </div>
               <div className="rounded border border-slate-800 bg-slate-900/30 p-2">
                 <span className="text-slate-500">Streak max</span>

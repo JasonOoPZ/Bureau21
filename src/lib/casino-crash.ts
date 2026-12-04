@@ -1,3 +1,5 @@
+import { secureRandom, type Rng } from "./secure-random";
+
 /**
  * Void Runner (crash) -- pure game math shared by the API route and the client.
  *
@@ -40,10 +42,8 @@ export function crashPointFromUniform(r: number): number {
 }
 
 /** Draws a crash point from the platform CSPRNG (never Math.random). */
-export function drawCrashPoint(): number {
-  const buf = new Uint32Array(1);
-  globalThis.crypto.getRandomValues(buf);
-  return crashPointFromUniform(buf[0] / UINT32_RANGE);
+export function drawCrashPoint(rng: Rng = secureRandom): number {
+  return crashPointFromUniform(rng());
 }
 
 export type CrashOutcome =

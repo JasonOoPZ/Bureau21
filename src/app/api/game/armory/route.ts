@@ -1,13 +1,11 @@
 import { authOptions } from "@/auth";
 import { economyErrorResponse, INVENTORY_CAP, purchaseInventoryItem } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
-import { ITEM_TEMPLATES } from "@/lib/item-data";
+import { ARMORY_PRICES, ITEM_TEMPLATES } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-
-const ITEM_PRICES: Record<number, number> = { 1: 120, 2: 300, 3: 750 };
 
 const buySchema = z.object({ itemName: z.string().min(1) });
 
@@ -28,7 +26,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Item not found in catalog." }, { status: 404 });
   }
 
-  const price = ITEM_PRICES[template.tier] ?? 999;
+  const price = ARMORY_PRICES[template.tier] ?? 999;
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
   const insufficientCredits = `Not enough credits. Need ${price}, have ${pilot.credits}.`;
@@ -75,7 +73,7 @@ export async function GET() {
 
   const catalog = ITEM_TEMPLATES.map((t) => ({
     ...t,
-    price: ITEM_PRICES[t.tier] ?? 999,
+    price: ARMORY_PRICES[t.tier] ?? 999,
   }));
 
   return NextResponse.json({ catalog });

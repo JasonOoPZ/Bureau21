@@ -14,7 +14,7 @@ import { computeHeroBonuses, applyHeroXpProgression } from "@/lib/hero-data";
 import { loadPilotForPlay, syncVitals } from "@/lib/pilot-sync";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
-import { GAME_CONSTANTS, getConfidenceCap } from "@/lib/constants";
+import { GAME_CONSTANTS, getConfidenceCap, isPilotNewbieProtected } from "@/lib/constants";
 import {
   applyBattleConfidence,
   maxLifeForce,
@@ -84,6 +84,11 @@ async function assertBattleAllowed(tx: Db, attacker: Combatant, defender: Combat
   // Level-based attack restriction: level 6+ cannot attack level 5 or below
   if (attacker.level >= 6 && defender.level <= 5) {
     throw new EconomyError("You cannot attack pilots level 5 or below.", 403);
+  }
+
+  // Newbie protection: young, low-level pilots cannot be attacked by anyone.
+  if (isPilotNewbieProtected(defender, now)) {
+    throw new EconomyError("That pilot is under newbie protection and cannot be attacked yet.", 403);
   }
 
   const attackerMinLf = pvpMinLifeForce(attacker);

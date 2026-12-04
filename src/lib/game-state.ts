@@ -1,7 +1,8 @@
 import type { Mission } from "@prisma/client";
-import { GAME_CONSTANTS, xpForLevel } from "@/lib/constants";
+import { GAME_CONSTANTS, INVENTORY_CAP, xpForLevel } from "@/lib/constants";
 import { defaultStarterCharacter } from "@/lib/starter-characters";
 import { rollItemDrop } from "@/lib/item-data";
+import type { Rng } from "@/lib/secure-random";
 import { prisma } from "@/lib/prisma";
 
 export { applyPassiveRegeneration } from "@/lib/vitals";
@@ -115,34 +116,51 @@ export async function getOrCreateMissions(pilotId: string): Promise<Mission[]> {
   });
 }
 
-export async function tryDropItem(pilotId: string, action: string): Promise<{ name: string; type: string; tier: number } | null> {
-  const template = rollItemDrop(action);
+export interface LootDrop {
+  name: string;
+  type: string;
+  tier: number;
+  /** True when the inventory was full and the loot was not stored. */
+  lost: boolean;
+}
+
+/**
+ * Roll for loot after an action. A full inventory loses the NEW item; it
+ * never deletes one the pilot already owns. The pilot row is locked so the
+ * count and create are atomic against parallel drops and purchases.
+ */
+export async function tryDropItem(pilotId: string, action: string, rng?: Rng): Promise<LootDrop | null> {
+  const template = rollItemDrop(action, rng);
   if (!template) return null;
 
-  // Cap inventory at 20 items — drop oldest if over limit
-  const count = await prisma.inventoryItem.count({ where: { pilotId } });
-  if (count >= 20) {
-    const oldest = await prisma.inventoryItem.findFirst({
-      where: { pilotId, equipped: false },
-      orderBy: { createdAt: "asc" },
+  const drop = { name: template.name, type: template.type, tier: template.tier };
+
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "PilotState" WHERE "id" = ${pilotId} FOR UPDATE`;
+
+    const count = await tx.inventoryItem.count({ where: { pilotId } });
+    if (count >= INVENTORY_CAP) return { ...drop, lost: true };
+
+    await tx.inventoryItem.create({
+      data: {
+        pilotId,
+        name: template.name,
+        type: template.type,
+        tier: template.tier,
+        bonusType: template.bonusType,
+        bonusAmt: template.bonusAmt,
+      },
     });
-    if (oldest) {
-      await prisma.inventoryItem.delete({ where: { id: oldest.id } });
-    }
-  }
-
-  const item = await prisma.inventoryItem.create({
-    data: {
-      pilotId,
-      name: template.name,
-      type: template.type,
-      tier: template.tier,
-      bonusType: template.bonusType,
-      bonusAmt: template.bonusAmt,
-    },
+    return { ...drop, lost: false };
   });
+}
 
-  return { name: item.name, type: item.type, tier: item.tier };
+/** The action-message suffix for a loot drop. */
+export function describeLootDrop(drop: LootDrop): string {
+  const tierLabel = drop.tier === 3 ? "LEGENDARY" : drop.tier === 2 ? "RARE" : "Common";
+  return drop.lost
+    ? ` [Inventory full, loot lost: ${tierLabel} — ${drop.name}]`
+    : ` [LOOT: ${tierLabel} — ${drop.name}!]`;
 }
 
 export function applyEquipmentBonuses(

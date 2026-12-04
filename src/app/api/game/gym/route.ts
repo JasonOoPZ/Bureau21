@@ -1,6 +1,7 @@
 import { authOptions } from "@/auth";
 import { GAME_CONSTANTS, computeGymEnergy, getConfidenceCap } from "@/lib/constants";
 import { guardedPilotUpdate } from "@/lib/economy";
+import { hoursUntilGymReset, resolveGymEnergy } from "@/lib/gym";
 import { hktDayNumber } from "@/lib/hkt";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
@@ -24,24 +25,6 @@ const schema = z.object({
   training: z.enum(["strength", "speed", "endurance", "panic_control"]),
 });
 
-/** Reset gym energy to max if 24h have passed since last reset. */
-function resolveGymEnergy(pilot: {
-  gymEnergy: number;
-  lastGymEnergyAt: Date;
-  endurance: number;
-  gymStreak: number;
-}) {
-  const now = new Date();
-  const hoursSinceReset =
-    (now.getTime() - pilot.lastGymEnergyAt.getTime()) / (1000 * 60 * 60);
-  const { max } = computeGymEnergy(pilot.endurance, pilot.gymStreak);
-
-  if (hoursSinceReset >= GAME_CONSTANTS.GYM_ENERGY_RESET_HOURS) {
-    return { energy: max, didReset: true };
-  }
-  return { energy: Math.min(pilot.gymEnergy, max), didReset: false };
-}
-
 export async function POST(request: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
@@ -59,13 +42,14 @@ export async function POST(request: Request) {
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
-  // Resolve energy (daily reset if needed)
-  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot);
+  // Resolve energy (refills at midnight HKT)
+  const now = new Date();
+  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot, now);
 
   if (currentEnergy < option.cost) {
     return NextResponse.json(
       {
-        error: `Not enough gym energy. Need ${option.cost}, have ${currentEnergy}. Energy resets daily.`,
+        error: `Not enough gym energy. Need ${option.cost}, have ${currentEnergy}. Energy refills at midnight HKT.`,
       },
       { status: 400 }
     );
@@ -74,7 +58,6 @@ export async function POST(request: Request) {
   // Gym streak counts consecutive HKT calendar days, not sessions: training
   // again on the same day keeps it, the next day extends it, a missed day
   // (or a first visit) starts over.
-  const now = new Date();
   const daysSinceLast = pilot.lastGymAt
     ? hktDayNumber(now) - hktDayNumber(pilot.lastGymAt)
     : null;
@@ -158,7 +141,8 @@ export async function GET() {
 
   const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
 
-  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot);
+  const now = new Date();
+  const { energy: currentEnergy, didReset } = resolveGymEnergy(pilot, now);
 
   if (didReset) {
     // Only refill if nobody reset (or trained) since we read the row; otherwise
@@ -167,18 +151,13 @@ export async function GET() {
       prisma,
       session.user.id,
       { gymEnergy: pilot.gymEnergy, lastGymEnergyAt: pilot.lastGymEnergyAt },
-      { gymEnergy: currentEnergy, lastGymEnergyAt: new Date() }
+      { gymEnergy: currentEnergy, lastGymEnergyAt: now }
     );
   }
 
   const energyBreakdown = computeGymEnergy(pilot.endurance, pilot.gymStreak);
 
-  const hoursSinceReset =
-    (Date.now() - pilot.lastGymEnergyAt.getTime()) / (1000 * 60 * 60);
-  const hoursUntilReset = Math.max(
-    0,
-    GAME_CONSTANTS.GYM_ENERGY_RESET_HOURS - hoursSinceReset
-  );
+  const hoursUntilReset = hoursUntilGymReset(now);
 
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const gymLogs = await prisma.gymLog.findMany({
