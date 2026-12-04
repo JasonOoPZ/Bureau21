@@ -56,19 +56,34 @@ describe("PvP balance simulation (seeded, 10k fights per matchup)", () => {
     expect(result.timeoutRate).toBeLessThan(0.02);
   });
 
-  it("a 3-level edge (stats + a gear step) wins almost every fight in either direction", () => {
-    const up = simulate(13, 10);
-    const down = simulate(10, 13);
+  // +1 level pairs across the range: some cross a vendor gear step (5->6,
+  // 10->11), some do not (8->9, 20->21, 30->31).
+  const PLUS_ONE: ReadonlyArray<[number, number]> = [[6, 5], [9, 8], [11, 10], [21, 20], [31, 30]];
+  const PLUS_THREE: ReadonlyArray<[number, number]> = [[8, 5], [13, 10], [23, 20], [33, 30]];
 
-    expect(up.attackerWinRate).toBeGreaterThan(0.9);
-    expect(down.attackerWinRate).toBeLessThan(0.1);
+  it("a 1-level lead wins 75-85% on average across levels, and never all of them", () => {
+    const rates = PLUS_ONE.map(([a, d]) => simulate(a, d).attackerWinRate);
+    const average = rates.reduce((sum, r) => sum + r, 0) / rates.length;
+
+    expect(average).toBeGreaterThanOrEqual(0.75);
+    expect(average).toBeLessThanOrEqual(0.85);
+    for (const rate of rates) expect(rate).toBeLessThan(0.995);
   });
 
-  it("fights stay short at other levels too", () => {
+  it("a 3-level lead wins 95%+ at every level, in either direction", () => {
+    for (const [a, d] of PLUS_THREE) {
+      expect(simulate(a, d).attackerWinRate).toBeGreaterThanOrEqual(0.95);
+      expect(simulate(d, a).attackerWinRate).toBeLessThanOrEqual(0.05);
+    }
+  });
+
+  it("equal levels stay a coin flip in 5-10 rounds at every level", () => {
     for (const level of [5, 20, 30]) {
-      const result = simulate(level, level, 2_000);
-      expect(result.avgRounds).toBeGreaterThanOrEqual(4);
-      expect(result.avgRounds).toBeLessThanOrEqual(12);
+      const result = simulate(level, level);
+      expect(result.attackerWinRate).toBeGreaterThan(0.45);
+      expect(result.attackerWinRate).toBeLessThan(0.55);
+      expect(result.avgRounds).toBeGreaterThanOrEqual(5);
+      expect(result.avgRounds).toBeLessThanOrEqual(10);
     }
   });
 
@@ -76,16 +91,14 @@ describe("PvP balance simulation (seeded, 10k fights per matchup)", () => {
     if (!process.env.BALANCE_REPORT) return;
     const rows = [
       [10, 10],
-      [13, 10],
-      [10, 13],
-      [9, 8],
-      [11, 10],
-      [12, 10],
-      [7, 10],
-      [10, 7],
       [5, 5],
       [20, 20],
       [30, 30],
+      ...PLUS_ONE,
+      [12, 10],
+      ...PLUS_THREE,
+      [10, 13],
+      [10, 7],
     ].map(([a, d]) => ({ attacker: a, defender: d, ...simulate(a, d) }));
     process.stdout.write(`${JSON.stringify(rows)}\n`);
 

@@ -49,14 +49,27 @@ Payouts are now computed in integer hundredths (`payoutFor`), because
 
 | Knob | Before | After |
 |---|---|---|
-| Damage per hit | `max(1, ATK - DEF + {-2..+2})` | `max(1, round(0.4 x ATK x ATK / (ATK + DEF) x U[0.75, 1.25]))` |
-| Even level-10 fight | 1-2 damage per hit, 20-round timeout | ~7.4 per hit, 6.6 rounds |
-| Crit | 7% + up to 8% (confidence), x2 | same, plus target's panic (below) |
+| Damage per hit | `max(1, ATK - DEF + {-2..+2})` | `max(1, round(0.3 x ATK x ATK / (ATK + DEF) x U[0.4, 1.6] x level edge))` |
+| Level edge | none | +8% damage per level above the target, -8% per level below, capped at ±30% (`LEVEL_EDGE_PER_LEVEL`) |
+| Even level-10 fight | 1-2 damage per hit, 20-round timeout | ~5.6 per hit before crits, 7.1 rounds |
+| Crit | 7% + up to 8% (confidence), x2 | 25% + up to 8% (confidence) + target's panic (below), x3 |
 | Timeout winner | more raw LF; tie to defender | larger share of starting LF; exact tie to defender |
 | First strike at equal speed | always attacker | coin flip |
-| Speed | first strike only | first strike + dodge: `min(25%, 8% x target speed / striker speed)` |
+| Speed | first strike only | first strike + dodge: `min(40%, 25% x target speed / striker speed)` |
 | Panic | read nowhere | +1.5% chance of taking a crit per point, max +15% at 10 panic |
 | Panic gain | stat points only (+1 per point) | +0.25 per lost PvP or Fight Pit fight, max 10; stat points can no longer raise it |
+
+**Panic reset at deploy.** Pilots who put stat points into Panic before this
+change would now take extra crits for it. After #18 ships, run
+[`docs/sql/reset-panic.sql`](sql/reset-panic.sql) once by hand: it previews
+how many pilots have Panic and how much, then sets Panic to 0 in one
+transaction (compare the `UPDATE` row count with the preview before
+`COMMIT`). It clears the penalty; it does not refund the points.
+
+Combat tuning history: the first cut of this pass (0.4 scale, x0.75-1.25
+variance, 7% x2 crits, 8%/25% dodge, no level edge) made a 1-level lead win
+~97% at level 10. The owner asked for more upsets (+1 level ~75-85%, +3
+levels 95%+, equal ~50% in 5-10 rounds); the numbers above are the retune.
 
 ### Gym (`src/app/api/game/gym/route.ts`)
 
@@ -114,7 +127,7 @@ Motivation regenerates about 96 per day.
 | Source | Before | After | Notes |
 |---|---|---|---|
 | Station actions (1h) | ~17,500 cr + 21,600 XP (free scans every 2s, plus fuel spent mining) | ~3,100 cr by mining (24 cr/fuel), or ~2,600 cr + 3,900 XP by scanning (20 cr/fuel) | fuel-bound either way |
-| Motivation (96/day) | ~1,250 cr (all smuggler) | ~620 cr (any activity), or ~490 cr in the Fight Pit (5.1 cr/motivation) | all activities now pay about the same |
+| Motivation (96/day) | ~1,250 cr (all smuggler) | ~620 cr (any activity), or ~510 cr in the Fight Pit (5.3 cr/motivation) | all activities now pay about the same |
 | Combat simulator (15/day) | 60,750 cr | 4,500 cr | or 900 XP |
 | Casino | -2.5% to -33% of stake | -3% to -6% of stake | |
 | PvP | transfers only (65 cr at level 10, 10%/day defender loss cap) | unchanged | zero-sum |
@@ -130,42 +143,51 @@ is the knob if the owner wants it smaller.
 seeded PRNG (mulberry32, seed 21) between `referencePilot`s, 10,000 fights per
 matchup. Rounds are exchanges (both pilots strike once per round). Run
 `BALANCE_REPORT=1 npx vitest run src/lib/__tests__/balance-simulation.test.ts`
-to print these numbers.
+to print these numbers. The test asserts the targets: equal levels 45-55% in
+5-10 rounds, a 1-level lead 75-85% on average, a 3-level lead 95%+.
 
-| Attacker level | Defender level | Attacker win rate | Avg rounds | Timeouts |
-|---|---|---|---|---|
-| 10 | 10 | 49.2% | 6.60 | 0% |
-| 5 | 5 | 49.7% | 7.10 | 0% |
-| 20 | 20 | 50.0% | 6.08 | 0% |
-| 30 | 30 | 50.0% | 5.84 | 0% |
-| 9 | 8 | 87.7% | 6.63 | 0% |
-| 11 | 10 | 96.6% | 6.03 | 0% |
-| 12 | 10 | 99.6% | 5.67 | 0% |
-| 13 | 10 | 100.0% | 4.92 | 0% |
-| 10 | 13 | 0.0% | 4.92 | 0% |
-| 10 | 7 | 100.0% | 4.31 | 0% |
-| 7 | 10 | 0.0% | 4.31 | 0% |
+| Matchup | Attacker win rate | Avg rounds | Timeouts |
+|---|---|---|---|
+| **Equal levels** | | | |
+| 10 v 10 | 48.8% | 7.11 | 0% |
+| 5 v 5 | 48.7% | 7.72 | 0% |
+| 20 v 20 | 49.7% | 6.48 | 0% |
+| 30 v 30 | 50.0% | 6.22 | 0% |
+| **+1 level** (average 82.8%) | | | |
+| 6 v 5 (gear step) | 98.4% | 5.76 | 0% |
+| 9 v 8 | 82.4% | 7.04 | 0% |
+| 11 v 10 (gear step) | 88.7% | 6.48 | 0% |
+| 21 v 20 | 73.9% | 6.49 | 0% |
+| 31 v 30 | 71.0% | 6.22 | 0% |
+| **+2 levels** | | | |
+| 12 v 10 | 97.7% | 5.83 | 0% |
+| **+3 levels** | | | |
+| 8 v 5 | 100.0% | 3.68 | 0% |
+| 13 v 10 | 99.9% | 4.82 | 0% |
+| 23 v 20 | 97.2% | 5.53 | 0% |
+| 33 v 30 | 95.3% | 5.49 | 0% |
+| 10 v 13 | 0.1% | 4.82 | 0% |
+| 10 v 7 | 100.0% | 4.25 | 0% |
 
-Before, the same level-10 mirror match dealt 1-2 damage per hit and ran to the
-20-round cap every time.
+Before this pass, the same level-10 mirror match dealt 1-2 damage per hit and
+ran to the 20-round cap every time. The first cut of this pass had 11 v 10 at
+96.6% and 9 v 8 at 87.7%.
 
-**Reading it.** Peer fights are now short coin flips. Level gaps decide fights
-hard: a reference pilot gains about 10% ATK, DEF and LF per level, which
-compounds over ~7 hits, and level 11 is also a vendor gear step (22 -> 26).
-Real pilots vary more than the reference build (gear, splits, heroes,
-allocated HP), so live upsets will be more common than this table. More
-variance per hit barely moves it (x0.5-1.5 variance still gave 94% at +1
-level), so if the owner wants more upsets the lever is crit/dodge chance,
-not variance.
+**Reading it.** Peer fights are short coin flips at every level. A 1-level
+lead is a strong favourite but beatable; how strong depends on whether that
+level also unlocks a vendor gear step: at low levels gear doubles quickly
+(5 -> 6 is weapon 10 -> 14), so 6 v 5 stays ~98%. A 3-level lead is decisive at
+every level. Real builds vary more than `referencePilot`, so live results
+will be a little less lopsided.
 
 **Fight Pit** (same seed, 10,000 fights per opponent level):
 
 | Pilot level | Opponents (equally likely) | Win rate per opponent | Fee | Net credits per fight |
 |---|---|---|---|---|
-| 1 | 1, 1, 1, 2, 3 | 49.6%, 49.6%, 49.6%, 0%, 0% | 25 | -8.6 (plus 3-15 XP) |
-| 10 | 8, 9, 10, 11, 12 | 99.9%, 99.1%, 49.2%, 3.4%, 0.4% | 115 | +76.4 (5.1 cr/motivation) |
+| 1 | 1, 1, 1, 2, 3 | 50.2%, 50.2%, 50.2%, 2.6%, 0.4% | 25 | -7.9 (plus 3-15 XP) |
+| 10 | 8, 9, 10, 11, 12 | 98.8%, 92.8%, 48.8%, 11.4%, 2.3% | 115 | +79.4 (5.3 cr/motivation) |
 
-A new pilot now wins about 30% of pit fights (half of all fights against an
+A new pilot now wins about 31% of pit fights (half of all fights against an
 equal) instead of almost none, and risks 25 credits instead of 100. At level 1
-the +1/+2 opponents are out of reach because level 2 doubles the starter
+the +1/+2 opponents are nearly out of reach because level 2 doubles the starter
 weapon (baton 3 -> sidearm 6).
