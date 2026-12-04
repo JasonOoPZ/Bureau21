@@ -173,7 +173,7 @@ export function LandingExperience({
         </Reveal>
         <Reveal className={styles.worldImage}>
           <Image
-            src="/bureau21-welcome.png"
+            src="/bureau21-welcome.webp"
             alt="Bureau 21 alien operators in a neon-lit orbital city"
             fill
             sizes="(max-width: 760px) 100vw, 1200px"
