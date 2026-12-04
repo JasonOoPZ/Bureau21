@@ -34,7 +34,7 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
                 <span className="text-base">{eq.icon}</span>
                 <div className="flex-1">
                   <p className="text-[10px] font-semibold text-slate-200">{eq.name}</p>
-                  <p className="text-[8px] text-slate-500">Level {currentLevel}/{maxLevel}</p>
+                  <p className="text-[10px] text-slate-500">Level {currentLevel}/{maxLevel}</p>
                 </div>
               </div>
 
@@ -50,19 +50,19 @@ export function EquipmentPanel({ property, credits, onUpgrade }: Props) {
 
               {/* Current bonus */}
               {currentEffectVal > 0 && (
-                <p className="mt-1.5 text-[8px] text-emerald-500">
+                <p className="mt-1.5 text-[10px] text-emerald-500">
                   {eq.effect}: +{Math.round(currentEffectVal * 100)}%
                 </p>
               )}
 
               {/* Upgrade button */}
               {isMaxed ? (
-                <p className="mt-1.5 text-[8px] text-amber-500 font-semibold">MAXED</p>
+                <p className="mt-1.5 text-[10px] text-amber-500 font-semibold">MAXED</p>
               ) : (
                 <button
                   onClick={() => onUpgrade(property.id, eq.id)}
                   disabled={!canAfford}
-                  className="mt-1.5 rounded bg-slate-700/60 px-2.5 py-0.5 text-[9px] font-semibold text-slate-300 hover:bg-slate-600/60 disabled:opacity-30 transition-colors"
+                  className="mt-1.5 rounded bg-slate-700/60 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-600/60 disabled:opacity-30 transition-colors"
                   aria-label={`Upgrade ${eq.name} to level ${currentLevel + 1} for ${nextCost} credits`}
                 >
                   Upgrade — {nextCost.toLocaleString("en-US")} cr

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatGameTime } from "@/components/format";
+import { ActionButton } from "@/components/ui/action-button";
+import { Panel } from "@/components/ui/panel";
 
 const CHAT_WINDOW = 60;
 const ACTIVE_POLL_MS = 5_000;
@@ -200,22 +202,22 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
   const fmt = formatGameTime;
 
   return (
-    <div className="flex h-[70vh] flex-col rounded-md border border-slate-800 bg-[#0a0d11]">
+    <Panel as="div" padding="none" className="flex h-[70vh] flex-col overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
-        <p className="text-[10px] uppercase tracking-[0.15em] text-slate-500">Station Chat</p>
+      <div className="flex items-center justify-between border-b border-edge bg-surface-raised/60 px-3 py-2">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted">Station Chat</p>
         {onlineCount != null && (
           <div className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_4px_rgba(52,211,153,0.5)]" />
-            <span className="text-[10px] text-emerald-400">{onlineCount} online</span>
+            <span className="h-1.5 w-1.5 rounded-full bg-success shadow-sm shadow-success/50" />
+            <span className="text-[11px] font-semibold text-success">{onlineCount} online</span>
           </div>
         )}
       </div>
 
       {/* Message feed */}
-      <div ref={feedRef} onScroll={handleScroll} className="relative flex-1 overflow-y-auto px-3 py-3 space-y-1">
+      <div ref={feedRef} onScroll={handleScroll} className="relative flex-1 overflow-y-auto px-3 py-3 space-y-1.5">
         {messages.length === 0 && (
-          <p className="py-8 text-center text-[11px] text-slate-600">
+          <p className="py-8 text-center text-[12px] text-ink-muted">
             No messages yet. Start the conversation.
           </p>
         )}
@@ -224,23 +226,23 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
           return (
             <div key={msg.id} className={`flex gap-2 ${isMe ? "flex-row-reverse" : ""}`}>
               <div
-                className={`max-w-[75%] rounded-md px-3 py-1.5 text-[12px] ${
+                className={`max-w-[75%] rounded-control border px-3 py-1.5 text-[13px] text-ink ${
                   isMe
-                    ? "bg-cyan-950/50 text-cyan-100"
-                    : "bg-slate-900/60 text-slate-200"
+                    ? "border-accent/30 bg-accent/10"
+                    : "border-edge bg-surface-sunken"
                 }`}
               >
                 {!isMe && (
                   <Link
                     href={`/pilot/${msg.authorId}`}
-                    className="block text-[10px] text-cyan-500 font-medium mb-0.5 underline decoration-cyan-800 hover:text-cyan-300 hover:decoration-cyan-400"
+                    className="mb-0.5 block text-[11px] font-semibold text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
                   >
                     {msg.authorName}
                   </Link>
                 )}
                 <span>{msg.body}</span>
               </div>
-              <span className="self-end text-[9px] text-slate-600">{fmt(msg.createdAt)}</span>
+              <span className="self-end text-[11px] tabular-nums text-ink-faint">{fmt(msg.createdAt)}</span>
             </div>
           );
         })}
@@ -250,7 +252,7 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
         {unread > 0 && !atBottom && (
           <button
             onClick={scrollToBottom}
-            className="sticky bottom-2 left-1/2 -translate-x-1/2 z-10 rounded-full border border-cyan-600 bg-cyan-950/90 px-3 py-1 text-[10px] font-semibold text-cyan-200 shadow-lg transition hover:bg-cyan-900"
+            className="sticky bottom-2 left-1/2 z-10 min-h-[44px] -translate-x-1/2 rounded-chip border border-accent/40 bg-surface-raised px-4 py-1 text-[12px] font-semibold text-accent shadow-lg transition-colors hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
           >
             {unread} new message{unread > 1 ? "s" : ""} ↓
           </button>
@@ -258,9 +260,9 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
       </div>
 
       {/* Input */}
-      <div className="border-t border-slate-800 p-3">
+      <div className="border-t border-edge bg-surface-raised/40 p-3">
         {error && (
-          <p className="mb-1.5 text-[10px] text-red-400">{error}</p>
+          <p className="mb-1.5 text-[12px] text-danger">{error}</p>
         )}
         <div className="flex gap-2">
           <input aria-label="Chat message"
@@ -270,18 +272,18 @@ export function ChatClient({ initialMessages, currentUser }: Props) {
             onKeyDown={handleKeyDown}
             placeholder="Type a message... (Enter to send)"
             maxLength={500}
-            className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[13px] text-slate-200 placeholder-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+            className="min-h-[44px] min-w-0 flex-1 rounded-control border border-edge bg-surface-sunken px-3 py-2 text-base text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-[13px]"
           />
-          <button
+          <ActionButton
+            variant="primary"
             onClick={send}
             disabled={!input.trim() || sending}
-            className="rounded border border-cyan-800 bg-cyan-950/40 px-4 py-2 text-[12px] font-medium text-cyan-300 transition hover:bg-cyan-950/70 disabled:cursor-not-allowed disabled:opacity-30"
           >
             {sending ? "..." : "Send"}
-          </button>
+          </ActionButton>
         </div>
-        <p className="mt-1 text-[9px] text-slate-700">Auto-refreshes every 5s (15s when idle) · 3s cooldown between messages</p>
+        <p className="mt-1.5 text-[11px] text-ink-faint">Auto-refreshes every 5s (15s when idle) · 3s cooldown between messages</p>
       </div>
-    </div>
+    </Panel>
   );
 }

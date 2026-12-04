@@ -375,7 +375,7 @@ export function ScannerClient({ syndicates }: Props) {
                       {r.gender === "female" && <span className="text-pink-400">♀</span>}
                       {r.online && <span className="text-emerald-400" title="Online">●</span>}
                       {r.syndicateTag && (
-                        <span className="text-amber-400 text-[9px] font-bold" title={r.syndicateName ?? ""}>[{r.syndicateTag}]</span>
+                        <span className="text-amber-400 text-[11px] font-bold" title={r.syndicateName ?? ""}>[{r.syndicateTag}]</span>
                       )}
                     </span>
                   </td>
@@ -415,7 +415,7 @@ export function ScannerClient({ syndicates }: Props) {
                   {p}
                 </button>
               ))}
-              {results.totalPages > 5 && <span className="text-slate-600 text-[11px]">...</span>}
+              {results.totalPages > 5 && <span className="text-slate-400 text-[11px]">...</span>}
               {results.totalPages > 4 && (
                 <button
                   onClick={() => runScan(results.totalPages)}

@@ -168,7 +168,7 @@ export default async function PrimarisPage() {
                     ) : (
                       <span
                         key={loc.name}
-                        className="text-[12px] leading-relaxed text-slate-600"
+                        className="text-[12px] leading-relaxed text-slate-400"
                         title={loc.description}
                       >
                         {loc.name}

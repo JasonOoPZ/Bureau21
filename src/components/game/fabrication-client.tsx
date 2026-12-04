@@ -214,7 +214,7 @@ export function FabricationClient() {
                       ? r.tier === 3 ? "bg-amber-700 text-white hover:bg-amber-600" :
                         r.tier === 2 ? "bg-blue-700 text-white hover:bg-blue-600" :
                         "bg-slate-700 text-white hover:bg-slate-600"
-                      : "bg-slate-800 text-slate-600 cursor-not-allowed"}`}
+                      : "bg-slate-800 text-slate-400 cursor-not-allowed"}`}
                 >
                   {crafting ? "…" : `Craft (${r.oreCost} ore)`}
                 </button>

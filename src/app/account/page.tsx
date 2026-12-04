@@ -77,7 +77,7 @@ export default async function AccountPage() {
                 },
               ].map(({ label, value }) => (
                 <div key={label} className="rounded border border-slate-800 bg-slate-900/30 px-3 py-2">
-                  <p className="text-[9px] uppercase tracking-widest text-slate-500">{label}</p>
+                  <p className="text-[11px] uppercase tracking-widest text-slate-500">{label}</p>
                   <div className="mt-0.5 text-[12px] text-slate-200">
                     {typeof value === "string" ? value : value}
                   </div>
@@ -99,7 +99,7 @@ export default async function AccountPage() {
                 { label: "Kill Count", value: pilot.kills ?? 0 },
               ].map(({ label, value }) => (
                 <div key={label} className="rounded border border-slate-800 bg-slate-900/30 px-2 py-2 text-center">
-                  <p className="text-[9px] uppercase tracking-widest text-slate-500">{label}</p>
+                  <p className="text-[11px] uppercase tracking-widest text-slate-500">{label}</p>
                   <p className="mt-0.5 text-[13px] font-bold text-cyan-300">{value}</p>
                 </div>
               ))}

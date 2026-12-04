@@ -140,7 +140,7 @@ export function StudyHallClient({ courses, progress, motivation, studyCost }: Pr
                   </td>
                   <td className="px-3 py-1.5 text-right">
                     {!course.active ? (
-                      <span className="text-[10px] uppercase tracking-wider text-slate-600">Coming soon</span>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-400">Coming soon</span>
                     ) : isMax ? (
                       <span className="text-[10px] text-emerald-500">MASTERED</span>
                     ) : (

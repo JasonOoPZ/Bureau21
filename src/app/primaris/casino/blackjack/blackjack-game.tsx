@@ -203,7 +203,7 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
 
         <div className="bg-[#0b0f14] border border-emerald-900/40 rounded-xl p-4 sm:p-6">
           <h1 className="text-xl font-bold text-emerald-400 mb-0.5 text-center">🃏 Blackjack</h1>
-          <p className="text-slate-600 text-[10px] text-center mb-4">
+          <p className="text-slate-400 text-[10px] text-center mb-4">
             6-Deck · H17 · BJ 3:2 · DAS · Split to 4
           </p>
 
@@ -240,7 +240,7 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
                       {hand.fromSplitAces && <span className="ml-1 text-purple-400">(Split Ace)</span>}
                     </span>
                     <span className="text-slate-300 font-mono font-bold">({hand.total})</span>
-                    <span className="ml-auto text-[10px] text-slate-600">{hand.bet} ₡</span>
+                    <span className="ml-auto text-[10px] text-slate-400">{hand.bet} ₡</span>
                   </div>
                   <div className="flex gap-1.5 flex-wrap">
                     {hand.cards.map((c, ci) => <Card key={`${dealKey}-h${hi}-c${ci}`} card={c} index={ci} isNew />)}
@@ -353,7 +353,7 @@ export function BlackjackGame({ initialCredits }: { initialCredits: number }) {
         </div>
 
         {/* Rules reference */}
-        <div className="text-[10px] text-slate-600 text-center space-y-0.5 pb-4">
+        <div className="text-[10px] text-slate-400 text-center space-y-0.5 pb-4">
           <p>6-deck shoe · Dealer hits soft 17 · Blackjack pays 3:2</p>
           <p>Double on any 2 cards · Double after split · Split up to 4 hands</p>
           <p>Split aces receive 1 card · Insurance pays 2:1</p>

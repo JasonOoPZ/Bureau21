@@ -121,18 +121,18 @@ export default async function UpdatesPage() {
                 <div className="flex items-center gap-3 mb-3">
                   <span className="text-[15px] font-bold text-slate-100">v{note.version}</span>
                   <span
-                    className={`rounded border px-1.5 py-0.5 text-[9px] uppercase tracking-widest ${
+                    className={`rounded border px-1.5 py-0.5 text-[11px] uppercase tracking-widest ${
                       TAG_STYLES[note.tag] ?? TAG_STYLES.live
                     }`}
                   >
                     {note.tag}
                   </span>
-                  <span className="ml-auto text-[10px] text-slate-600">{note.date}</span>
+                  <span className="ml-auto text-[10px] text-slate-400">{note.date}</span>
                 </div>
                 <ul className="space-y-1">
                   {note.entries.map((entry, i) => (
                     <li key={i} className="flex gap-2 text-[11px] text-slate-400">
-                      <span className="mt-0.5 shrink-0 text-slate-600">·</span>
+                      <span className="mt-0.5 shrink-0 text-slate-400">·</span>
                       {entry}
                     </li>
                   ))}

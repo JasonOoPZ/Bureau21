@@ -217,7 +217,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                     key={label}
                     className="mb-1 flex items-center justify-between rounded border border-slate-800 bg-slate-900/40 px-2 py-1.5"
                   >
-                    <span className="text-[10px] uppercase tracking-wide text-slate-600">
+                    <span className="text-[10px] uppercase tracking-wide text-slate-400">
                       {label}
                     </span>
                     {item ? (
@@ -225,7 +225,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                         {TYPE_ICONS[item.type]} {item.name}
                       </span>
                     ) : (
-                      <span className="text-[11px] text-slate-700">— empty —</span>
+                      <span className="text-[11px] text-slate-400">— empty —</span>
                     )}
                   </div>
                 ))}
@@ -245,7 +245,7 @@ export default async function PilotProfilePage({ params }: { params: Promise<{ i
                   <span className="font-semibold text-slate-400">Gender:</span>
                   <span className="capitalize text-slate-200">{pilot.gender}</span>
                   <span className="font-semibold text-slate-400">Status:</span>
-                  <span className={isOnline ? "text-emerald-300" : "text-slate-600"}>
+                  <span className={isOnline ? "text-emerald-300" : "text-slate-400"}>
                     {isOnline ? "Online" : "Offline"}
                   </span>
                 </div>

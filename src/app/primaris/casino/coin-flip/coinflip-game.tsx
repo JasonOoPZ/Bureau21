@@ -153,7 +153,7 @@ export function CoinFlipGame({ initialCredits }: { initialCredits: number }) {
               💀 Tails
             </button>
           </div>
-          <p className="text-center text-xs text-slate-600">Win = {CASINO_PAYOUTS.COINFLIP}x your bet</p>
+          <p className="text-center text-xs text-slate-400">Win = {CASINO_PAYOUTS.COINFLIP}x your bet</p>
         </div>
       </div>
     </div>

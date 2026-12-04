@@ -55,7 +55,7 @@ export default async function BazaarPage() {
               </Link>
             </div>
             {pilot.inventory.length === 0 ? (
-              <p className="text-[11px] text-slate-600">No items in inventory. Head to the Armory or earn drops from field ops.</p>
+              <p className="text-[11px] text-slate-400">No items in inventory. Head to the Armory or earn drops from field ops.</p>
             ) : (
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {pilot.inventory.map((item) => (
@@ -67,7 +67,7 @@ export default async function BazaarPage() {
                       <p className={`text-[11px] font-medium ${TIER_COLORS[item.tier]}`}>
                         {TYPE_ICONS[item.type]} {item.name}
                       </p>
-                      <p className="text-[10px] text-slate-600">
+                      <p className="text-[10px] text-slate-400">
                         {TIER_LABELS[item.tier]} · {item.equipped ? "Equipped" : "Unequipped"}
                       </p>
                     </div>
@@ -84,7 +84,7 @@ export default async function BazaarPage() {
               Network Drop Feed (Latest 12)
             </p>
             {recentItems.length === 0 ? (
-              <p className="text-[11px] text-slate-600">No items in circulation yet.</p>
+              <p className="text-[11px] text-slate-400">No items in circulation yet.</p>
             ) : (
               <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
                 {recentItems.map((item) => (
