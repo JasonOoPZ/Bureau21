@@ -463,3 +463,60 @@ body::before {
 .animate-loss-shake   { animation: loss-shake 0.4s ease-out; }
 .animate-credits-bump { animation: credits-bump 0.35s ease-out; }
 .animate-jackpot      { animation: jackpot-rainbow 1.5s ease-in-out infinite; }
+
+/* ───────── Mobile tab bar ───────── */
+/* Reserve room under in-game pages so the fixed bottom tab bar never hides content. */
+@media (max-width: 1023.98px) {
+  body:has([data-mobile-tab-bar]) {
+    padding-bottom: calc(3.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ───────── Reduced motion ───────── */
+/* Looping and celebratory game animations stop for players who ask the OS for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-coin-spin,
+  .animate-coin-land,
+  .animate-dice-tumble,
+  .animate-dice-land,
+  .animate-reel-spin,
+  .animate-reel-stop,
+  .animate-slot-glow,
+  .animate-card-deal,
+  .animate-card-flip,
+  .animate-crash-shake,
+  .animate-crash-explode,
+  .animate-mult-pulse,
+  .animate-win-glow,
+  .animate-loss-shake,
+  .animate-credits-bump,
+  .animate-jackpot,
+  .animate-bounce,
+  .animate-pulse,
+  .animate-ping,
+  .bank-glow-line,
+  .bank-icon-glow,
+  .bank-icon-glow-cyan,
+  .bank-icon-glow-purple,
+  .bank-icon-glow-orange,
+  .bank-icon-glow-emerald,
+  .bank-icon-glow-gold {
+    animation: none !important;
+  }
+
+  .toast-enter {
+    animation: none !important;
+  }
+}
+
+/* ───────── Toasts ───────── */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.toast-enter { animation: toast-in 0.2s ease-out both; }
+/* Toasts float above the mobile tab bar, and in the corner on desktop. */
+.toaster { bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) {
+  .toaster { bottom: 1rem; }
+}

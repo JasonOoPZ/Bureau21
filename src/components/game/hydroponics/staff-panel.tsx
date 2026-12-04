@@ -48,7 +48,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
               <select
                 value={hireRole}
                 onChange={(e) => setHireRole(e.target.value as StaffRole)}
-                className="rounded bg-slate-800 border border-slate-700 px-2 py-1 text-[10px] text-white"
+                className="rounded bg-slate-800 border border-slate-700 px-2 py-1 text-base sm:text-[10px] text-white"
                 aria-label="Staff role"
               >
                 {STAFF_ROLES.map((r) => (
@@ -64,7 +64,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
                 max={STAFF_MAX_SKILL}
                 value={hireSkill}
                 onChange={(e) => setHireSkill(Math.min(STAFF_MAX_SKILL, Math.max(1, parseInt(e.target.value) || 1)))}
-                className="w-14 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-[10px] text-white text-center"
+                className="w-14 rounded bg-slate-800 border border-slate-700 px-2 py-1 text-base sm:text-[10px] text-white text-center"
                 aria-label="Skill level"
               />
             </div>
@@ -116,7 +116,7 @@ export function StaffPanel({ state, credits, onHire, onFire, onAssign, onClose }
                 <select
                   value={s.assignedPropertyId ?? ""}
                   onChange={(e) => onAssign(s.id, e.target.value || null)}
-                  className="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-[9px] text-white max-w-[100px]"
+                  className="rounded bg-slate-800 border border-slate-700 px-1.5 py-0.5 text-base sm:text-[9px] text-white max-w-[100px]"
                   aria-label={`Assign ${s.name} to property`}
                 >
                   <option value="">Unassigned</option>

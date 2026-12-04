@@ -55,13 +55,13 @@ export function InfoBrokerClient({ credits: initCredits }: Props) {
       </div>
 
       <div className="flex gap-2">
-        <input
+        <input aria-label="Pilot callsign"
           type="text"
           placeholder="Enter pilot callsign..."
           value={callsign}
           onChange={(e) => setCallsign(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && lookup()}
-          className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
+          className="flex-1 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-base sm:text-[12px] text-slate-200 placeholder:text-slate-600 focus:border-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70"
         />
         <button
           onClick={lookup}

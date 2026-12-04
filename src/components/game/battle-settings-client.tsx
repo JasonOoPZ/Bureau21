@@ -87,10 +87,10 @@ export function BattleSettingsClient({ initial }: Props) {
 
         <div className="flex items-center gap-2 text-[11px] text-slate-300">
           Allow myself to be attacked at most once every
-          <select
+          <select aria-label="Attack cooldown"
             value={battleCooldown}
             onChange={(e) => setBattleCooldown(parseInt(e.target.value))}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
           >
             {COOLDOWN_OPTIONS.map((m) => (
               <option key={m} value={m}>{m}</option>
@@ -101,10 +101,10 @@ export function BattleSettingsClient({ initial }: Props) {
 
         <div className="flex items-center gap-2 text-[11px] text-slate-300">
           Use combat stims
-          <select
+          <select aria-label="Combat stim use"
             value={combatStimUse}
             onChange={(e) => setCombatStimUse(e.target.value)}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
           >
             <option value="never">never</option>
             <option value="attack_only">when I attack</option>
@@ -120,10 +120,10 @@ export function BattleSettingsClient({ initial }: Props) {
 
         <div className="flex items-center gap-2 text-[11px] text-slate-300">
           I want to allocate
-          <select
+          <select aria-label="Strength split"
             value={atkSplit}
             onChange={(e) => setAtkSplit(parseInt(e.target.value))}
-            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
+            className="rounded border border-slate-700 bg-black/60 px-2 py-0.5 text-base sm:text-[11px] text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus:border-cyan-700"
           >
             {Array.from({ length: 21 }, (_, i) => i * 5).map((pct) => (
               <option key={pct} value={pct}>{pct}%</option>

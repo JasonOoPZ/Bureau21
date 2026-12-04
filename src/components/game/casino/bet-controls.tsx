@@ -68,7 +68,7 @@ export function BetControls({ bet, onBetChange, accent, disabled = false }: BetC
         onChange={(e) => onBetChange(Math.max(MIN_BET, Number(e.target.value)))}
         disabled={disabled}
         min={MIN_BET}
-        className={`w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm text-center ${FOCUS_RING}`}
+        className={`w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-base sm:text-sm text-center ${FOCUS_RING}`}
       />
     </>
   );
