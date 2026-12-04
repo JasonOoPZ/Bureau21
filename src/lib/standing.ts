@@ -30,6 +30,8 @@ export interface StandingSnapshot {
   blocked: boolean;
   /** `passwordFingerprint` of the stored hash. */
   fingerprint: string;
+  /** `isEmailVerified`: drives the banner only; transfers re-check the DB. */
+  emailVerified: boolean;
   /** Epoch ms of the database read this snapshot came from. */
   checkedAt: number;
 }

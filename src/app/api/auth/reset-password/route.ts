@@ -3,7 +3,8 @@ import { createHash } from "crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { clientIp, durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { clientIp } from "@/lib/client-ip";
+import { durableRateLimit, tooManyRequests } from "@/lib/rate-limit";
 import { invalidateStanding } from "@/lib/standing";
 
 const RESET_WINDOW_MS = 15 * 60_000;
@@ -19,10 +20,14 @@ const schema = z.object({
 });
 
 export async function POST(request: Request) {
+  // No trustworthy IP: skip the IP-wide limit (the per-email one below still
+  // applies) rather than pool every such caller into one shared bucket.
   const ip = clientIp(request.headers);
-  const ipLimit = await durableRateLimit(`reset:ip:${ip}`, RESET_MAX_PER_IP, RESET_WINDOW_MS);
-  if (ipLimit.limited) {
-    return tooManyRequests("Too many attempts. Try again later.", ipLimit.retryAfterMs);
+  if (ip) {
+    const ipLimit = await durableRateLimit(`reset:ip:${ip}`, RESET_MAX_PER_IP, RESET_WINDOW_MS);
+    if (ipLimit.limited) {
+      return tooManyRequests("Too many attempts. Try again later.", ipLimit.retryAfterMs);
+    }
   }
 
   try {
@@ -36,7 +41,7 @@ export async function POST(request: Request) {
     const { email, token, password } = parsed.data;
 
     const emailLimit = await durableRateLimit(
-      `reset:ip-email:${ip}:${email.toLowerCase()}`,
+      `reset:ip-email:${ip ?? "no-ip"}:${email.toLowerCase()}`,
       RESET_MAX_PER_IP_EMAIL,
       RESET_WINDOW_MS
     );

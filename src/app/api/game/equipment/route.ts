@@ -1,10 +1,10 @@
-import { authOptions } from "@/auth";
 import { economyErrorResponse, INVENTORY_CAP, purchaseInventoryItem } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { findEquipment, getVendorCatalog } from "@/lib/equipment-data";
 import { pilotBypassesEquipRequirements } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -13,10 +13,10 @@ const EQUIPMENT_TIERS = ["GRAY", "GREEN", "BLUE", "AMBER", "RED", "VIOLET", "BLA
 const buySchema = z.object({ itemName: z.string().min(1) });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("equipment", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = buySchema.safeParse(body);
@@ -29,8 +29,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Item not available for purchase." }, { status: 404 });
   }
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-  const bypass = await pilotBypassesEquipRequirements(session.user.id);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const bypass = await pilotBypassesEquipRequirements(auth.userId);
 
   // Level requirement (bypassed by God Card or Ring Of Power)
   if (!bypass && pilot.level < equip.lvl) {
@@ -55,7 +55,7 @@ export async function POST(request: Request) {
   // Debit (free items debit 0, which still serializes the cap check) then create.
   try {
     await purchaseInventoryItem(
-      session.user.id,
+      auth.userId,
       Math.max(0, equip.price),
       {
         name: equip.name,
@@ -77,10 +77,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
   const catalog = getVendorCatalog();
   return NextResponse.json({ catalog });

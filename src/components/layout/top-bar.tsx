@@ -1,6 +1,7 @@
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { Toaster } from "@/components/ui/toaster";
 import { lobbyLink, topNavLinks } from "@/lib/navigation";
+import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
 import { prisma } from "@/lib/prisma";
 import type { Session } from "next-auth";
 import Link from "next/link";
@@ -99,6 +100,7 @@ export async function TopBar({ session, pilot: pilotProp }: TopBarProps) {
           </p>
         </Link>
       </div>
+      {session.user.emailVerified === false ? <VerifyEmailBanner /> : null}
     </header>
     <MobileTabBar isAdmin={isAdmin} quicklinks={customQuicklinks} />
     <Toaster />

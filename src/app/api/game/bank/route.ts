@@ -1,11 +1,14 @@
 import { AMBIGUOUS_CALLSIGN_MESSAGE, findPilotByCallsign } from "@/lib/callsign";
+import { INT32_MAX } from "@/lib/casino-crash";
 import { GAME_CONSTANTS } from "@/lib/constants";
+import { EMAIL_UNVERIFIED_MESSAGE, hasVerifiedEmail } from "@/lib/email-verification-server";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate, type Db } from "@/lib/economy";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { requireUser } from "@/lib/require-user";
 import type { PilotState } from "@prisma/client";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 const BOND_RATES: Record<number, number> = { 7: 1, 14: 2.25, 30: 5, 45: 7.5, 60: 11, 90: 15, 180: 20, 365: 25 };
 
@@ -14,6 +17,31 @@ const LOAN_COLLATERAL_MULTIPLE = 20;
 
 const CLEARED_BOND = { bondAmount: 0, bondRate: 0, bondDays: 0, bondCreatedAt: null, bondMaturesAt: null, bondLastClaimedAt: null };
 const CLEARED_BOND_RESPONSE = { bondDays: 0, bondMaturesAt: null, bondLastClaimedAt: null, bondCreatedAt: null };
+
+/**
+ * `amount` stays loosely typed on purpose: the client sends whatever its input
+ * holds, and a non-integer still gets the per-action "Invalid amount" message
+ * below. The cap keeps derived values (e.g. amount * TOKEN_BUY_RATE) far from
+ * overflowing the Int32 columns.
+ */
+const bankSchema = z.object({
+  action: z.enum([
+    "deposit",
+    "withdraw",
+    "transfer",
+    "take_loan",
+    "repay_loan",
+    "buy_bond",
+    "claim_yield",
+    "collect_bond",
+    "early_withdraw_bond",
+    "buy_tokens",
+    "sell_tokens",
+  ]),
+  amount: z.number().max(INT32_MAX).nullish(),
+  recipientCallsign: z.string().max(64).optional(),
+  bondDays: z.number().int().optional(),
+});
 
 function json(data: Record<string, unknown>, status = 200) {
   return NextResponse.json(data, { status });
@@ -66,12 +94,10 @@ export async function POST(request: Request) {
   const rl = rateLimit(`bank:${userId}`, 30, 60_000);
   if (rl.limited) return json({ error: "Too many transactions." }, 429);
 
-  const body = await request.json().catch(() => null);
-  if (!body?.action) return json({ error: "Invalid request." }, 400);
+  const parsed = bankSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return json({ error: "Invalid request." }, 400);
 
-  const { action, amount, recipientCallsign, bondDays } = body as {
-    action: string; amount?: number; recipientCallsign?: string; bondDays?: number;
-  };
+  const { action, amount, recipientCallsign, bondDays } = parsed.data;
   const amt = typeof amount === "number" && Number.isInteger(amount) && amount > 0 ? amount : 0;
 
   const pilot = await prisma.pilotState.findUnique({ where: { userId } });
@@ -119,6 +145,12 @@ export async function POST(request: Request) {
 
     // ── Transfer ──────────────────────────────────────────────────────────
     if (action === "transfer") {
+      // Unverified sign-ups can play, but not move value to another pilot
+      // (blocks farming credits into a main from throwaway or squatted-email
+      // accounts). Read from the DB, not the up-to-60s-old session hint.
+      if (!(await hasVerifiedEmail(userId))) {
+        return json({ error: EMAIL_UNVERIFIED_MESSAGE, code: "email_unverified" }, 403);
+      }
       if (amt < 1 || amt > pilot.credits) return json({ error: "Insufficient credits." }, 400);
       if (typeof recipientCallsign !== "string" || !recipientCallsign.trim()) return json({ error: "Recipient callsign required." }, 400);
       // Never guess between pilots: credits sent to the wrong one are gone.

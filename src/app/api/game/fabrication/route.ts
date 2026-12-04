@@ -1,10 +1,10 @@
-import { authOptions } from "@/auth";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { ITEM_TEMPLATES } from "@/lib/item-data";
 import { prisma } from "@/lib/prisma";
 import { securePick } from "@/lib/secure-random";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -24,13 +24,11 @@ const schema = z.discriminatedUnion("action", [
 ]);
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
-  const state = await prisma.pilotState.findUnique({ where: { userId: session.user.id } });
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
+  const state = await prisma.pilotState.findUnique({ where: { userId: auth.userId } });
 
   const lastFabAt = state?.lastFabAt ?? new Date(0);
   const elapsedMinutes = (Date.now() - lastFabAt.getTime()) / 60000;
@@ -50,11 +48,11 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("fabrication", auth.userId);
+  if (limited) return limited;
+  const userId = auth.userId;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -62,7 +60,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const pilot = await getOrCreatePilotState(userId, session.user.name);
+  const pilot = await getOrCreatePilotState(userId, auth.name);
 
   // MINE action
   if (parsed.data.action === "mine") {

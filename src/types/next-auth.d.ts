@@ -6,6 +6,8 @@ declare module "next-auth" {
       id: string;
       role: string;
       suspended: boolean;
+      /** Banner hint only (refreshed with standing, <=60s stale). Transfers re-check the DB. */
+      emailVerified: boolean;
     } & DefaultSession["user"];
   }
 }
@@ -20,5 +22,7 @@ declare module "next-auth/jwt" {
     pwv?: string;
     /** Epoch ms of the last database read of the account's standing. */
     standingCheckedAt?: number;
+    /** isEmailVerified() at the last standing read. */
+    emailVerified?: boolean;
   }
 }

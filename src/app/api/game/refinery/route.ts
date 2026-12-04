@@ -1,8 +1,8 @@
-import { authOptions } from "@/auth";
 import { guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { prisma } from "@/lib/prisma";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -11,10 +11,10 @@ const CREDITS_PER_ORE = 3;
 const schema = z.object({ amount: z.number().int().min(1).max(9999) });
 
 export async function POST(request: Request) {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("refinery", auth.userId);
+  if (limited) return limited;
 
   const body = await request.json().catch(() => null);
   const parsed = schema.safeParse(body);
@@ -23,13 +23,13 @@ export async function POST(request: Request) {
   }
 
   const { amount } = parsed.data;
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
   const totalCredits = amount * CREDITS_PER_ORE;
 
   // The ore check lives in the WHERE clause: parallel sells cannot spend the same ore twice.
   const updated = await guardedPilotUpdate(
     prisma,
-    session.user.id,
+    auth.userId,
     { ore: { gte: amount } },
     { ore: { decrement: amount }, credits: { increment: totalCredits } }
   );

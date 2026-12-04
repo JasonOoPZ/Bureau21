@@ -1,10 +1,10 @@
-import { authOptions } from "@/auth";
 import { EconomyError, economyErrorResponse, economyTx, guardedPilotUpdate } from "@/lib/economy";
 import { getOrCreatePilotState } from "@/lib/game-state";
 import { planMotivationSpend } from "@/lib/vitals";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
-import { getServerSession } from "next-auth";
+import { throttleUser } from "@/lib/rate-limit";
+import { requireUser } from "@/lib/require-user";
 import { NextResponse } from "next/server";
 import { ITEM_TEMPLATES } from "@/lib/item-data";
 import { securePick, secureRandom } from "@/lib/secure-random";
@@ -13,12 +13,12 @@ const SALVAGE_MOTIVATION_COST = 10;
 const BUSY_ERROR = "Another action is still resolving. Try again.";
 
 export async function POST() {
-  const session = await getServerSession(authOptions);
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  }
+  const auth = await requireUser();
+  if (!auth.ok) return auth.response;
+  const limited = throttleUser("salvage", auth.userId);
+  if (limited) return limited;
 
-  const pilot = await getOrCreatePilotState(session.user.id, session.user.name);
+  const pilot = await getOrCreatePilotState(auth.userId, auth.name);
 
   const cost = 200;
   if (pilot.credits < cost) {
@@ -72,7 +72,7 @@ export async function POST() {
   if (foundItem) {
     try {
       const charged = await economyTx(async (tx) => {
-        const row = await guardedPilotUpdate(tx, session.user.id, chargeGuard, charge);
+        const row = await guardedPilotUpdate(tx, auth.userId, chargeGuard, charge);
         if (!row) throw new EconomyError(BUSY_ERROR, 409);
         await tx.inventoryItem.create({
           data: {
@@ -98,7 +98,7 @@ export async function POST() {
     }
   }
 
-  const charged = await guardedPilotUpdate(prisma, session.user.id, chargeGuard, charge);
+  const charged = await guardedPilotUpdate(prisma, auth.userId, chargeGuard, charge);
   if (!charged) {
     return NextResponse.json({ error: BUSY_ERROR }, { status: 409 });
   }
